@@ -6,24 +6,36 @@
 	"scripts": {
 		"build": "wp-scripts build",
 		"start": "wp-scripts start",
-		"test:js": "wp-scripts test-unit-js --passWithNoTests",
+		"test:js": "wp-scripts test-unit-jest --passWithNoTests",
 		"lint:js": "wp-scripts lint-js src-react/"
 	},
 	"devDependencies": {
+		"@babel/core": "^7.29.16",
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^6.9.1",
 		"@testing-library/react": "^16.3.3",
 		"@testing-library/user-event": "^14.6.9",
 		"@wordpress/api-fetch": "^8.1.0",
+		"@wordpress/babel-preset-default": "^8.55.0",
 		"@wordpress/data": "^11.1.0",
+		"@wordpress/eslint-plugin": "^27.1.0",
 		"@wordpress/i18n": "^7.1.0",
+		"@wordpress/jest-preset-default": "^14.2.0",
 		"@wordpress/notices": "^6.1.0",
-		"@wordpress/scripts": "^30.0",
+		"@wordpress/scripts": "^37.2.0",
+		"babel-jest": "^30.5.0",
 		"dom-accessibility-api": "^0.7.1",
+		"eslint-plugin-jest": "^29.17.2",
+		"jest": "^30.5.0",
+		"jest-environment-jsdom": "^30.5.0",
+		"react": "^18.3.1",
+		"react-dom": "^18.3.1",
 		"typescript": "^5.9.3"
 	},
 	"dependencies": {
+		"@wordpress/components": "^45.0.0",
 		"@wordpress/date": "^6.1.0",
+		"@wordpress/element": "^10.2.0",
 		"@wordpress/hooks": "^4.57.0"
 	}
 }
