@@ -13,7 +13,7 @@ class PluginBootTest extends WP_UnitTestCase {
 
 	public function test_plugin_boots_and_defines_version(): void {
 		$this->assertTrue( did_action( 'plugins_loaded' ) > 0 );
-		$this->assertSame( '1.2.0', MHMTEMZILO_VERSION );
+		$this->assertSame( '1.2.1', MHMTEMZILO_VERSION );
 		$this->assertTrue( class_exists( \MhmTemzilo\Plugin::class ) );
 	}
 

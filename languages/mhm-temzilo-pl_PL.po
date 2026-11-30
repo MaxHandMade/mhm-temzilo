@@ -1,0 +1,2705 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: MHM Temzilo 1.2.1\n"
+"Report-Msgid-Bugs-To: https://wpalemi.com\n"
+"POT-Creation-Date: 2026-11-30T05:45:28+00:00\n"
+"PO-Revision-Date: 2026-11-30 10:11+0000\n"
+"Last-Translator: machine translation (Claude), pending native review\n"
+"Language-Team: Polish (Poland)\n"
+"Language: pl_PL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1 : 2);\n"
+"X-Domain: mhm-temzilo\n"
+"X-Generator: po-cevir.py\n"
+
+#. Plugin Name of the plugin
+#: mhm-temzilo.php
+msgid "MHM Temzilo – Service Appointments for WooCommerce"
+msgstr "MHM Temzilo – wizyty na usługi dla WooCommerce"
+
+#. Description of the plugin
+#: mhm-temzilo.php
+msgid "WooCommerce service appointment booking: time slots chosen at checkout, payment-aware holds, an admin calendar and reminders."
+msgstr "Rezerwacja wizyt na usługi w WooCommerce: terminy wybierane podczas składania zamówienia, tymczasowe blokady uwzględniające płatność, kalendarz w kokpicie i przypomnienia."
+
+#. Author of the plugin
+#: mhm-temzilo.php
+msgid "MaxHandMade"
+msgstr "MaxHandMade"
+
+#. Author URI of the plugin
+#: mhm-temzilo.php
+msgid "https://wpalemi.com"
+msgstr "https://wpalemi.com"
+
+#: mhm-temzilo.php:34
+msgid "MHM Temzilo is missing its dependencies (vendor/). Run composer install."
+msgstr "We wtyczce MHM Temzilo brakuje zależności (vendor/). Uruchom composer install."
+
+#: src/Admin/Csv.php:65 src/Privacy/Exporter.php:106 build/admin/schedule.js:9
+msgid "Date"
+msgstr "Data"
+
+#: src/Admin/Csv.php:66 src/Privacy/Exporter.php:107 build/admin/appointments.js:2 build/admin/detail.js:4
+msgid "Time"
+msgstr "Godzina"
+
+#: src/Admin/Csv.php:67 src/Privacy/Exporter.php:108 templates/emails/mhmtemzilo-booking-details.php:26 templates/emails/plain/mhmtemzilo-booking-details.php:20 build/admin/appointments.js:3 build/admin/appointments.js:8 build/admin/detail.js:17 build/admin/setup.js:2 build/admin/setup.js:10
+msgid "Service"
+msgstr "Usługa"
+
+#: src/Admin/Csv.php:68 src/Privacy/Exporter.php:109
+msgid "Name"
+msgstr "Imię i nazwisko"
+
+#: src/Admin/Csv.php:69 src/Privacy/Exporter.php:110 build/admin/appointments.js:3
+msgid "Phone"
+msgstr "Numer telefonu"
+
+#: src/Admin/Csv.php:70 src/Privacy/Exporter.php:111 build/admin/appointments.js:3
+msgid "Email"
+msgstr "Adres email"
+
+#: src/Admin/Csv.php:71 src/Privacy/Exporter.php:112
+msgid "Appointment status"
+msgstr "Status wizyty"
+
+#: src/Admin/Csv.php:72
+msgid "Payment status"
+msgstr "Status płatności"
+
+#: src/Admin/Csv.php:73 src/Privacy/Exporter.php:113
+msgid "Order no"
+msgstr "Nr zamówienia"
+
+#: src/Admin/Csv.php:84 build/admin/appointments.js:1 build/admin/detail.js:1
+msgid "Pending"
+msgstr "Oczekuje"
+
+#: src/Admin/Csv.php:85 src/Notify/Format.php:97 build/admin/appointments.js:1 build/admin/detail.js:1
+msgid "Paid"
+msgstr "Zapłacono"
+
+#: src/Admin/Csv.php:86 src/Notify/Format.php:98 build/admin/appointments.js:1 build/admin/appointments.js:6 build/admin/detail.js:1
+msgid "Pay on site"
+msgstr "Płatność na miejscu"
+
+#: src/Admin/Csv.php:87 build/admin/appointments.js:1 build/admin/detail.js:1
+msgid "Awaiting transfer"
+msgstr "Oczekuje na przelew"
+
+#: src/Admin/Csv.php:88 src/Notify/Format.php:100 build/admin/appointments.js:1 build/admin/detail.js:1
+msgid "Refunded"
+msgstr "Zwrócono"
+
+#: src/Admin/Csv.php:89 build/admin/appointments.js:1 build/admin/appointments.js:10 build/admin/detail.js:1
+msgid "Manual"
+msgstr "Ręcznie"
+
+#: src/Admin/Menu.php:133 build/admin/appointments.js:6 build/admin/schedule.js:4 build/admin/setup.js:10
+msgid "Working hours"
+msgstr "Godziny pracy"
+
+#: src/Admin/Menu.php:134 build/admin/settings.js:3
+msgid "Settings"
+msgstr "Ustawienia"
+
+#: src/Admin/Menu.php:150 src/Admin/Menu.php:151 src/Product/ProductTab.php:43 build/admin/setup.js:2
+msgid "Temzilo"
+msgstr "Temzilo"
+
+#: src/Admin/Menu.php:179 src/Front/OrderDisplay.php:448 src/Front/OrderDisplay.php:492 src/Front/OrderDisplay.php:518 src/Privacy/Exporter.php:81 build/admin/appointments.js:8 build/admin/detail.js:10 build/admin/setup.js:17
+msgid "Appointment"
+msgstr "Wizyta"
+
+#: src/Admin/Menu.php:180 build/admin/setup.js:2
+msgid "Setup"
+msgstr "Konfiguracja"
+
+#: src/Admin/Menu.php:247 src/Privacy/Exporter.php:67 build/admin/appointments.js:6 build/admin/detail.js:10
+msgid "Appointments"
+msgstr "Wizyty"
+
+#: src/Admin/Menu.php:456 build/admin/appointments.js:8 build/admin/detail.js:10 build/admin/schedule.js:4 build/admin/settings.js:3 build/admin/setup.js:24
+msgid "Loading…"
+msgstr "Wczytywanie…"
+
+#: src/Admin/Menu.php:458
+msgid "This screen needs JavaScript."
+msgstr "Ten ekran wymaga JavaScriptu."
+
+#: src/Admin/RestController.php:442
+msgid "The download link has expired. Reload the page and try again."
+msgstr "Odnośnik do pobrania wygasł. Odśwież stronę i spróbuj ponownie."
+
+#: src/Admin/RestController.php:526
+msgid "Customer name is required."
+msgstr "Imię i nazwisko klienta jest wymagane."
+
+#: src/Admin/RestController.php:586
+msgid "This appointment was changed in the meantime. Reload and try again."
+msgstr "Ta wizyta została w międzyczasie zmieniona. Odśwież i spróbuj ponownie."
+
+#: src/Admin/RestController.php:616
+msgid "An appointment can be marked completed or no-show only after it has started."
+msgstr "Wizytę można oznaczyć jako zakończoną lub „nie stawił się” dopiero po jej rozpoczęciu."
+
+#. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
+#: src/Admin/RestController.php:640
+#, php-format
+msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in conflict and held no time slot, so no time was freed. The order itself was not changed; cancel or refund it in WooCommerce if needed."
+msgstr "MHM Temzilo: rezerwacja #%1$d (%2$s) została anulowana przez %3$s. Była w konflikcie i nie zajmowała żadnego terminu, więc żaden termin nie został zwolniony. Samo zamówienie nie zostało zmienione; w razie potrzeby anuluj je lub zwróć środki w WooCommerce."
+
+#. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
+#: src/Admin/RestController.php:642
+#, php-format
+msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed."
+msgstr "MHM Temzilo: rezerwacja #%1$d (%2$s) została anulowana przez %3$s. Termin jest znowu wolny. Samo zamówienie nie zostało zmienione; w razie potrzeby anuluj je lub zwróć środki w WooCommerce."
+
+#. translators: 1: number of hours, 2: new deadline (local date and time), 3: administrator display name
+#: src/Admin/RestController.php:696
+#, php-format
+msgid "MHM Temzilo: the bank-transfer payment deadline was extended by %1$d hours to %2$s by %3$s."
+msgstr "MHM Temzilo: termin płatności przelewem bankowym został przedłużony o %1$d godz. do %2$s przez %3$s."
+
+#. translators: %s: parameter name
+#: src/Admin/RestController.php:740
+#, php-format
+msgid "Missing parameter(s): %s"
+msgstr "Brakujące parametry: %s"
+
+#: src/Admin/RestController.php:825
+msgid "Only an administrator can change whether booking data is deleted on uninstall."
+msgstr "Tylko administrator może zmienić, czy dane rezerwacji są usuwane podczas odinstalowania."
+
+#. translators: %d: product ID
+#: src/Admin/RestController.php:1013
+#, php-format
+msgid "Product #%d"
+msgstr "Produkt #%d"
+
+#: src/Admin/RestController.php:1084
+msgid "an administrator"
+msgstr "administratora"
+
+#: src/Admin/RestController.php:1164
+msgid "That time is no longer available."
+msgstr "Ten termin nie jest już dostępny."
+
+#: src/Admin/RestController.php:1172
+msgid "Too many pending bookings."
+msgstr "Zbyt wiele oczekujących rezerwacji."
+
+#: src/Admin/RestController.php:1174
+msgid "This booking is being updated. Please try again in a moment."
+msgstr "Ta rezerwacja jest właśnie aktualizowana. Spróbuj ponownie za chwilę."
+
+#: src/Admin/RestController.php:1193
+msgid "Not found."
+msgstr "Nie znaleziono."
+
+#: src/Admin/RestController.php:1198
+msgid "That time is outside working hours or not on the 15-minute grid."
+msgstr "Ten termin wykracza poza godziny pracy lub nie mieści się w 15-minutowej siatce."
+
+#: src/Admin/RestController.php:1203
+msgid "This appointment cannot be changed in its current status."
+msgstr "Tej wizyty nie można zmienić w jej obecnym statusie."
+
+#: src/Admin/RestController.php:1208
+msgid "Only an unexpired bank-transfer hold can be extended."
+msgstr "Przedłużyć można tylko niewygasłą tymczasową blokadę dla przelewu bankowego."
+
+#: src/Availability/RestController.php:142
+msgid "Too many requests. Please try again in a moment."
+msgstr "Zbyt wiele żądań. Spróbuj ponownie za chwilę."
+
+#: src/Availability/RestController.php:148
+msgid "Product not found."
+msgstr "Produkt nie został znaleziony."
+
+#: src/Availability/RestController.php:168
+msgid "Past dates cannot be requested."
+msgstr "Nie można żądać dat z przeszłości."
+
+#: src/Availability/RestController.php:172
+msgid "The end date cannot be before the start date."
+msgstr "Data zakończenia nie może być wcześniejsza niż data rozpoczęcia."
+
+#: src/Checkout/CheckoutFlow.php:135 src/Checkout/SlotValidator.php:45
+msgid "Please choose a time for your appointment."
+msgstr "Wybierz termin wizyty."
+
+#: src/Checkout/CheckoutFlow.php:170
+msgid "The time you chose was just taken. Please choose another time; your details are kept."
+msgstr "Wybrany termin został właśnie zajęty. Wybierz inny termin; twoje dane zostały zachowane."
+
+#: src/Checkout/CheckoutFlow.php:175 src/Checkout/StoreApiExtension.php:192 build/checkout/index.js:9
+msgid "Your order is being processed. Please try again in a few seconds."
+msgstr "Twoje zamówienie jest przetwarzane. Spróbuj ponownie za kilka sekund."
+
+#: src/Checkout/CheckoutFlow.php:177 build/checkout/index.js:9
+msgid "You have too many bookings awaiting payment. Please complete them first or try again later."
+msgstr "Masz zbyt wiele rezerwacji oczekujących na płatność. Najpierw je dokończ lub spróbuj ponownie później."
+
+#: src/Checkout/CheckoutFlow.php:180
+msgid "This order has been replaced by a newer order and can no longer be paid. Please place a new order on the checkout page."
+msgstr "To zamówienie zostało zastąpione nowszym zamówieniem i nie można go już opłacić. Złóż nowe zamówienie na stronie zamówienia."
+
+#: src/Checkout/CheckoutFlow.php:183
+msgid "This booking was cancelled by the shop and can no longer be paid. Please contact the shop or place a new order."
+msgstr "Ta rezerwacja została anulowana przez sklep i nie można jej już opłacić. Skontaktuj się ze sklepem lub złóż nowe zamówienie."
+
+#: src/Checkout/CheckoutFlow.php:228
+msgid "We could not reserve your appointment right now. Nothing was charged. Please try again in a few minutes."
+msgstr "Nie można było teraz zarezerwować twojej wizyty. Nie pobrano żadnej opłaty. Spróbuj ponownie za kilka minut."
+
+#: src/Checkout/CheckoutFlow.php:300
+msgid "Bookable services can only be bought on the current checkout page. Please contact the site administrator."
+msgstr "Usługi z rezerwacją można kupić tylko na aktualnej stronie zamówienia. Skontaktuj się z administratorem witryny."
+
+#. translators: PHP date format for a booked slot label, e.g. "17 Kasım Salı, 10:00".
+#: src/Checkout/CheckoutFlow.php:420
+msgctxt "slot label date format"
+msgid "j F l, H:i"
+msgstr "l, j F, H:i"
+
+#: src/Checkout/CheckoutFlow.php:535
+msgid "Your cart can hold only one bookable service at a time. Please remove the other one from your cart."
+msgstr "Twój koszyk może zawierać tylko jedną usługę z rezerwacją naraz. Usuń drugą z koszyka."
+
+#: src/Checkout/SlotValidator.php:56
+msgid "The chosen time could not be read. Please choose the time again."
+msgstr "Nie można było odczytać wybranego terminu. Wybierz termin ponownie."
+
+#: src/Checkout/SlotValidator.php:60
+msgid "The same time was chosen more than once."
+msgstr "Ten sam termin został wybrany więcej niż raz."
+
+#: src/Checkout/SlotValidator.php:79
+msgid "The chosen times overlap each other."
+msgstr "Wybrane terminy nakładają się na siebie."
+
+#: src/Checkout/SlotValidator.php:89
+msgid "The chosen time is no longer offered. Please choose another time."
+msgstr "Wybrany termin nie jest już oferowany. Wybierz inny termin."
+
+#: src/Checkout/SlotValidator.php:113
+msgid "The quantity in this order does not match the number of booked times, so the order cannot be paid as it is. Please place a new order on the checkout page."
+msgstr "Ilość w tym zamówieniu nie zgadza się z liczbą zarezerwowanych terminów, dlatego nie można opłacić zamówienia w obecnej postaci. Złóż nowe zamówienie na stronie zamówienia."
+
+#: src/Checkout/SlotValidator.php:114
+msgid "The quantity in your cart does not match the number of chosen times. Please reload the page and try again."
+msgstr "Ilość w twoim koszyku nie zgadza się z liczbą wybranych terminów. Odśwież stronę i spróbuj ponownie."
+
+#. translators: %d: number of time slots.
+#: src/Checkout/SlotValidator.php:163
+#, php-format
+msgid "Choose %d time for this service."
+msgid_plural "Choose %d times for this service."
+msgstr[0] "Wybierz %d termin dla tej usługi."
+msgstr[1] "Wybierz %d terminy dla tej usługi."
+msgstr[2] "Wybierz %d terminów dla tej usługi."
+
+#. translators: 1: minimum number of slots, 2: maximum number of slots.
+#: src/Checkout/SlotValidator.php:165
+#, php-format
+msgid "Choose between %1$d and %2$d times for this service."
+msgstr "Wybierz od %1$d do %2$d terminów dla tej usługi."
+
+#: src/Checkout/StoreApiExtension.php:81
+msgid "Chosen appointment start times (ISO-8601, UTC)."
+msgstr "Wybrane godziny rozpoczęcia wizyt (ISO-8601, UTC)."
+
+#: src/Front/OrderDisplay.php:209
+msgid "Awaiting payment, your time slot is being held."
+msgstr "Oczekuje na płatność, twój termin jest tymczasowo zablokowany."
+
+#: src/Front/OrderDisplay.php:213
+msgid "Your appointment is confirmed."
+msgstr "Twoja wizyta została potwierdzona."
+
+#: src/Front/OrderDisplay.php:215
+msgid "We could not keep this time. The shop will contact you to arrange a new time or a refund."
+msgstr "Nie można było utrzymać tego terminu. Sklep skontaktuje się z tobą, aby ustalić nowy termin lub zwrot."
+
+#: src/Front/OrderDisplay.php:282 build/admin/appointments.js:1 build/admin/detail.js:1
+msgid "Held"
+msgstr "Tymczasowo zablokowana"
+
+#: src/Front/OrderDisplay.php:283 build/admin/appointments.js:1 build/admin/detail.js:1
+msgid "Confirmed"
+msgstr "Potwierdzona"
+
+#: src/Front/OrderDisplay.php:284 build/admin/appointments.js:1 build/admin/detail.js:1
+msgid "Completed"
+msgstr "Zakończona"
+
+#: src/Front/OrderDisplay.php:285 build/admin/appointments.js:1 build/admin/detail.js:1
+msgid "No-show"
+msgstr "Nie stawił się"
+
+#: src/Front/OrderDisplay.php:286 build/admin/appointments.js:1 build/admin/appointments.js:6 build/admin/detail.js:1
+msgid "Cancelled"
+msgstr "Anulowana"
+
+#: src/Front/OrderDisplay.php:287 build/admin/appointments.js:1 build/admin/detail.js:1
+msgid "Expired"
+msgstr "Wygasła"
+
+#: src/Front/OrderDisplay.php:288 build/admin/appointments.js:1 build/admin/detail.js:1
+msgid "Conflict"
+msgstr "Konflikt"
+
+#: src/Front/OrderDisplay.php:289 build/admin/appointments.js:1 build/admin/detail.js:1
+msgid "Superseded"
+msgstr "Zastąpiona"
+
+#: src/Front/OrderDisplay.php:555
+msgid "Open appointment details"
+msgstr "Otwórz szczegóły wizyty"
+
+#. translators: %s: order status name selected in the PayTR settings.
+#: src/Lifecycle/GatewayNotice.php:56
+#, php-format
+msgid "PayTR marks successful payments as \"%s\", which WooCommerce does not treat as paid. Bookings paid with PayTR are never confirmed and their time slots are released when the hold ends, although the customer has paid. Set the PayTR order status to Processing or Completed."
+msgstr "PayTR oznacza udane płatności jako „%s”, czego WooCommerce nie traktuje jako opłacone. Rezerwacje opłacone przez PayTR nigdy nie są potwierdzane, a ich terminy są zwalniane po zakończeniu tymczasowej blokady, mimo że klient zapłacił. Ustaw status zamówienia PayTR na W trakcie realizacji lub Zrealizowane."
+
+#: src/Lifecycle/GatewayNotice.php:62
+msgid "Your checkout page does not use the Checkout block, so bookable services cannot be purchased. Switch the checkout page to the Checkout block."
+msgstr "Twoja strona zamówienia nie używa bloku Zamówienie, więc nie można kupować usług z rezerwacją. Przełącz stronę zamówienia na blok Zamówienie."
+
+#: src/Lifecycle/HoldScheduler.php:126
+msgid "MHM Temzilo: the booking hold ended before the payment was confirmed. The time slot has been released; the order was not cancelled because its payment method is not a bank transfer. If the payment is completed, the slot is booked again when free, otherwise it is marked as a conflict."
+msgstr "MHM Temzilo: tymczasowa blokada rezerwacji zakończyła się przed potwierdzeniem płatności. Termin został zwolniony; zamówienie nie zostało anulowane, ponieważ jego metoda płatności nie jest przelewem bankowym. Jeśli płatność zostanie zrealizowana, termin zostanie ponownie zarezerwowany, o ile będzie wolny, w przeciwnym razie zostanie oznaczony jako konflikt."
+
+#: src/Lifecycle/HoldScheduler.php:303
+msgid "MHM Temzilo: the bank transfer was not received before the booking deadline. The time slot has been released and the order cancelled."
+msgstr "MHM Temzilo: przelew bankowy nie wpłynął przed upływem czasu przewidzianego na rezerwację. Termin został zwolniony, a zamówienie anulowane."
+
+#. translators: %s: checkout page URL.
+#: src/Lifecycle/OrderPayGuard.php:55
+#, php-format
+msgid "The time you picked is no longer available. Please <a href=\"%s\">return to the checkout page</a> and choose another time."
+msgstr "Wybrany termin nie jest już dostępny. <a href=\"%s\">Wróć do strony zamówienia</a> i wybierz inny termin."
+
+#. translators: %s: checkout page URL.
+#: src/Lifecycle/OrderPayGuard.php:66
+#, php-format
+msgid "This order has been replaced by a newer order and can no longer be paid. Please <a href=\"%s\">go to the checkout page</a> to place a new order."
+msgstr "To zamówienie zostało zastąpione nowszym zamówieniem i nie można go już opłacić. <a href=\"%s\">Przejdź do strony zamówienia</a>, aby złożyć nowe zamówienie."
+
+#: src/Lifecycle/PaymentListener.php:317
+msgid "MHM Temzilo: payment arrived after the booking hold expired. The time slot was still free and has been booked again."
+msgstr "MHM Temzilo: płatność wpłynęła po wygaśnięciu tymczasowej blokady rezerwacji. Termin był nadal wolny i został ponownie zarezerwowany."
+
+#: src/Lifecycle/PaymentListener.php:380
+msgid "MHM Temzilo: payment arrived for a booking that was cancelled by an administrator before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
+msgstr "MHM Temzilo: wpłynęła płatność za rezerwację, która została anulowana przez administratora przed wpłynięciem płatności. Termin nie został ponownie zarezerwowany. Zwróć środki za zamówienie lub ręcznie ustaw nowy termin."
+
+#: src/Lifecycle/PaymentListener.php:417
+msgid "MHM Temzilo: payment arrived for a booking that had been replaced by a newer order. The time slot was not booked again. Refund or reschedule manually."
+msgstr "MHM Temzilo: wpłynęła płatność za rezerwację, która została zastąpiona nowszym zamówieniem. Termin nie został ponownie zarezerwowany. Ręcznie zwróć środki lub zmień termin."
+
+#: src/Lifecycle/PaymentListener.php:418
+msgid "MHM Temzilo: payment arrived after the booking hold expired and the time slot is taken by another booking. Refund or reschedule manually."
+msgstr "MHM Temzilo: płatność wpłynęła po wygaśnięciu tymczasowej blokady rezerwacji, a termin jest zajęty przez inną rezerwację. Ręcznie zwróć środki lub zmień termin."
+
+#: src/Lifecycle/PaymentListener.php:475
+msgid "MHM Temzilo: the booking could not be updated after repeated attempts because the order was busy. Check the booking of this order manually."
+msgstr "MHM Temzilo: nie można było zaktualizować rezerwacji mimo wielokrotnych prób, ponieważ zamówienie było zajęte. Sprawdź ręcznie rezerwację tego zamówienia."
+
+#: src/Notify/Email/AdminConflict.php:21 src/Notify/Email/AdminConflict.php:56
+msgid "Booking conflict"
+msgstr "Konflikt rezerwacji"
+
+#: src/Notify/Email/AdminConflict.php:22
+msgid "Sent to the shop when a paid order could not keep its time slot. Refund or set a new time manually."
+msgstr "Wysyłany do sklepu, gdy opłacone zamówienie nie mogło zachować swojego terminu. Zwróć środki lub ręcznie ustaw nowy termin."
+
+#: src/Notify/Email/AdminConflict.php:34
+msgid "Payment arrived for a booking that had been replaced by a newer order, so the time slot was not booked again."
+msgstr "Wpłynęła płatność za rezerwację, która została zastąpiona nowszym zamówieniem, więc termin nie został ponownie zarezerwowany."
+
+#: src/Notify/Email/AdminConflict.php:37
+msgid "Payment arrived for bookings that had been replaced by a newer order or cancelled by an administrator, so the time slots were not booked again."
+msgstr "Wpłynęła płatność za rezerwacje, które zostały zastąpione nowszym zamówieniem lub anulowane przez administratora, więc terminy nie zostały ponownie zarezerwowane."
+
+#: src/Notify/Email/AdminConflict.php:40
+msgid "Payment arrived for a booking that was cancelled by an administrator, so the time slot was not booked again."
+msgstr "Wpłynęła płatność za rezerwację, która została anulowana przez administratora, więc termin nie został ponownie zarezerwowany."
+
+#: src/Notify/Email/AdminConflict.php:42
+msgid "Payment arrived after the booking hold expired and the time slot is now taken by another booking."
+msgstr "Płatność wpłynęła po wygaśnięciu tymczasowej blokady rezerwacji, a termin jest teraz zajęty przez inną rezerwację."
+
+#: src/Notify/Email/AdminConflict.php:49
+msgid "[{site_title}] Booking conflict: set a new time manually (order #{order_number})"
+msgstr "[{site_title}] Konflikt rezerwacji: ustaw ręcznie nowy termin (zamówienie #{order_number})"
+
+#: src/Notify/Email/AdminNew.php:21 src/Notify/Email/AdminNew.php:38
+msgid "New booking"
+msgstr "Nowa rezerwacja"
+
+#: src/Notify/Email/AdminNew.php:22
+msgid "Sent to the shop when a booking is confirmed (once per order). The calendar file (.ics) is attached."
+msgstr "Wysyłany do sklepu po potwierdzeniu rezerwacji (raz na zamówienie). Plik kalendarza (.ics) jest dołączony."
+
+#: src/Notify/Email/AdminNew.php:31
+msgid "[{site_title}] New booking: {booking_date}"
+msgstr "[{site_title}] Nowa rezerwacja: {booking_date}"
+
+#: src/Notify/Email/BookingEmail.php:143
+msgid "Recipient(s)"
+msgstr "Odbiorcy"
+
+#. translators: %s: default recipient address.
+#: src/Notify/Email/BookingEmail.php:146
+#, php-format
+msgid "Enter recipients (comma separated) for this email. Defaults to %s."
+msgstr "Wpisz odbiorców (po przecinku) dla tego maila. Domyślnie: %s."
+
+#: src/Notify/Email/CustomerCancelled.php:21 src/Notify/Email/CustomerCancelled.php:38
+msgid "Booking cancelled"
+msgstr "Rezerwacja anulowana"
+
+#: src/Notify/Email/CustomerCancelled.php:22
+msgid "Sent to the customer when a booking is cancelled or a bank transfer deadline passes. A calendar cancellation (.ics) is attached."
+msgstr "Wysyłany do klienta, gdy rezerwacja zostanie anulowana lub upłynie czas na przelew bankowy. Dołączane jest anulowanie w kalendarzu (.ics)."
+
+#: src/Notify/Email/CustomerCancelled.php:31
+msgid "Your booking has been cancelled"
+msgstr "Twoja rezerwacja została anulowana"
+
+#: src/Notify/Email/CustomerConfirmed.php:21
+msgid "Booking confirmed"
+msgstr "Rezerwacja potwierdzona"
+
+#: src/Notify/Email/CustomerConfirmed.php:22
+msgid "Sent to the customer once, when every booking of the order is confirmed. The calendar file (.ics) is attached."
+msgstr "Wysyłany do klienta jednorazowo, gdy wszystkie rezerwacje z zamówienia zostaną potwierdzone. Dołączany jest plik kalendarza (.ics)."
+
+#: src/Notify/Email/CustomerConfirmed.php:31
+msgid "Your booking is confirmed: {booking_date}"
+msgstr "Twoja rezerwacja została potwierdzona: {booking_date}"
+
+#: src/Notify/Email/CustomerConfirmed.php:38
+msgid "Your booking is confirmed"
+msgstr "Twoja rezerwacja została potwierdzona"
+
+#: src/Notify/Email/CustomerReminder.php:21
+msgid "Booking reminder"
+msgstr "Przypomnienie o rezerwacji"
+
+#: src/Notify/Email/CustomerReminder.php:22
+msgid "Sent to the customer before a confirmed booking (the number of hours is set in the Temzilo rules)."
+msgstr "Wysyłany do klienta przed potwierdzoną rezerwacją (liczbę godzin ustawia się w regułach Temzilo)."
+
+#: src/Notify/Email/CustomerReminder.php:31
+msgid "Reminder: your booking on {booking_date}"
+msgstr "Przypomnienie: twoja rezerwacja na {booking_date}"
+
+#: src/Notify/Email/CustomerReminder.php:38
+msgid "See you soon"
+msgstr "Do zobaczenia wkrótce"
+
+#: src/Notify/Email/CustomerRescheduled.php:21
+msgid "Booking time changed"
+msgstr "Zmieniono termin rezerwacji"
+
+#: src/Notify/Email/CustomerRescheduled.php:22
+msgid "Sent to the customer when the time of a booking is changed with notification. The updated calendar file (.ics) is attached."
+msgstr "Wysyłany do klienta, gdy termin rezerwacji zostanie zmieniony z powiadomieniem. Dołączany jest zaktualizowany plik kalendarza (.ics)."
+
+#: src/Notify/Email/CustomerRescheduled.php:31
+msgid "Your booking time has changed: {booking_date}"
+msgstr "Termin twojej rezerwacji został zmieniony: {booking_date}"
+
+#: src/Notify/Email/CustomerRescheduled.php:38
+msgid "New time for your booking"
+msgstr "Nowy termin twojej rezerwacji"
+
+#: src/Notify/Format.php:96 build/admin/appointments.js:6
+msgid "Awaiting payment"
+msgstr "Oczekuje na płatność"
+
+#: src/Notify/Format.php:99
+msgid "Awaiting bank transfer"
+msgstr "Oczekuje na przelew bankowy"
+
+#: src/Notify/Format.php:101
+msgid "Added manually"
+msgstr "Dodano ręcznie"
+
+#. translators: 1: payment status, 2: payment method title.
+#. translators: 1: product name, 2: post status, e.g. "Draft".
+#: src/Notify/Format.php:116 build/admin/setup.js:19
+#, php-format, js-format
+msgid "%1$s (%2$s)"
+msgstr "%1$s (%2$s)"
+
+#: src/Notify/Ics.php:102
+msgid "Booking"
+msgstr "Rezerwacja"
+
+#: src/Privacy/Eraser.php:42 src/Privacy/Exporter.php:40
+msgid "MHM Temzilo appointments"
+msgstr "Wizyty MHM Temzilo"
+
+#: src/Privacy/Eraser.php:75
+msgid "MHM Temzilo: some appointment records could not be anonymised. Please try again."
+msgstr "MHM Temzilo: nie można było zanonimizować niektórych rekordów wizyt. Spróbuj ponownie."
+
+#: src/Privacy/Exporter.php:78
+msgid "Appointment history"
+msgstr "Historia wizyt"
+
+#: src/Privacy/Exporter.php:82
+msgid "Event"
+msgstr "Zdarzenie"
+
+#: src/Privacy/Exporter.php:83
+msgid "Recorded by"
+msgstr "Zapisane przez"
+
+#: src/Privacy/Exporter.php:84
+msgid "Recorded at (UTC)"
+msgstr "Zapisano (UTC)"
+
+#: src/Privacy/Exporter.php:85 build/admin/detail.js:17
+msgid "Details"
+msgstr "Szczegóły"
+
+#: src/Privacy/Exporter.php:114
+msgid "Created (UTC)"
+msgstr "Utworzono (UTC)"
+
+#. translators: %d: number of upcoming times.
+#: src/Product/CapacityNotice.php:66
+#, php-format
+msgid "The new capacity is lower than the bookings already made for %d upcoming time. Existing bookings are kept, and that time takes no new bookings until seats free up."
+msgid_plural "The new capacity is lower than the bookings already made for %d upcoming times. Existing bookings are kept, and those times take no new bookings until seats free up."
+msgstr[0] "Nowa pojemność jest mniejsza niż liczba rezerwacji dokonanych już na %d nadchodzący termin. Istniejące rezerwacje zostają zachowane, a ten termin nie przyjmuje nowych rezerwacji, dopóki nie zwolnią się miejsca."
+msgstr[1] "Nowa pojemność jest mniejsza niż liczba rezerwacji dokonanych już na %d nadchodzące terminy. Istniejące rezerwacje zostają zachowane, a te terminy nie przyjmują nowych rezerwacji, dopóki nie zwolnią się miejsca."
+msgstr[2] "Nowa pojemność jest mniejsza niż liczba rezerwacji dokonanych już na %d nadchodzących terminów. Istniejące rezerwacje zostają zachowane, a te terminy nie przyjmują nowych rezerwacji, dopóki nie zwolnią się miejsca."
+
+#: src/Product/ProductTab.php:60
+msgid "Bookable product"
+msgstr "Produkt z rezerwacją"
+
+#: src/Product/ProductTab.php:66
+msgid "Slot length (minutes)"
+msgstr "Długość terminu (w minutach)"
+
+#: src/Product/ProductTab.php:74
+msgid "Must be a multiple of 15 minutes."
+msgstr "Musi być wielokrotnością 15 minut."
+
+#: src/Product/ProductTab.php:80
+msgid "Minimum slots"
+msgstr "Minimalna liczba terminów"
+
+#: src/Product/ProductTab.php:91
+msgid "Maximum slots"
+msgstr "Maksymalna liczba terminów"
+
+#: src/Product/ProductTab.php:92
+msgid "How many times a customer can book in one order. For 2–3 hour sessions set 3 and use Per slot pricing."
+msgstr "Ile terminów klient może zarezerwować w jednym zamówieniu. Dla sesji 2–3-godzinnych ustaw 3 i użyj cennika „Za termin”."
+
+#: src/Product/ProductTab.php:104
+msgid "Capacity (seats per time)"
+msgstr "Pojemność (miejsca na termin)"
+
+#: src/Product/ProductTab.php:113
+msgid "How many customers can book the same time, from 1 to 50. Lowering it never cancels existing bookings. Raising the capacity applies to times that have no bookings yet."
+msgstr "Ilu klientów może zarezerwować ten sam termin, od 1 do 50. Zmniejszenie nigdy nie anuluje istniejących rezerwacji. Zwiększenie pojemności dotyczy terminów, które nie mają jeszcze rezerwacji."
+
+#: src/Product/ProductTab.php:119 build/admin/settings.js:2
+msgid "Pricing"
+msgstr "Cennik"
+
+#: src/Product/ProductTab.php:121 build/admin/settings.js:3
+msgid "Per slot"
+msgstr "Za termin"
+
+#: src/Product/ProductTab.php:122
+msgid "Fixed (single slot)"
+msgstr "Stała (jeden termin)"
+
+#: src/Product/ProductTab.php:129 templates/emails/mhmtemzilo-booking-details.php:35 templates/emails/plain/mhmtemzilo-booking-details.php:23 templates/front/appointment-card.php:37 build/admin/detail.js:17
+msgid "Location"
+msgstr "Lokalizacja"
+
+#: src/Product/ProductTab.php:135
+msgid "Earliest booking (hours ahead)"
+msgstr "Najwcześniejsza rezerwacja (godziny naprzód)"
+
+#: src/Product/ProductTab.php:143
+msgid "Latest booking (days ahead)"
+msgstr "Najpóźniejsza rezerwacja (dni naprzód)"
+
+#: src/Product/ProductTab.php:155 build/admin/settings.js:3
+msgid "Cancellation and change policy"
+msgstr "Zasady anulowania i zmian"
+
+#: src/Product/ProductTab.php:156
+msgid "Leave empty to use the general policy."
+msgstr "Pozostaw puste, aby użyć ogólnych zasad."
+
+#: src/Product/ProductTab.php:231
+msgid "Temzilo: the slot length must be a multiple of 15 minutes (15 to 480)."
+msgstr "Temzilo: długość terminu musi być wielokrotnością 15 minut (od 15 do 480)."
+
+#: src/Product/ProductTab.php:236
+msgid "Temzilo: the slot counts must be 1 ≤ minimum ≤ maximum ≤ 10."
+msgstr "Temzilo: liczby terminów muszą spełniać warunek 1 ≤ minimum ≤ maksimum ≤ 10."
+
+#: src/Product/ProductTab.php:239
+msgid "Temzilo: the earliest booking time cannot be negative."
+msgstr "Temzilo: czas najwcześniejszej rezerwacji nie może być ujemny."
+
+#: src/Product/ProductTab.php:242
+msgid "Temzilo: the latest booking day must be between 1 and 62 days ahead."
+msgstr "Temzilo: najpóźniejszy dzień rezerwacji musi przypadać od 1 do 62 dni naprzód."
+
+#: src/Product/ProductTab.php:246
+msgid "Temzilo: the capacity must be a whole number from 1 to 50."
+msgstr "Temzilo: pojemność musi być liczbą całkowitą od 1 do 50."
+
+#: src/Schedule/ExceptionRepository.php:67
+msgid "The date must be a valid date (YYYY-MM-DD)."
+msgstr "Data musi być prawidłową datą (RRRR-MM-DD)."
+
+#: src/Schedule/ExceptionRepository.php:71
+msgid "The type must be open or closed."
+msgstr "Rodzaj musi mieć wartość „otwarte” lub „zamknięte”."
+
+#: src/Schedule/ExceptionRepository.php:82
+msgid "Both times are required, as HH:MM on a 15-minute step."
+msgstr "Obie godziny są wymagane, w formacie GG:MM z krokiem 15 minut."
+
+#: src/Schedule/ExceptionRepository.php:85
+msgid "The start must be before the end."
+msgstr "Początek musi przypadać przed końcem."
+
+#: src/Schedule/ExceptionRepository.php:101
+msgid "Could not save the exception."
+msgstr "Nie można było zapisać wyjątku."
+
+#: src/Schedule/ExceptionRepository.php:119
+msgid "Could not delete the exception."
+msgstr "Nie można było usunąć wyjątku."
+
+#. translators: %d: maximum appointment length in minutes.
+#: src/Schedule/Rules.php:135
+#, php-format
+msgid "The appointment length must be at most %d minutes."
+msgstr "Długość wizyty może wynosić maksymalnie %d min."
+
+#. translators: %d: step in minutes.
+#: src/Schedule/Rules.php:172
+#, php-format
+msgid "The appointment length must be a multiple of %d minutes."
+msgstr "Długość wizyty musi być wielokrotnością %d min."
+
+#. translators: %d: step in minutes.
+#: src/Schedule/Rules.php:174
+#, php-format
+msgid "The buffer must be a multiple of %d minutes."
+msgstr "Bufor czasowy musi być wielokrotnością %d min."
+
+#: src/Schedule/Rules.php:179
+msgid "The appointment length must be at least 15 minutes."
+msgstr "Długość wizyty musi wynosić co najmniej 15 minut."
+
+#: src/Schedule/Rules.php:182 build/admin/schedule.js:13
+msgid "The latest booking day must be between 1 and 62 days ahead."
+msgstr "Najpóźniejszy dzień rezerwacji musi przypadać od 1 do 62 dni naprzód."
+
+#: src/Schedule/Rules.php:185 build/admin/schedule.js:13
+msgid "The card payment hold must be at least 15 minutes."
+msgstr "Tymczasowa blokada przy płatności kartą musi trwać co najmniej 15 minut."
+
+#: src/Schedule/Rules.php:188
+msgid "Hour and month values are out of range (data retention: 1 to 120 months)."
+msgstr "Wartości godzin i miesięcy są poza zakresem (przechowywanie danych: od 1 do 120 miesięcy)."
+
+#: src/Schedule/WeeklySchedule.php:57
+msgid "The day must be 0 (Monday) to 6 (Sunday)."
+msgstr "Dzień musi mieć wartość od 0 (poniedziałek) do 6 (niedziela)."
+
+#: src/Schedule/WeeklySchedule.php:60
+msgid "Ranges must be a list."
+msgstr "Zakresy muszą być listą."
+
+#: src/Schedule/WeeklySchedule.php:67
+msgid "Times must be HH:MM on a 15-minute step."
+msgstr "Godziny muszą mieć format GG:MM z krokiem 15 minut."
+
+#: src/Schedule/WeeklySchedule.php:70
+msgid "A range must start before it ends."
+msgstr "Zakres musi się zaczynać przed swoim końcem."
+
+#: src/Schedule/WeeklySchedule.php:84 build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "Ranges on the same day must not overlap."
+msgstr "Zakresy w tym samym dniu nie mogą się nakładać."
+
+#: src/Setup/SetupProduct.php:48
+msgid "The selected product was not found."
+msgstr "Nie znaleziono wybranego produktu."
+
+#: src/Setup/SetupProduct.php:51
+msgid "Only simple and variable products can be made bookable."
+msgstr "Tylko produkty proste i z wariantami mogą stać się produktami z rezerwacją."
+
+#: src/Setup/SetupProduct.php:58
+msgid "You are not allowed to edit or publish this product."
+msgstr "Nie masz uprawnień do edycji ani publikacji tego produktu."
+
+#: src/Setup/SetupProduct.php:99
+msgid "Some fields are not valid."
+msgstr "Niektóre pola są nieprawidłowe."
+
+#: src/Setup/SetupProduct.php:153
+msgid "The product could not be saved. Please try again."
+msgstr "Nie można było zapisać produktu. Spróbuj ponownie."
+
+#: src/Setup/SetupStatus.php:118
+msgid "Working hours are set."
+msgstr "Godziny pracy są ustawione."
+
+#: src/Setup/SetupStatus.php:124
+msgid "No working hours yet."
+msgstr "Nie ustawiono jeszcze godzin pracy."
+
+#: src/Setup/SetupStatus.php:137
+msgid "The checkout page uses the Checkout block."
+msgstr "Strona zamówienia używa bloku Zamówienie."
+
+#: src/Setup/SetupStatus.php:142
+msgid "The checkout page does not use the Checkout block."
+msgstr "Strona zamówienia nie używa bloku Zamówienie."
+
+#: src/Setup/SetupStatus.php:171
+msgid "A bookable product is published."
+msgstr "Opublikowano produkt z rezerwacją."
+
+#: src/Setup/SetupStatus.php:176
+msgid "No published bookable product yet."
+msgstr "Nie opublikowano jeszcze żadnego produktu z rezerwacją."
+
+#. translators: 1: time zone name, e.g. Europe/Istanbul; 2: current UTC offset, e.g. +03:00.
+#: src/Setup/SetupStatus.php:192
+#, php-format
+msgid "%1$s (UTC%2$s) — customers see the hours in this time zone."
+msgstr "%1$s (UTC%2$s) — klienci widzą godziny w tej strefie czasowej."
+
+#. translators: %s: fixed UTC offset, e.g. +03:00.
+#: src/Setup/SetupStatus.php:198
+#, php-format
+msgid "The site uses a fixed UTC offset (%s), which does not follow daylight saving changes."
+msgstr "Witryna używa stałego przesunięcia UTC (%s), które nie uwzględnia zmian czasu letniego."
+
+#. translators: 1: number of enabled payment methods; 2: their names, comma separated.
+#: src/Setup/SetupStatus.php:226
+#, php-format
+msgid "%1$d method enabled: %2$s."
+msgid_plural "%1$d methods enabled: %2$s."
+msgstr[0] "Włączono %1$d metodę: %2$s."
+msgstr[1] "Włączono %1$d metody: %2$s."
+msgstr[2] "Włączono %1$d metod: %2$s."
+
+#: src/Setup/SetupStatus.php:234
+msgid "Turn one on in WooCommerce → Settings → Payments."
+msgstr "Włącz jedną w WooCommerce → Ustawienia → Płatności."
+
+#: templates/emails/mhmtemzilo-admin-conflict.php:26 templates/emails/plain/mhmtemzilo-admin-conflict.php:25
+msgid "Refund the order or set a new time manually."
+msgstr "Dokonaj zwrotu za zamówienie lub ręcznie ustaw nowy termin."
+
+#: templates/emails/mhmtemzilo-admin-new.php:26 templates/emails/plain/mhmtemzilo-admin-new.php:25
+msgid "A new booking has been confirmed. This time slot is no longer offered to other customers."
+msgstr "Potwierdzono nową rezerwację. Ten termin nie jest już oferowany innym klientom."
+
+#: templates/emails/mhmtemzilo-booking-details.php:30 templates/emails/plain/mhmtemzilo-booking-details.php:21
+msgid "Time zone"
+msgstr "Strefa czasowa"
+
+#: templates/emails/mhmtemzilo-booking-details.php:41 templates/emails/plain/mhmtemzilo-booking-details.php:26 build/admin/appointments.js:8 build/admin/detail.js:17
+msgid "Customer"
+msgstr "Klient"
+
+#: templates/emails/mhmtemzilo-booking-details.php:45 templates/emails/plain/mhmtemzilo-booking-details.php:27
+msgid "Email / Phone"
+msgstr "Email / telefon"
+
+#: templates/emails/mhmtemzilo-booking-details.php:49 templates/emails/plain/mhmtemzilo-booking-details.php:28 build/admin/appointments.js:8
+msgid "Payment"
+msgstr "Płatność"
+
+#. translators: %s: order number.
+#: templates/emails/mhmtemzilo-booking-details.php:63 templates/emails/plain/mhmtemzilo-booking-details.php:37
+#, php-format
+msgid "Open order #%s in the dashboard"
+msgstr "Otwórz zamówienie #%s w kokpicie"
+
+#. translators: %s: order number.
+#: templates/emails/mhmtemzilo-booking-details.php:65 templates/emails/plain/mhmtemzilo-booking-details.php:39
+#, php-format
+msgid "View order #%s"
+msgstr "Zobacz zamówienie #%s"
+
+#: templates/emails/mhmtemzilo-booking-details.php:76 templates/emails/plain/mhmtemzilo-booking-details.php:44
+msgid "The calendar files (.ics) are attached, one per booking."
+msgstr "W załączniku znajdują się pliki kalendarza (.ics), po jednym na rezerwację."
+
+#: templates/emails/mhmtemzilo-booking-details.php:77 templates/emails/plain/mhmtemzilo-booking-details.php:44
+msgid "The calendar file (.ics) is attached."
+msgstr "W załączniku znajduje się plik kalendarza (.ics)."
+
+#: templates/emails/mhmtemzilo-customer-cancelled.php:26 templates/emails/plain/mhmtemzilo-customer-cancelled.php:25
+msgid "The bank transfer was not received before the deadline, so your booking has been cancelled and the time slot released."
+msgstr "Przelew bankowy nie wpłynął w wyznaczonym czasie, dlatego twoja rezerwacja została anulowana, a termin zwolniony."
+
+#: templates/emails/mhmtemzilo-customer-cancelled.php:26 templates/emails/plain/mhmtemzilo-customer-cancelled.php:25
+msgid "Your booking has been cancelled."
+msgstr "Twoja rezerwacja została anulowana."
+
+#: templates/emails/mhmtemzilo-customer-confirmed.php:26 templates/emails/plain/mhmtemzilo-customer-confirmed.php:25
+msgid "Your booking is confirmed. Here are the details:"
+msgstr "Twoja rezerwacja została potwierdzona. Oto szczegóły:"
+
+#: templates/emails/mhmtemzilo-customer-reminder.php:26 templates/emails/plain/mhmtemzilo-customer-reminder.php:25
+msgid "This is a reminder of your upcoming booking:"
+msgstr "Przypominamy o twojej nadchodzącej rezerwacji:"
+
+#: templates/emails/mhmtemzilo-customer-rescheduled.php:26 templates/emails/plain/mhmtemzilo-customer-rescheduled.php:25
+msgid "The time of your booking has changed. Here are the new details:"
+msgstr "Godzina twojej rezerwacji uległa zmianie. Oto nowe szczegóły:"
+
+#: templates/front/appointment-card.php:22
+msgid "Your appointment"
+msgid_plural "Your appointments"
+msgstr[0] "Twoja wizyta"
+msgstr[1] "Twoje wizyty"
+msgstr[2] "Twoje wizyty"
+
+#. translators: %s: date and time until which the slot is held.
+#: templates/front/appointment-card.php:48
+#, php-format
+msgid "Held until %s"
+msgstr "Tymczasowo zablokowany do %s"
+
+#: templates/front/appointment-card.php:53
+msgid "Add it to your calendar:"
+msgstr "Dodaj do swojego kalendarza:"
+
+#: templates/front/appointment-card.php:55
+msgid "Calendar file (.ics)"
+msgstr "Plik kalendarza (.ics)"
+
+#: templates/front/appointment-card.php:56
+msgid "Google Calendar"
+msgstr "Kalendarz Google"
+
+#: templates/front/appointment-card.php:56 build/admin/setup.js:1
+msgid "(opens in a new tab)"
+msgstr "(otworzy się w nowej karcie)"
+
+#: build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "That time was just taken. Pick another time."
+msgstr "Ten termin został właśnie zajęty. Wybierz inny termin."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "This appointment was changed elsewhere. The latest version is shown now; check it and try again."
+msgstr "Ta wizyta została zmieniona w innym miejscu. Wyświetlana jest teraz najnowsza wersja – sprawdź ją i spróbuj ponownie."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "Another change to this order is in progress. Try again in a moment."
+msgstr "Trwa inna zmiana tego zamówienia. Spróbuj ponownie za chwilę."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "That time cannot be booked: it is in the past, off the 15-minute grid or outside opening hours."
+msgstr "Nie można zarezerwować tego terminu: jest w przeszłości, poza 15-minutową siatką lub poza godzinami otwarcia."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "This appointment cannot be changed in its current state."
+msgstr "Tej wizyty nie można zmienić w jej obecnym stanie."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "The payment window of this appointment cannot be extended."
+msgstr "Nie można przedłużyć czasu na płatność za tę wizytę."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "The appointment or service was not found."
+msgstr "Nie znaleziono wizyty ani usługi."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "Times must be on a 15-minute step (for example 09:00, 09:15, 09:30)."
+msgstr "Godziny muszą być ustawione co 15 minut (na przykład 09:00, 09:15, 09:30)."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "A range must end after it starts."
+msgstr "Zakres musi kończyć się później, niż się zaczyna."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "Lengths and breaks must be multiples of 15 minutes."
+msgstr "Długości i przerwy muszą być wielokrotnościami 15 minut."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "One of the values is out of range. Check the numbers and try again."
+msgstr "Jedna z wartości jest poza zakresem. Sprawdź liczby i spróbuj ponownie."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:1 build/admin/schedule.js:1 build/admin/settings.js:1
+msgid "Something went wrong. Try again."
+msgstr "Coś poszło nie tak. Spróbuj ponownie."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:3
+msgid "Choose a service first."
+msgstr "Najpierw wybierz usługę."
+
+#: build/admin/appointments.js:1 build/admin/detail.js:3
+msgid "Previous week"
+msgstr "Poprzedni tydzień"
+
+#: build/admin/appointments.js:1 build/admin/detail.js:3
+msgid "Next week"
+msgstr "Następny tydzień"
+
+#: build/admin/appointments.js:1 build/admin/detail.js:3
+msgid "Day"
+msgstr "Dzień"
+
+#. translators: %s: day, e.g. "Saturday, 14 November".
+#: build/admin/appointments.js:2 build/admin/detail.js:4
+#, js-format
+msgid "%s, no free time"
+msgstr "%s, brak wolnych terminów"
+
+#: build/admin/appointments.js:2 build/admin/detail.js:4 build/checkout/index.js:13
+msgid "Loading free times…"
+msgstr "Wczytywanie wolnych terminów…"
+
+#: build/admin/appointments.js:2 build/admin/detail.js:4
+msgid "No free time this week."
+msgstr "Brak wolnych terminów w tym tygodniu."
+
+#. translators: %s: time, e.g. 11:30.
+#: build/admin/appointments.js:3 build/admin/detail.js:5
+#, js-format
+msgid "%s (current time)"
+msgstr "%s (obecny termin)"
+
+#: build/admin/appointments.js:3 build/admin/appointments.js:4
+msgid "Add appointment"
+msgstr "Dodaj wizytę"
+
+#: build/admin/appointments.js:3
+msgid "Enter the customer name."
+msgstr "Wpisz imię i nazwisko klienta."
+
+#: build/admin/appointments.js:3
+msgid "Pick a time."
+msgstr "Wybierz termin."
+
+#: build/admin/appointments.js:3
+msgid "Choose a service."
+msgstr "Wybierz usługę."
+
+#: build/admin/appointments.js:3
+msgid "No bookable service"
+msgstr "Brak usługi z rezerwacją"
+
+#: build/admin/appointments.js:3
+msgid "Customer name"
+msgstr "Imię i nazwisko klienta"
+
+#: build/admin/appointments.js:3
+msgid "Email the confirmation to the customer (when an email is given)"
+msgstr "Wyślij klientowi potwierdzenie emailem (jeśli podano adres email)"
+
+#. translators: 1: day, 2: time.
+#: build/admin/appointments.js:4
+#, js-format
+msgid "Chosen: %1$s, %2$s"
+msgstr "Wybrano: %1$s, %2$s"
+
+#: build/admin/appointments.js:4 build/checkout/index.js:7
+msgid "No time chosen yet."
+msgstr "Nie wybrano jeszcze terminu."
+
+#: build/admin/appointments.js:4
+msgid "Adding…"
+msgstr "Dodawanie…"
+
+#: build/admin/appointments.js:4
+msgid "(done)"
+msgstr "(gotowe)"
+
+#. translators: %s: day or day range, e.g. "Sun".
+#: build/admin/appointments.js:5 build/admin/setup.js:4
+#, js-format
+msgid "%s closed"
+msgstr "%s zamknięte"
+
+#. translators: %d: number of setup steps left.
+#: build/admin/appointments.js:6
+#, js-format
+msgid "%d step left"
+msgid_plural "%d steps left"
+msgstr[0] "Pozostał %d krok"
+msgstr[1] "Pozostały %d kroki"
+msgstr[2] "Pozostało %d kroków"
+
+#: build/admin/appointments.js:6
+msgid "This box disappears by itself once setup is complete."
+msgstr "To pole zniknie samo po zakończeniu konfiguracji."
+
+#: build/admin/appointments.js:6
+msgid "Finish with the wizard"
+msgstr "Dokończ w kreatorze"
+
+#: build/admin/appointments.js:6
+msgid "Hide"
+msgstr "Ukryj"
+
+#: build/admin/appointments.js:6
+msgid "Setup progress"
+msgstr "Postęp konfiguracji"
+
+#: build/admin/appointments.js:6
+msgid "Set working hours"
+msgstr "Ustaw godziny pracy"
+
+#: build/admin/appointments.js:6 build/admin/setup.js:10 build/admin/setup.js:21
+msgid "Checkout page"
+msgstr "Strona zamówienia"
+
+#: build/admin/appointments.js:6
+msgid "Fix the checkout page"
+msgstr "Napraw stronę zamówienia"
+
+#: build/admin/appointments.js:6
+msgid "A bookable product"
+msgstr "Produkt z rezerwacją"
+
+#: build/admin/appointments.js:6
+msgid "None yet."
+msgstr "Na razie brak."
+
+#: build/admin/appointments.js:6
+msgid "Open a product → Product data → Temzilo tab → \"Bookable product\". The selectable hours and pricing are set there too."
+msgstr "Otwórz produkt → Dane produktu → zakładka Temzilo → „Produkt z rezerwacją”. Tam też ustawisz dostępne godziny i ceny."
+
+#: build/admin/appointments.js:6
+msgid "Create with the wizard"
+msgstr "Utwórz w kreatorze"
+
+#: build/admin/appointments.js:6
+msgid "Go to products"
+msgstr "Przejdź do produktów"
+
+#: build/admin/appointments.js:6
+msgid "Today"
+msgstr "Dzisiaj"
+
+#: build/admin/appointments.js:6
+msgid "Upcoming"
+msgstr "Nadchodzące"
+
+#: build/admin/appointments.js:6
+msgid "Past"
+msgstr "Minione"
+
+#: build/admin/appointments.js:6
+msgid "Export CSV"
+msgstr "Eksport do pliku CSV"
+
+#: build/admin/appointments.js:6
+msgid "+ Add appointment"
+msgstr "+ Dodaj wizytę"
+
+#: build/admin/appointments.js:6 build/admin/detail.js:14 build/admin/schedule.js:4 build/admin/settings.js:3
+msgid "Dismiss this notice."
+msgstr "Ukryj komunikat."
+
+#: build/admin/appointments.js:6
+msgid "This week"
+msgstr "Ten tydzień"
+
+#: build/admin/appointments.js:6
+msgid "Appointment filter"
+msgstr "Filtr wizyt"
+
+#. translators: %d: number of appointments.
+#: build/admin/appointments.js:7 build/admin/appointments.js:8
+#, js-format
+msgid "%d appointment"
+msgid_plural "%d appointments"
+msgstr[0] "%d wizyta"
+msgstr[1] "%d wizyty"
+msgstr[2] "%d wizyt"
+
+#: build/admin/appointments.js:8
+msgid "Previous"
+msgstr "Poprzednie"
+
+#: build/admin/appointments.js:8
+msgid "Next"
+msgstr "Następne"
+
+#: build/admin/appointments.js:8
+msgid "of"
+msgstr "z"
+
+#: build/admin/appointments.js:8
+msgid "Page"
+msgstr "Strona"
+
+#: build/admin/appointments.js:8
+msgid "Appointment pages"
+msgstr "Strony wizyt"
+
+#: build/admin/appointments.js:8
+msgid "Date / time"
+msgstr "Data / godzina"
+
+#: build/admin/appointments.js:8
+msgid "Booked"
+msgstr "Zarezerwowane"
+
+#: build/admin/appointments.js:8 build/admin/appointments.js:9 build/admin/detail.js:17
+msgid "Order"
+msgstr "Zamówienie"
+
+#: build/admin/appointments.js:8 build/admin/appointments.js:9
+msgid "Actions"
+msgstr "Działania"
+
+#: build/admin/appointments.js:8
+msgid "No appointments here."
+msgstr "Brak wizyt."
+
+#. translators: 1: seats booked at this time, 2: seats the product offers per time.
+#: build/admin/appointments.js:9
+#, js-format
+msgid "%1$d / %2$d"
+msgstr "%1$d / %2$d"
+
+#: build/admin/appointments.js:9
+msgid "Open"
+msgstr "Otwórz"
+
+#: build/admin/appointments.js:9 build/admin/detail.js:14 build/admin/detail.js:15
+msgid "Change time"
+msgstr "Zmień termin"
+
+#: build/admin/appointments.js:9 build/admin/schedule.js:9
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: build/admin/appointments.js:9 build/admin/detail.js:18
+msgid "Cancel this appointment? The time becomes free again; the order is not changed."
+msgstr "Anulować tę wizytę? Termin znów będzie wolny; zamówienie nie zostanie zmienione."
+
+#: build/admin/appointments.js:9 build/admin/detail.js:18
+msgid "Cancel appointment"
+msgstr "Anuluj wizytę"
+
+#: build/admin/appointments.js:9 build/admin/detail.js:18
+msgid "Keep"
+msgstr "Zachowaj"
+
+#: build/admin/appointments.js:9 build/admin/detail.js:18
+msgid "Cancelling…"
+msgstr "Anulowanie…"
+
+#: build/admin/appointments.js:9 build/admin/detail.js:18
+msgid "Appointment cancelled."
+msgstr "Wizyta została anulowana."
+
+#. translators: %s: time zone, e.g. "Europe/Istanbul (UTC+03:00)".
+#: build/admin/appointments.js:10
+#, js-format
+msgid "Times are in %s. An appointment awaiting payment is held until its payment window ends, then released automatically."
+msgstr "Godziny podano w strefie %s. Wizyta oczekująca na płatność jest objęta tymczasową blokadą do końca okna płatności, a następnie automatycznie zwalniana."
+
+#: build/admin/appointments.js:10
+msgid "Appointment added."
+msgstr "Wizyta została dodana."
+
+#: build/admin/appointments.js:10 build/admin/detail.js:18 build/admin/schedule.js:15 build/admin/settings.js:3 build/admin/setup.js:25
+msgid "This screen could not be shown. Reload the page."
+msgstr "Nie można było wyświetlić tego ekranu. Odśwież stronę."
+
+#: build/admin/detail.js:1
+msgid "Already started or past"
+msgstr "Już rozpoczęta lub miniona"
+
+#. translators: 1: days, 2: hours.
+#: build/admin/detail.js:2
+#, js-format
+msgid "%1$d d %2$d h"
+msgstr "%1$d d %2$d godz."
+
+#. translators: 1: hours, 2: minutes.
+#: build/admin/detail.js:3
+#, js-format
+msgid "%1$d h %2$d min"
+msgstr "%1$d godz. %2$d min"
+
+#. translators: %s: status, e.g. "Held".
+#: build/admin/detail.js:6
+#, js-format
+msgid "Created: %s"
+msgstr "Utworzono: %s"
+
+#. translators: %s: status change, e.g. "Confirmed → Cancelled".
+#: build/admin/detail.js:7
+#, js-format
+msgid "%s (by an admin)"
+msgstr "%s (przez administratora)"
+
+#. translators: 1: old time, 2: new time.
+#: build/admin/detail.js:8
+#, js-format
+msgid "Time changed: %1$s → %2$s"
+msgstr "Zmieniono termin: %1$s → %2$s"
+
+#. translators: 1: old time, 2: new time.
+#: build/admin/detail.js:9
+#, js-format
+msgid "Time changed: %1$s → %2$s (not counted)"
+msgstr "Zmieniono termin: %1$s → %2$s (nie wliczono)"
+
+#. translators: 1: hours, 2: new end of the payment window.
+#: build/admin/detail.js:10
+#, js-format
+msgid "Payment window extended by %1$d h, until %2$s"
+msgstr "Okno płatności przedłużono o %1$d godz., do %2$s"
+
+#: build/admin/detail.js:10
+msgid "Confirmation handled (shop email; customer email if enabled)"
+msgstr "Potwierdzenie obsłużone (email do sklepu; email do klienta, jeśli włączono)"
+
+#: build/admin/detail.js:10
+msgid "Cancellation handled (customer email if enabled)"
+msgstr "Anulowanie obsłużone (email do klienta, jeśli włączono)"
+
+#: build/admin/detail.js:10
+msgid "Reminder sent"
+msgstr "Wysłano przypomnienie"
+
+#: build/admin/detail.js:10
+msgid "The order was paid after an admin cancelled this appointment (conflict)"
+msgstr "Zamówienie zostało opłacone po anulowaniu tej wizyty przez administratora (konflikt)"
+
+#: build/admin/detail.js:10
+msgid "Personal details removed (retention period ended or erasure request)"
+msgstr "Usunięto dane osobowe (upłynął okres przechowywania lub zgłoszono żądanie usunięcia)"
+
+#: build/admin/detail.js:10
+msgid "No appointment selected."
+msgstr "Nie wybrano wizyty."
+
+#. translators: %d: number of time changes counted for this appointment.
+#: build/admin/detail.js:11
+#, js-format
+msgid "%d change used"
+msgid_plural "%d changes used"
+msgstr[0] "Wykorzystano %d zmianę"
+msgstr[1] "Wykorzystano %d zmiany"
+msgstr[2] "Wykorzystano %d zmian"
+
+#. translators: %s: time left, e.g. "5 h 20 min".
+#: build/admin/detail.js:12
+#, js-format
+msgid "%s (under 24 hours)"
+msgstr "%s (mniej niż 24 godziny)"
+
+#. translators: %s: payment state, e.g. "Manual".
+#: build/admin/detail.js:13
+#, js-format
+msgid "No order · %s"
+msgstr "Brak zamówienia · %s"
+
+#: build/admin/detail.js:13
+msgid "Email the customer"
+msgstr "Wyślij email do klienta"
+
+#. translators: 1: day, e.g. "Thursday, 12 November", 2: time range.
+#: build/admin/detail.js:14
+#, js-format
+msgid "Appointment: %1$s, %2$s"
+msgstr "Wizyta: %1$s, %2$s"
+
+#: build/admin/detail.js:14
+msgid "The new time is locked first, then the old one is released; nobody can take it in between."
+msgstr "Najpierw blokowany jest nowy termin, a potem zwalniany stary; nikt nie może go zająć w międzyczasie."
+
+#: build/admin/detail.js:14
+msgid "Email the new time to the customer"
+msgstr "Wyślij klientowi email z nowym terminem"
+
+#: build/admin/detail.js:14
+msgid "Count this as a change (the customer asked)"
+msgstr "Policz to jako zmianę (na prośbę klienta)"
+
+#: build/admin/detail.js:14
+msgid "New:"
+msgstr "Nowy:"
+
+#: build/admin/detail.js:14
+msgid "Pick a new day and time."
+msgstr "Wybierz nowy dzień i godzinę."
+
+#. translators: 1: day, 2: time range.
+#: build/admin/detail.js:15
+#, js-format
+msgid "Time changed to %1$s, %2$s."
+msgstr "Termin zmieniono na %1$s, %2$s."
+
+#: build/admin/detail.js:15
+msgid "Changing…"
+msgstr "Zmienianie…"
+
+#: build/admin/detail.js:15
+msgid "Bank transfer hold"
+msgstr "Tymczasowa blokada (przelew bankowy)"
+
+#. translators: %s: end of the payment window.
+#: build/admin/detail.js:16
+#, js-format
+msgid "The time is held until %s while the transfer is awaited."
+msgstr "Termin jest zablokowany do %s w oczekiwaniu na przelew."
+
+#: build/admin/detail.js:16
+msgid "The time is held while the transfer is awaited."
+msgstr "Termin jest zablokowany w oczekiwaniu na przelew."
+
+#: build/admin/detail.js:16
+msgid "Extend by (hours)"
+msgstr "Przedłuż o (godziny)"
+
+#. translators: %s: new end of the payment window.
+#: build/admin/detail.js:17
+#, js-format
+msgid "Payment window extended until %s."
+msgstr "Okno płatności przedłużono do %s."
+
+#: build/admin/detail.js:17
+msgid "Extend hold"
+msgstr "Przedłuż blokadę"
+
+#: build/admin/detail.js:17
+msgid "Email / phone"
+msgstr "Email / telefon"
+
+#: build/admin/detail.js:17
+msgid "Changes"
+msgstr "Zmiany"
+
+#: build/admin/detail.js:17
+msgid "Time to start"
+msgstr "Czas do rozpoczęcia"
+
+#: build/admin/detail.js:17
+msgid "History"
+msgstr "Historia"
+
+#: build/admin/detail.js:17
+msgid "system"
+msgstr "system"
+
+#. translators: %s: user id.
+#: build/admin/detail.js:18
+#, js-format
+msgid "user #%s"
+msgstr "użytkownik #%s"
+
+#: build/admin/detail.js:18
+msgid "No history yet."
+msgstr "Brak historii."
+
+#: build/admin/detail.js:18
+msgid "You can mark this appointment completed or no-show once it has started."
+msgstr "Po rozpoczęciu wizyty możesz oznaczyć ją jako zakończoną lub „nie stawił się”."
+
+#: build/admin/detail.js:18
+msgid "Mark completed"
+msgstr "Oznacz jako zakończoną"
+
+#: build/admin/detail.js:18
+msgid "Mark this appointment as completed?"
+msgstr "Oznaczyć tę wizytę jako zakończoną?"
+
+#: build/admin/detail.js:18
+msgid "Yes, mark completed"
+msgstr "Tak, oznacz jako zakończoną"
+
+#: build/admin/detail.js:18 build/admin/setup.js:2
+msgid "Back"
+msgstr "Wróć"
+
+#: build/admin/detail.js:18
+msgid "Saving…"
+msgstr "Zapisywanie…"
+
+#: build/admin/detail.js:18
+msgid "Status updated."
+msgstr "Zaktualizowano status."
+
+#: build/admin/detail.js:18
+msgid "Mark no-show"
+msgstr "Oznacz „nie stawił się”"
+
+#: build/admin/detail.js:18
+msgid "Mark that the customer did not come?"
+msgstr "Oznaczyć, że klient nie przyszedł?"
+
+#: build/admin/detail.js:18
+msgid "Yes, mark no-show"
+msgstr "Tak, oznacz „nie stawił się”"
+
+#: build/admin/detail.js:18
+msgid "Cancel appointment…"
+msgstr "Anuluj wizytę…"
+
+#: build/admin/detail.js:18
+msgid "Cancel this appointment? It holds no time, so no time becomes free; the order is not changed."
+msgstr "Anulować tę wizytę? Nie blokuje ona żadnego terminu, więc żaden termin się nie zwolni; zamówienie nie zostanie zmienione."
+
+#. translators: %d: number of appointments.
+#: build/admin/schedule.js:2
+#, js-format
+msgid "%d booked appointment (confirmed or awaiting payment) is now outside the new schedule. The appointment is kept; contact the customer if it should move."
+msgid_plural "%d booked appointments (confirmed or awaiting payment) are now outside the new schedule. The appointments are kept; contact the customers if they should move."
+msgstr[0] "%d zarezerwowana wizyta (potwierdzona lub oczekująca na płatność) jest teraz poza nowym harmonogramem. Wizyta zostaje zachowana; skontaktuj się z klientem, jeśli ma zostać przeniesiona."
+msgstr[1] "%d zarezerwowane wizyty (potwierdzone lub oczekujące na płatność) są teraz poza nowym harmonogramem. Wizyty zostają zachowane; skontaktuj się z klientami, jeśli mają zostać przeniesione."
+msgstr[2] "%d zarezerwowanych wizyt (potwierdzonych lub oczekujących na płatność) jest teraz poza nowym harmonogramem. Wizyty zostają zachowane; skontaktuj się z klientami, jeśli mają zostać przeniesione."
+
+#: build/admin/schedule.js:2
+msgid "Review upcoming appointments"
+msgstr "Przejrzyj nadchodzące wizyty"
+
+#. translators: 1: date, 2: start time, 3: end time.
+#: build/admin/schedule.js:3
+#, js-format
+msgid "%1$s · %2$s–%3$s"
+msgstr "%1$s · %2$s–%3$s"
+
+#. translators: %s: date.
+#: build/admin/schedule.js:4
+#, js-format
+msgid "%s · all day"
+msgstr "%s · cały dzień"
+
+#: build/admin/schedule.js:4
+msgid "Weekly schedule"
+msgstr "Harmonogram tygodniowy"
+
+#: build/admin/schedule.js:4
+msgid "One or more ranges per day. A gap between ranges is a break."
+msgstr "Jeden lub więcej przedziałów dziennie. Odstęp między przedziałami to przerwa."
+
+#. translators: 1: day name, 2: range number.
+#: build/admin/schedule.js:5
+#, js-format
+msgid "%1$s range %2$d start"
+msgstr "%1$s – początek przedziału %2$d"
+
+#: build/admin/schedule.js:5
+msgid "Midnight (end of day)"
+msgstr "Północ (koniec dnia)"
+
+#. translators: 1: day name, 2: range number.
+#: build/admin/schedule.js:6
+#, js-format
+msgid "%1$s range %2$d end"
+msgstr "%1$s – koniec przedziału %2$d"
+
+#. translators: 1: day name, 2: range number.
+#: build/admin/schedule.js:7
+#, js-format
+msgid "Remove %1$s range %2$d"
+msgstr "Usuń przedział %2$d (%1$s)"
+
+#. translators: %s: day name.
+#: build/admin/schedule.js:8
+#, js-format
+msgid "Add a range to %s"
+msgstr "Dodaj przedział (%s)"
+
+#: build/admin/schedule.js:8
+msgid "+ range"
+msgstr "+ przedział"
+
+#: build/admin/schedule.js:8 build/admin/schedule.js:9 build/admin/setup.js:12
+msgid "Closed"
+msgstr "Zamknięte"
+
+#: build/admin/schedule.js:8
+msgid "Closed days and extra hours"
+msgstr "Dni zamknięte i dodatkowe godziny"
+
+#: build/admin/schedule.js:8
+msgid "Close a holiday, a day off or a few hours, or open extra hours on one date."
+msgstr "Zamknij w święto, dzień wolny lub na kilka godzin albo otwórz dodatkowe godziny w wybranym dniu."
+
+#: build/admin/schedule.js:8 build/admin/schedule.js:9
+msgid "Exceptions"
+msgstr "Wyjątki"
+
+#: build/admin/schedule.js:8
+msgid "Extra open"
+msgstr "Dodatkowo otwarte"
+
+#. translators: %s: exception date and time.
+#: build/admin/schedule.js:9
+#, js-format
+msgid "Delete %s"
+msgstr "Usuń %s"
+
+#: build/admin/schedule.js:9
+msgid "Exception deleted."
+msgstr "Usunięto wyjątek."
+
+#: build/admin/schedule.js:9
+msgid "Delete"
+msgstr "Usuń"
+
+#: build/admin/schedule.js:9
+msgid "No closed days or extra hours yet."
+msgstr "Nie ma jeszcze dni zamkniętych ani dodatkowych godzin."
+
+#: build/admin/schedule.js:9
+msgid "Type"
+msgstr "Rodzaj"
+
+#: build/admin/schedule.js:9
+msgid "Extra open hours"
+msgstr "Dodatkowe godziny otwarcia"
+
+#: build/admin/schedule.js:9
+msgid "From"
+msgstr "Od"
+
+#: build/admin/schedule.js:9
+msgid "To"
+msgstr "Do"
+
+#: build/admin/schedule.js:9
+msgid "Note (optional)"
+msgstr "Notatka (opcjonalnie)"
+
+#: build/admin/schedule.js:9
+msgid "All day"
+msgstr "Cały dzień"
+
+#: build/admin/schedule.js:9
+msgid "Pick a date."
+msgstr "Wybierz datę."
+
+#: build/admin/schedule.js:9
+msgid "Enter the extra opening hours: a start and a later end, on a 15-minute step."
+msgstr "Wpisz dodatkowe godziny otwarcia: początek i późniejszy koniec, co 15 minut."
+
+#: build/admin/schedule.js:9
+msgid "Enter a start and a later end on a 15-minute step, or tick \"All day\"."
+msgstr "Wpisz początek i późniejszy koniec co 15 minut lub zaznacz „Cały dzień”."
+
+#: build/admin/schedule.js:9
+msgid "Exception added."
+msgstr "Dodano wyjątek."
+
+#: build/admin/schedule.js:9
+msgid "Add"
+msgstr "Dodaj"
+
+#: build/admin/schedule.js:9
+msgid "+ Add closed or extra open time"
+msgstr "+ Dodaj zamknięcie lub dodatkowe godziny otwarcia"
+
+#: build/admin/schedule.js:9
+msgid "Booking rules"
+msgstr "Zasady rezerwacji"
+
+#: build/admin/schedule.js:9
+msgid "Appointment length"
+msgstr "Długość wizyty"
+
+#. translators: %d: minutes.
+#: build/admin/schedule.js:10
+#, js-format
+msgid "%d minutes"
+msgstr "%d minut"
+
+#: build/admin/schedule.js:10
+msgid "A product can set its own length on its Temzilo tab."
+msgstr "Produkt może mieć własną długość ustawioną w swojej zakładce Temzilo."
+
+#: build/admin/schedule.js:10
+msgid "Number of hours per order and pricing are set on each product's Temzilo tab."
+msgstr "Liczbę godzin na zamówienie i ceny ustawia się w zakładce Temzilo każdego produktu."
+
+#: build/admin/schedule.js:10
+msgid "Earliest booking"
+msgstr "Najwcześniejsza rezerwacja"
+
+#: build/admin/schedule.js:10
+msgid "hours ahead"
+msgstr "godzin wcześniej"
+
+#: build/admin/schedule.js:10
+msgid "Latest booking"
+msgstr "Najpóźniejsza rezerwacja"
+
+#: build/admin/schedule.js:10
+msgid "days ahead"
+msgstr "dni naprzód"
+
+#: build/admin/schedule.js:10
+msgid "Break between appointments"
+msgstr "Przerwa między wizytami"
+
+#: build/admin/schedule.js:10
+msgid "minutes"
+msgstr "minut"
+
+#: build/admin/schedule.js:10
+msgid "Payment time for bank transfers"
+msgstr "Czas na zapłatę przelewem bankowym"
+
+#: build/admin/schedule.js:10
+msgid "hours"
+msgstr "godzin"
+
+#: build/admin/schedule.js:10
+msgid "When it runs out, the order is cancelled and the time opens again."
+msgstr "Po jego upływie zamówienie zostaje anulowane, a termin ponownie staje się dostępny."
+
+#: build/admin/schedule.js:10
+msgid "Hold time for card payments"
+msgstr "Czas tymczasowej blokady przy płatnościach kartą"
+
+#: build/admin/schedule.js:10
+msgid "If the payment does not arrive in this time, the time opens again (keep it longer than the payment provider's own time limit). The order itself is not cancelled."
+msgstr "Jeśli płatność nie wpłynie w tym czasie, termin ponownie staje się dostępny (ustaw czas dłuższy niż limit czasu operatora płatności). Samo zamówienie nie zostaje anulowane."
+
+#: build/admin/schedule.js:10
+msgid "Send a reminder email before the appointment"
+msgstr "Wysyłaj email z przypomnieniem przed wizytą"
+
+#: build/admin/schedule.js:10
+msgid "Reminder: hours before the appointment"
+msgstr "Przypomnienie: ile godzin przed wizytą"
+
+#: build/admin/schedule.js:10
+msgid "hours before"
+msgstr "godzin przed"
+
+#. translators: %s: day name.
+#: build/admin/schedule.js:11 build/admin/setup.js:22
+#, js-format
+msgid "%s: times must be on a 15-minute step (for example 09:00, 09:15, 09:30)."
+msgstr "%s: godziny muszą być ustawione co 15 minut (na przykład 09:00, 09:15, 09:30)."
+
+#. translators: 1: day name, 2: range start, 3: range end.
+#: build/admin/schedule.js:12 build/admin/setup.js:23
+#, js-format
+msgid "%1$s: %2$s–%3$s must end after it starts."
+msgstr "%1$s: przedział %2$s–%3$s musi kończyć się później, niż się zaczyna."
+
+#. translators: 1: day name, 2: first range, 3: second range.
+#: build/admin/schedule.js:13 build/admin/setup.js:24
+#, js-format
+msgid "%1$s: %2$s and %3$s overlap. Ranges on the same day must not overlap."
+msgstr "%1$s: %2$s i %3$s nakładają się. Przedziały w tym samym dniu nie mogą się nakładać."
+
+#: build/admin/schedule.js:13
+msgid "The appointment length must be a multiple of 15 minutes."
+msgstr "Długość wizyty musi być wielokrotnością 15 minut."
+
+#: build/admin/schedule.js:13
+msgid "The bank transfer payment time must be at least 1 hour."
+msgstr "Czas na zapłatę przelewem bankowym musi wynosić co najmniej 1 godzinę."
+
+#: build/admin/schedule.js:13
+msgid "The reminder must be sent at least 1 hour before."
+msgstr "Przypomnienie musi zostać wysłane co najmniej 1 godzinę wcześniej."
+
+#: build/admin/schedule.js:13
+msgid "The break between appointments must be 0 or a multiple of 15 minutes."
+msgstr "Przerwa między wizytami musi wynosić 0 lub być wielokrotnością 15 minut."
+
+#: build/admin/schedule.js:13
+msgid "The earliest booking time must be a whole number of hours (0 or more)."
+msgstr "Czas najwcześniejszej rezerwacji musi być pełną liczbą godzin (0 lub więcej)."
+
+#: build/admin/schedule.js:13
+msgid "Changes saved."
+msgstr "Zmiany zostały zapisane."
+
+#. translators: %s: error message.
+#: build/admin/schedule.js:14
+#, js-format
+msgid "Working hours saved, but the booking rules were not: %s"
+msgstr "Godziny pracy zostały zapisane, ale zasady rezerwacji nie: %s"
+
+#: build/admin/schedule.js:14
+msgid "Save changes"
+msgstr "Zapisz zmiany"
+
+#. translators: %s: site time zone label.
+#: build/admin/schedule.js:15
+#, js-format
+msgid "Time zone: %s (Settings → General). Temzilo releases expired holds itself."
+msgstr "Strefa czasowa: %s (Ustawienia → Ogólne). Temzilo samodzielnie zwalnia wygasłe tymczasowe blokady."
+
+#. translators: 1: minimum hours, 2: maximum hours per order.
+#: build/admin/settings.js:2
+#, js-format
+msgid "%1$d–%2$d hours"
+msgstr "%1$d–%2$d godz."
+
+#: build/admin/settings.js:2
+msgid "1 hour"
+msgstr "1 godzina"
+
+#: build/admin/settings.js:2
+msgid "Bookable products"
+msgstr "Produkty z rezerwacją"
+
+#: build/admin/settings.js:2
+msgid "Open the setup wizard"
+msgstr "Otwórz kreator konfiguracji"
+
+#: build/admin/settings.js:2
+msgid "Length, pricing and how many hours can be booked in one order belong to the product."
+msgstr "Długość, ceny i liczba godzin, które można zarezerwować w jednym zamówieniu, należą do ustawień produktu."
+
+#: build/admin/settings.js:2
+msgid "Set them on each product’s Product data → Temzilo tab. General settings are below."
+msgstr "Ustaw je w zakładce Dane produktu → Temzilo każdego produktu. Ustawienia ogólne znajdują się poniżej."
+
+#: build/admin/settings.js:2
+msgid "No bookable products yet"
+msgstr "Brak produktów z rezerwacją"
+
+#: build/admin/settings.js:2
+msgid "Create your first bookable product"
+msgstr "Utwórz swój pierwszy produkt z rezerwacją"
+
+#: build/admin/settings.js:2
+msgid "Bookable products table"
+msgstr "Tabela produktów z rezerwacją"
+
+#: build/admin/settings.js:2 build/admin/setup.js:2 build/admin/setup.js:10 build/admin/setup.js:18
+msgid "Product"
+msgstr "Produkt"
+
+#: build/admin/settings.js:2
+msgid "Length"
+msgstr "Czas trwania"
+
+#: build/admin/settings.js:2
+msgid "Per order"
+msgstr "Na zamówienie"
+
+#: build/admin/settings.js:2
+msgid "Action"
+msgstr "Działanie"
+
+#. translators: %d: minutes.
+#. translators: %d: number of minutes.
+#: build/admin/settings.js:3 build/admin/setup.js:5 build/admin/setup.js:7
+#, js-format
+msgid "%d min"
+msgstr "%d min"
+
+#: build/admin/settings.js:3
+msgid "Fixed"
+msgstr "Stały"
+
+#: build/admin/settings.js:3
+msgid "Open Temzilo tab →"
+msgstr "Otwórz zakładkę Temzilo →"
+
+#: build/admin/settings.js:3
+msgid "+ New bookable product"
+msgstr "+ Nowy produkt z rezerwacją"
+
+#: build/admin/settings.js:3
+msgid "Policy"
+msgstr "Zasady"
+
+#: build/admin/settings.js:3
+msgid "Shown to the customer under the time picker and with the appointment on the order page. Leave it empty to show nothing. A product can replace it with its own text."
+msgstr "Wyświetlane klientowi pod wyborem terminu oraz przy wizycie na stronie zamówienia. Pozostaw puste, aby nic nie wyświetlać. Produkt może zastąpić ten tekst własnym."
+
+#: build/admin/settings.js:3
+msgid "Personal data"
+msgstr "Dane osobowe"
+
+#: build/admin/settings.js:3
+msgid "Keep personal details for"
+msgstr "Przechowuj dane osobowe przez"
+
+#: build/admin/settings.js:3
+msgid "months"
+msgstr "miesięcy"
+
+#: build/admin/settings.js:3
+msgid "After this, the name, email and phone of past appointments are anonymised. The appointment record (date, service, status) stays for statistics."
+msgstr "Po tym czasie imię i nazwisko, adres email i telefon z minionych wizyt są anonimizowane. Rekord wizyty (data, usługa, status) pozostaje na potrzeby statystyk."
+
+#: build/admin/settings.js:3
+msgid "Delete all Temzilo data when the plugin is deleted"
+msgstr "Usuń wszystkie dane Temzilo podczas usuwania wtyczki"
+
+#: build/admin/settings.js:3
+msgid "Off by default: deleting the plugin keeps appointments, working hours and settings. When on, deleting the plugin removes them for good. WooCommerce orders are never touched."
+msgstr "Domyślnie wyłączone: usunięcie wtyczki zachowuje wizyty, godziny pracy i ustawienia. Po włączeniu usunięcie wtyczki trwale je usuwa. Zamówienia WooCommerce nigdy nie są zmieniane."
+
+#: build/admin/settings.js:3
+msgid "Emails"
+msgstr "Emaile"
+
+#: build/admin/settings.js:3
+msgid "Appointment emails are WooCommerce emails: turn each one on or off and edit its subject and text in the WooCommerce email settings."
+msgstr "Emaile dotyczące wizyt to emaile WooCommerce: włącz lub wyłącz każdy z nich oraz edytuj jego temat i treść w ustawieniach emaili WooCommerce."
+
+#: build/admin/settings.js:3
+msgid "Open WooCommerce email settings"
+msgstr "Otwórz ustawienia emaili WooCommerce"
+
+#: build/admin/settings.js:3
+msgid "Keep personal details for 1 to 120 whole months."
+msgstr "Przechowuj dane osobowe przez od 1 do 120 pełnych miesięcy."
+
+#: build/admin/settings.js:3
+msgid "Settings saved."
+msgstr "Ustawienia zostały zapisane."
+
+#: build/admin/settings.js:3
+msgid "Save settings"
+msgstr "Zapisz ustawienia"
+
+#: build/admin/setup.js:1
+msgid "Setup steps"
+msgstr "Kroki konfiguracji"
+
+#: build/admin/setup.js:1
+msgid "(completed)"
+msgstr "(zakończono)"
+
+#. translators: 1: current step number, 2: total number of steps.
+#: build/admin/setup.js:2 build/admin/setup.js:3
+#, js-format
+msgid "Step %1$d / %2$d"
+msgstr "Krok %1$d / %2$d"
+
+#: build/admin/setup.js:2
+msgid "Continue"
+msgstr "Kontynuuj"
+
+#: build/admin/setup.js:2
+msgid "Hours"
+msgstr "Godziny"
+
+#: build/admin/setup.js:2
+msgid "Checkout"
+msgstr "Zamówienie"
+
+#: build/admin/setup.js:2
+msgctxt "setup step"
+msgid "Done"
+msgstr "Gotowe"
+
+#: build/admin/setup.js:2
+msgid "Skip for now, I’ll finish later"
+msgstr "Pomiń na razie, dokończę później"
+
+#: build/admin/setup.js:2
+msgid "Finish later"
+msgstr "Dokończ później"
+
+#: build/admin/setup.js:3
+msgctxt "check state"
+msgid "Done"
+msgstr "Gotowe"
+
+#: build/admin/setup.js:3
+msgid "To do"
+msgstr "Do zrobienia"
+
+#: build/admin/setup.js:3
+msgid "Check"
+msgstr "Do sprawdzenia"
+
+#: build/admin/setup.js:3
+msgid "Optional"
+msgstr "Opcjonalnie"
+
+#: build/admin/setup.js:3
+msgid "How to fix"
+msgstr "Jak to naprawić"
+
+#: build/admin/setup.js:3
+msgid "Everything looks ready."
+msgstr "Wszystko wygląda na gotowe."
+
+#: build/admin/setup.js:3
+msgid "The hour picker shows at checkout. One thing needs fixing first."
+msgstr "Wybór godziny wyświetla się podczas składania zamówienia. Najpierw trzeba poprawić jedną rzecz."
+
+#: build/admin/setup.js:3
+msgid "Your checkout is ready, but review the items marked Check."
+msgstr "Twoja strona zamówienia jest gotowa, ale przejrzyj elementy oznaczone jako „Do sprawdzenia”."
+
+#: build/admin/setup.js:3
+msgid "We checked your checkout page"
+msgstr "Sprawdziliśmy twoją stronę zamówienia"
+
+#: build/admin/setup.js:3
+msgid "The time zone is set"
+msgstr "Strefa czasowa jest ustawiona"
+
+#: build/admin/setup.js:3
+msgid "The time zone should be checked"
+msgstr "Strefę czasową należy sprawdzić"
+
+#: build/admin/setup.js:3
+msgid "A payment method is available"
+msgstr "Dostępna jest metoda płatności"
+
+#: build/admin/setup.js:3
+msgid "No payment method is enabled"
+msgstr "Żadna metoda płatności nie jest włączona"
+
+#: build/admin/setup.js:3
+msgid "The checkout page uses blocks"
+msgstr "Strona zamówienia używa bloków"
+
+#: build/admin/setup.js:3
+msgid "The checkout page uses the classic layout"
+msgstr "Strona zamówienia używa klasycznego układu"
+
+#: build/admin/setup.js:3
+msgid "Convert the checkout page to blocks"
+msgstr "Przekształć stronę zamówienia na bloki"
+
+#: build/admin/setup.js:3
+msgid "Select the Classic Checkout block and choose “Transform into blocks”."
+msgstr "Zaznacz blok „Klasyczne zamówienie” i wybierz „Przekształć w bloki”."
+
+#: build/admin/setup.js:3
+msgid "This check runs every time the step opens. If something breaks later, it also shows above the Appointments list."
+msgstr "To sprawdzenie jest wykonywane przy każdym otwarciu tego kroku. Jeśli później coś przestanie działać, informacja pojawi się też nad listą wizyt."
+
+#: build/admin/setup.js:4 build/admin/setup.js:6
+msgid "Consulting"
+msgstr "Doradztwo"
+
+#: build/admin/setup.js:4
+msgid "Meetings, coaching, online sessions"
+msgstr "Spotkania, coaching, sesje online"
+
+#: build/admin/setup.js:4 build/admin/setup.js:6
+msgid "Lesson / training"
+msgstr "Lekcja / szkolenie"
+
+#: build/admin/setup.js:4
+msgid "Private lessons, courses, workshops"
+msgstr "Lekcje prywatne, kursy, warsztaty"
+
+#: build/admin/setup.js:4 build/admin/setup.js:6
+msgid "Appointment / session"
+msgstr "Wizyta / sesja"
+
+#: build/admin/setup.js:4
+msgid "Clinic, therapy, beauty"
+msgstr "Klinika, terapia, uroda"
+
+#: build/admin/setup.js:4 build/admin/setup.js:6
+msgid "Another service"
+msgstr "Inna usługa"
+
+#: build/admin/setup.js:4
+msgid "Anything sold by the hour"
+msgstr "Wszystko, co sprzedajesz na godziny"
+
+#: build/admin/setup.js:5
+msgid "Other…"
+msgstr "Inne…"
+
+#: build/admin/setup.js:5
+msgid "How long does one appointment take?"
+msgstr "Ile trwa jedna wizyta?"
+
+#: build/admin/setup.js:5 build/admin/setup.js:21
+msgid "What do you sell?"
+msgstr "Co sprzedajesz?"
+
+#: build/admin/setup.js:5
+msgid "We will suggest lengths and wording based on your choice. All of it can be changed."
+msgstr "Na podstawie twojego wyboru zaproponujemy długości i sformułowania. Wszystko można zmienić."
+
+#: build/admin/setup.js:5
+msgid "Service type"
+msgstr "Rodzaj usługi"
+
+#: build/admin/setup.js:5
+msgid "Minutes"
+msgstr "Minut"
+
+#: build/admin/setup.js:5
+msgid "This is the length of one hour a customer picks. For customers who want 2–3 hours, step 3 lets you turn on “more than one hour”."
+msgstr "To długość jednej godziny wybieranej przez klienta. Dla klientów, którzy chcą 2–3 godzin, w kroku 3 możesz włączyć opcję „więcej niż jedna godzina”."
+
+#: build/admin/setup.js:5
+msgid "Change"
+msgstr "Zmień"
+
+#. translators: 1: service type, 2: minutes.
+#: build/admin/setup.js:6
+#, js-format
+msgid "%1$s · %2$d min"
+msgstr "%1$s · %2$d min"
+
+#: build/admin/setup.js:7
+msgid "No bookable product yet"
+msgstr "Brak produktu z rezerwacją"
+
+#. translators: 1: product name, 2: price.
+#: build/admin/setup.js:8
+#, js-format
+msgid "%1$s · %2$s / hour"
+msgstr "%1$s · %2$s / godz."
+
+#. translators: 1: product name, 2: price.
+#: build/admin/setup.js:9
+#, js-format
+msgid "%1$s · %2$s"
+msgstr "%1$s · %2$s"
+
+#. translators: %d: maximum hours per order.
+#: build/admin/setup.js:10
+#, js-format
+msgid "Up to %d hours per order"
+msgstr "Maks. liczba godzin na zamówienie: %d"
+
+#: build/admin/setup.js:10
+msgid "1 hour per order"
+msgstr "1 godzina na zamówienie"
+
+#: build/admin/setup.js:10
+msgid "You’re ready to take bookings."
+msgstr "Możesz już przyjmować rezerwacje."
+
+#: build/admin/setup.js:10
+msgid "Almost there: open at least one day in Working hours."
+msgstr "Prawie gotowe: otwórz co najmniej jeden dzień w Godzinach pracy."
+
+#: build/admin/setup.js:10
+msgid "Book a test appointment yourself before your first customer: see the hour close and the emails arrive."
+msgstr "Zarezerwuj samodzielnie testową wizytę przed pierwszym klientem: zobacz, jak godzina zostaje zajęta i docierają emaile."
+
+#: build/admin/setup.js:10
+msgid "Try a booking"
+msgstr "Wypróbuj rezerwację"
+
+#: build/admin/setup.js:10
+msgid "Edit the product"
+msgstr "Edytuj produkt"
+
+#: build/admin/setup.js:10
+msgid "Go to appointments"
+msgstr "Przejdź do wizyt"
+
+#: build/admin/setup.js:10
+msgid "Setup summary"
+msgstr "Podsumowanie konfiguracji"
+
+#: build/admin/setup.js:10
+msgid "Not set"
+msgstr "Nie ustawiono"
+
+#: build/admin/setup.js:10
+msgid "Checkout block · ready"
+msgstr "Blok zamówienia · gotowy"
+
+#: build/admin/setup.js:10
+msgid "Needs attention"
+msgstr "Wymaga uwagi"
+
+#: build/admin/setup.js:10
+msgid "Weekdays 9–18"
+msgstr "Dni robocze 9–18"
+
+#: build/admin/setup.js:10
+msgid "Evenings 16–22, Mon–Sat"
+msgstr "Wieczory 16–22, pon.–sob."
+
+#: build/admin/setup.js:10
+msgid "Every day 10–20"
+msgstr "Codziennie 10–20"
+
+#: build/admin/setup.js:10
+msgid "Weekdays with a lunch break"
+msgstr "Dni robocze z przerwą obiadową"
+
+#. translators: %s: number of hours in a day.
+#: build/admin/setup.js:11
+#, js-format
+msgid "%s h"
+msgstr "%s godz."
+
+#. translators: %d: number of bookable start times (not hours of work).
+#: build/admin/setup.js:12
+#, js-format
+msgid "%d start time"
+msgid_plural "%d start times"
+msgstr[0] "%d termin rozpoczęcia"
+msgstr[1] "%d terminy rozpoczęcia"
+msgstr[2] "%d terminów rozpoczęcia"
+
+#: build/admin/setup.js:12
+msgid "Customer sees at checkout"
+msgstr "Klient widzi przy zamówieniu"
+
+#: build/admin/setup.js:12 build/admin/setup.js:18
+msgid "No open days yet."
+msgstr "Brak otwartych dni."
+
+#: build/admin/setup.js:12
+msgid "Per day"
+msgstr "Dziennie"
+
+#: build/admin/setup.js:12
+msgid "Per week"
+msgstr "Tygodniowo"
+
+#: build/admin/setup.js:12
+msgid "Last start"
+msgstr "Ostatnie rozpoczęcie"
+
+#: build/admin/setup.js:12 build/admin/setup.js:21
+msgid "When do you work?"
+msgstr "Kiedy pracujesz?"
+
+#: build/admin/setup.js:12
+msgid "Start from a ready-made pattern, then adjust the days."
+msgstr "Zacznij od gotowego wzorca, a potem dostosuj dni."
+
+#: build/admin/setup.js:12
+msgid "Ready-made patterns"
+msgstr "Gotowe wzorce"
+
+#. translators: %s: day name.
+#: build/admin/setup.js:13
+#, js-format
+msgid "%s start"
+msgstr "%s – początek"
+
+#. translators: %s: day name.
+#: build/admin/setup.js:14
+#, js-format
+msgid "%s end"
+msgstr "%s – koniec"
+
+#. translators: %d: number of ranges.
+#: build/admin/setup.js:15
+#, js-format
+msgid "%d range · edit in Working hours"
+msgid_plural "%d ranges · edit in Working hours"
+msgstr[0] "%d zakres · edytuj w Godzinach pracy"
+msgstr[1] "%d zakresy · edytuj w Godzinach pracy"
+msgstr[2] "%d zakresów · edytuj w Godzinach pracy"
+
+#. translators: %d: number of ranges.
+#: build/admin/setup.js:16
+#, js-format
+msgid "%d range"
+msgid_plural "%d ranges"
+msgstr[0] "%d zakres"
+msgstr[1] "%d zakresy"
+msgstr[2] "%d zakresów"
+
+#: build/admin/setup.js:16
+msgid "A second range such as a lunch break, holidays and days off can be added later under Temzilo → Working hours."
+msgstr "Drugi zakres, np. przerwę obiadową, a także święta i dni wolne możesz dodać później w Temzilo → Godziny pracy."
+
+#: build/admin/setup.js:16
+msgid "Decrease"
+msgstr "Zmniejsz"
+
+#: build/admin/setup.js:16
+msgid "Increase"
+msgstr "Zwiększ"
+
+#. translators: %d: number of hours.
+#: build/admin/setup.js:17
+#, js-format
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d godzina"
+msgstr[1] "%d godziny"
+msgstr[2] "%d godzin"
+
+#: build/admin/setup.js:17
+msgid "One-on-one consulting"
+msgstr "Konsultacja indywidualna"
+
+#: build/admin/setup.js:17
+msgid "Private lesson"
+msgstr "Lekcja prywatna"
+
+#: build/admin/setup.js:17
+msgid "Draft"
+msgstr "Szkic"
+
+#: build/admin/setup.js:17
+msgid "Pending review"
+msgstr "Oczekuje na przegląd"
+
+#: build/admin/setup.js:17
+msgid "Private"
+msgstr "Prywatne"
+
+#: build/admin/setup.js:17
+msgid "Scheduled"
+msgstr "Zaplanowano"
+
+#. translators: %s: "1 hour" or "2 hours".
+#: build/admin/setup.js:18
+#, js-format
+msgid "Customer picks %s"
+msgstr "Wybór klienta: %s"
+
+#: build/admin/setup.js:18
+msgid "A crossed-out hour is booked by another customer."
+msgstr "Przekreślona godzina jest zarezerwowana przez innego klienta."
+
+#: build/admin/setup.js:18
+msgid "Selected"
+msgstr "Wybrano"
+
+#: build/admin/setup.js:18
+msgid "In cart"
+msgstr "W koszyku"
+
+#: build/admin/setup.js:18
+msgid "Total"
+msgstr "Łącznie"
+
+#: build/admin/setup.js:18
+msgid "The hours are paid in one order; all of them are blocked in the calendar."
+msgstr "Godziny są opłacane w jednym zamówieniu; wszystkie zostają zablokowane w kalendarzu."
+
+#: build/admin/setup.js:18
+msgid "Price of one hour"
+msgstr "Cena jednej godziny"
+
+#: build/admin/setup.js:18 build/admin/setup.js:24
+msgid "Enter a valid price."
+msgstr "Wpisz prawidłową cenę."
+
+#: build/admin/setup.js:18
+msgid "What will your customer buy?"
+msgstr "Co kupi twój klient?"
+
+#: build/admin/setup.js:18
+msgid "Which product"
+msgstr "Który produkt"
+
+#: build/admin/setup.js:18
+msgid "Create a new product"
+msgstr "Utwórz nowy produkt"
+
+#: build/admin/setup.js:18
+msgid "Use an existing product"
+msgstr "Użyj istniejącego produktu"
+
+#: build/admin/setup.js:18
+msgid "Choose a product…"
+msgstr "Wybierz produkt…"
+
+#: build/admin/setup.js:19
+msgid "Product name"
+msgstr "Nazwa produktu"
+
+#: build/admin/setup.js:19
+msgid "This product will be published."
+msgstr "Ten produkt zostanie opublikowany."
+
+#. translators: %d: the product's own appointment length in minutes.
+#: build/admin/setup.js:20
+#, js-format
+msgid "This product keeps its own length (%d min). Change it in the product’s Temzilo tab."
+msgstr "Ten produkt ma własną długość (%d min). Zmień ją w zakładce Temzilo produktu."
+
+#: build/admin/setup.js:20
+msgid "The prices of variable products are edited on the product itself."
+msgstr "Ceny produktów z wariantami edytuje się w samym produkcie."
+
+#: build/admin/setup.js:20
+msgid "Can a customer book more than one hour at a time?"
+msgstr "Czy klient może zarezerwować więcej niż jedną godzinę naraz?"
+
+#: build/admin/setup.js:20
+msgid "No, one hour"
+msgstr "Nie, jedną godzinę"
+
+#: build/admin/setup.js:20
+msgid "One appointment per order. The price is fixed."
+msgstr "Jedna wizyta na zamówienie. Cena jest stała."
+
+#. translators: %d: most hours per order (3 or more).
+#: build/admin/setup.js:21
+#, js-format
+msgid "Yes, 2–%d hours too"
+msgstr "Tak, także od 2 do %d godz."
+
+#: build/admin/setup.js:21
+msgid "Yes, 2 hours too"
+msgstr "Tak, także 2 godziny"
+
+#: build/admin/setup.js:21
+msgid "The price is multiplied by the number of hours."
+msgstr "Cena jest mnożona przez liczbę godzin."
+
+#: build/admin/setup.js:21
+msgid "At most per order"
+msgstr "Maksymalnie na zamówienie"
+
+#: build/admin/setup.js:21
+msgid "Price by hours"
+msgstr "Cena według liczby godzin"
+
+#: build/admin/setup.js:21
+msgid "To change this later: Products → your product → Product data → Temzilo tab."
+msgstr "Aby zmienić to później: Produkty → twój produkt → Dane produktu → zakładka Temzilo."
+
+#: build/admin/setup.js:21
+msgid "What will the customer see?"
+msgstr "Co zobaczy klient?"
+
+#: build/admin/setup.js:21
+msgid "Service type and the length of one appointment"
+msgstr "Rodzaj usługi i długość jednej wizyty"
+
+#: build/admin/setup.js:21
+msgid "Open days and time ranges"
+msgstr "Dni otwarcia i zakresy godzin"
+
+#: build/admin/setup.js:21
+msgid "Which product?"
+msgstr "Który produkt?"
+
+#: build/admin/setup.js:21
+msgid "Price and how many hours can be booked at once"
+msgstr "Cena i liczba godzin, które można zarezerwować naraz"
+
+#: build/admin/setup.js:21
+msgid "We check the page where the time picker appears"
+msgstr "Sprawdzamy stronę, na której pojawia się wybór terminu"
+
+#: build/admin/setup.js:21
+msgid "Ready"
+msgstr "Gotowe"
+
+#: build/admin/setup.js:21
+msgid "Product page and a test booking"
+msgstr "Strona produktu i testowa rezerwacja"
+
+#: build/admin/setup.js:21
+msgid "5 steps · about 3 minutes"
+msgstr "5 kroków · około 3 minuty"
+
+#: build/admin/setup.js:21
+msgid "A store ready for bookings, in a few questions."
+msgstr "Sklep gotowy do przyjmowania rezerwacji – w kilku pytaniach."
+
+#: build/admin/setup.js:21
+msgid "We will ask what you sell and when you work, set up your product together and check your checkout page. Every answer can be changed later from the normal settings screens."
+msgstr "Zapytamy, co sprzedajesz i kiedy pracujesz, razem skonfigurujemy twój produkt i sprawdzimy stronę zamówienia. Każdą odpowiedź możesz później zmienić na zwykłych ekranach ustawień."
+
+#: build/admin/setup.js:21
+msgid "Let’s start"
+msgstr "Zaczynajmy"
+
+#: build/admin/setup.js:21
+msgid "I’ll set it up myself"
+msgstr "Skonfiguruję to samodzielnie"
+
+#: build/admin/setup.js:21
+msgid "The appointment length must be a multiple of 15 minutes (15 to 480)."
+msgstr "Długość wizyty musi być wielokrotnością 15 minut (od 15 do 480)."
+
+#: build/admin/setup.js:24
+msgid "Open at least one day, or start from a pattern above."
+msgstr "Otwórz co najmniej jeden dzień lub zacznij od wzorca powyżej."
+
+#: build/admin/setup.js:24
+msgid "Choose a product first."
+msgstr "Najpierw wybierz produkt."
+
+#: build/admin/setup.js:24
+msgid "The product was not saved correctly. Please try again."
+msgstr "Produkt nie został poprawnie zapisany. Spróbuj ponownie."
+
+#: build/admin/setup.js:24
+msgid "The setup data could not be loaded."
+msgstr "Nie można było wczytać danych konfiguracji."
+
+#: build/admin/setup.js:24
+msgid "Save the product and continue"
+msgstr "Zapisz produkt i kontynuuj"
+
+#: build/admin/setup.js:24
+msgid "Create the product and continue"
+msgstr "Utwórz produkt i kontynuuj"
+
+#: build/admin/setup.js:24
+msgid "Run this wizard again from"
+msgstr "Uruchom ten kreator ponownie z poziomu"
+
+#: build/admin/setup.js:24
+msgid "Temzilo → Settings → Setup wizard"
+msgstr "Temzilo → Ustawienia → Kreator konfiguracji"
+
+#: build/admin/setup.js:24
+msgid "First-time setup guide"
+msgstr "Przewodnik pierwszej konfiguracji"
+
+#: build/admin/setup.js:24
+msgid "Saving failed. Please try again."
+msgstr "Zapisywanie nie powiodło się. Spróbuj ponownie."
+
+#: build/admin/setup.js:24
+msgid "I’ll do this later"
+msgstr "Zrobię to później"
+
+#. translators: 1: completed steps, 2: total steps.
+#: build/admin/setup.js:25
+#, js-format
+msgid "%1$d of %2$d done"
+msgstr "Ukończono %1$d z %2$d"
+
+#: build/checkout/index.js:1
+msgid "Previous days"
+msgstr "Poprzednie dni"
+
+#: build/checkout/index.js:1
+msgid "Choose a day"
+msgstr "Wybierz dzień"
+
+#. translators: %s: date, e.g. "Tuesday, 17 November".
+#: build/checkout/index.js:2
+#, js-format
+msgid "%s, fully booked"
+msgstr "%s, brak wolnych terminów"
+
+#. translators: %s: date, e.g. "Tuesday, 17 November".
+#: build/checkout/index.js:3
+#, js-format
+msgid "%s, closed"
+msgstr "%s, zamknięte"
+
+#: build/checkout/index.js:3
+msgid "full"
+msgstr "brak miejsc"
+
+#: build/checkout/index.js:3
+msgid "closed"
+msgstr "zamknięte"
+
+#. translators: %d: number of times chosen on this day.
+#: build/checkout/index.js:4
+#, js-format
+msgid "%d chosen"
+msgid_plural "%d chosen"
+msgstr[0] "%d wybrany"
+msgstr[1] "%d wybrane"
+msgstr[2] "%d wybranych"
+
+#. translators: %d: number of free times on this day.
+#: build/checkout/index.js:6
+#, js-format
+msgid "%d free"
+msgid_plural "%d free"
+msgstr[0] "%d wolny"
+msgstr[1] "%d wolne"
+msgstr[2] "%d wolnych"
+
+#: build/checkout/index.js:6
+msgid "Next days"
+msgstr "Następne dni"
+
+#: build/checkout/index.js:6
+msgid "Choose a time"
+msgstr "Wybierz termin"
+
+#. translators: %d: number of free seats at this time.
+#: build/checkout/index.js:7
+#, js-format
+msgid "%d seat left"
+msgid_plural "%d seats left"
+msgstr[0] "Zostało %d miejsce"
+msgstr[1] "Zostały %d miejsca"
+msgstr[2] "Zostało %d miejsc"
+
+#: build/checkout/index.js:7
+msgid "No free times on this day."
+msgstr "Brak wolnych terminów w tym dniu."
+
+#: build/checkout/index.js:7
+msgid "Your time:"
+msgstr "Twój termin:"
+
+#: build/checkout/index.js:7
+msgid "Choose a day and time."
+msgstr "Wybierz dzień i godzinę."
+
+#: build/checkout/index.js:7
+msgid "Your selection"
+msgstr "Twój wybór"
+
+#: build/checkout/index.js:7
+msgid "Your selected times"
+msgstr "Wybrane terminy"
+
+#. translators: %s: chosen time, e.g. "Tue 17 Nov · 10:00–11:00".
+#: build/checkout/index.js:8
+#, js-format
+msgid "Remove %s"
+msgstr "Usuń %s"
+
+#. translators: 1: number of chosen times, 2: price of one time.
+#: build/checkout/index.js:9
+#, js-format
+msgid "%1$d × %2$s"
+msgstr "%1$d × %2$s"
+
+#: build/checkout/index.js:9
+msgid "The quantity in your cart follows the number of times you choose."
+msgstr "Ilość w koszyku odpowiada liczbie wybranych przez ciebie terminów."
+
+#: build/checkout/index.js:9
+msgid "Some of your chosen times overlap. Remove one and try again."
+msgstr "Niektóre z wybranych terminów nakładają się. Usuń jeden i spróbuj ponownie."
+
+#: build/checkout/index.js:9
+msgid "The quantity in your cart did not match the number of chosen times. We have updated it; please place your order again."
+msgstr "Ilość w koszyku nie zgadzała się z liczbą wybranych terminów. Zaktualizowaliśmy ją; złóż zamówienie ponownie."
+
+#: build/checkout/index.js:9 build/checkout/index.js:10
+msgid "Choose a day and time for your booking."
+msgstr "Wybierz dzień i godzinę rezerwacji."
+
+#: build/checkout/index.js:9
+msgid "The number of chosen times is not allowed for this booking. Please adjust your selection."
+msgstr "Ta liczba wybranych terminów jest niedozwolona dla tej rezerwacji. Dostosuj swój wybór."
+
+#: build/checkout/index.js:9
+msgid "One of your chosen times can no longer be booked. We refreshed the free times; choose again. Your details are kept."
+msgstr "Jednego z wybranych terminów nie można już zarezerwować. Odświeżyliśmy wolne terminy; wybierz ponownie. Twoje dane zostały zachowane."
+
+#: build/checkout/index.js:9
+msgid "Your chosen times could not be checked. We refreshed the free times; choose again. Your details are kept."
+msgstr "Nie można było sprawdzić wybranych terminów. Odświeżyliśmy wolne terminy; wybierz ponownie. Twoje dane zostały zachowane."
+
+#. translators: %d: minimum number of times.
+#: build/checkout/index.js:10
+#, js-format
+msgid "Choose at least %d time for your booking."
+msgid_plural "Choose at least %d times for your booking."
+msgstr[0] "Wybierz co najmniej %d termin dla rezerwacji."
+msgstr[1] "Wybierz co najmniej %d terminy dla rezerwacji."
+msgstr[2] "Wybierz co najmniej %d terminów dla rezerwacji."
+
+#: build/checkout/index.js:10
+msgid "We could not update the quantity in your cart. Please change your selection or try again."
+msgstr "Nie można było zaktualizować ilości w koszyku. Zmień wybór lub spróbuj ponownie."
+
+#. translators: %s: the lost time, e.g. "Tuesday, 17 November, 10:00".
+#: build/checkout/index.js:11
+#, js-format
+msgid "%s was just taken by someone else. We refreshed the free times; choose a new time. Your details are kept."
+msgstr "Termin %s został właśnie zajęty przez kogoś innego. Odświeżyliśmy wolne terminy; wybierz nowy termin. Twoje dane zostały zachowane."
+
+#: build/checkout/index.js:11
+msgid "One of your chosen times was just taken by someone else. We refreshed the free times; choose again. Your details are kept."
+msgstr "Jeden z wybranych terminów został właśnie zajęty przez kogoś innego. Odświeżyliśmy wolne terminy; wybierz ponownie. Twoje dane zostały zachowane."
+
+#: build/checkout/index.js:11
+msgid "Choose your times"
+msgstr "Wybierz terminy"
+
+#: build/checkout/index.js:11
+msgid "Choose your time"
+msgstr "Wybierz termin"
+
+#. translators: %d: maximum number of times.
+#: build/checkout/index.js:12
+#, js-format
+msgid "Choose one or more times, on different days if you like. At most %d."
+msgstr "Wybierz jeden lub więcej terminów, również w różne dni. Maksymalnie %d."
+
+#. translators: %d: session length in minutes.
+#: build/checkout/index.js:13
+#, js-format
+msgid "%d-minute session."
+msgstr "Sesja %d-minutowa."
+
+#: build/checkout/index.js:13
+msgid "Free times could not be loaded."
+msgstr "Nie można było wczytać wolnych terminów."
+
+#: build/checkout/index.js:13
+msgid "Try again"
+msgstr "Spróbuj ponownie"
+
+#. translators: %d: number of days in the booking horizon.
+#: build/checkout/index.js:14
+#, js-format
+msgid "There are no free times in the next %d day. Write to us and we will find a time that suits you."
+msgid_plural "There are no free times in the next %d days. Write to us and we will find a time that suits you."
+msgstr[0] "W ciągu najbliższego %d dnia brak wolnych terminów. Napisz do nas, a znajdziemy termin, który ci odpowiada."
+msgstr[1] "W ciągu najbliższych %d dni brak wolnych terminów. Napisz do nas, a znajdziemy termin, który ci odpowiada."
+msgstr[2] "W ciągu najbliższych %d dni brak wolnych terminów. Napisz do nas, a znajdziemy termin, który ci odpowiada."
+
+#: build/checkout/index.js:14
+msgid "Contact us"
+msgstr "Skontaktuj się z nami"
+
+#: build/checkout/index.js:14
+msgid "Ordering is not possible right now."
+msgstr "Składanie zamówień nie jest teraz możliwe."
+
+#. translators: 1: date, 2: session length in minutes.
+#: build/checkout/index.js:15
+#, js-format
+msgid "%1$s · free times (%2$d min)"
+msgstr "%1$s · wolne terminy (%2$d min)"
+
+#. translators: %d: maximum number of times.
+#: build/checkout/index.js:16
+#, js-format
+msgid "You can choose at most %d times; remove one to add another."
+msgstr "Maksymalna liczba terminów do wybrania: %d. Usuń jeden, aby dodać inny."
+
+#: src-react/checkout/block.json
+msgctxt "block title"
+msgid "Appointment time picker"
+msgstr "Wybór terminu wizyty"
+
+#: src-react/checkout/block.json
+msgctxt "block description"
+msgid "Lets the customer choose the appointment time on the Checkout block."
+msgstr "Pozwala klientowi wybrać termin wizyty w bloku Zamówienie."

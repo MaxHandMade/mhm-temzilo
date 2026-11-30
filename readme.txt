@@ -7,7 +7,7 @@ Requires PHP: 8.1
 Requires Plugins: woocommerce
 WC requires at least: 11.2
 WC tested up to: 11.3
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -102,7 +102,7 @@ The calendar file (.ics) in the emails and on the appointment card is created on
 
 == Languages ==
 
-English source strings with complete Turkish (tr_TR), German (de_DE) and Spanish (es_ES) translations included. If a WordPress.org language pack exists for your language it is used first; the bundled translation fills any text the pack lacks. Dates, times and prices follow the
+English source strings with complete Turkish (tr_TR), German (de_DE), Spanish (es_ES), French (fr_FR), Portuguese (Brazil, pt_BR), Italian (it_IT), Dutch (nl_NL) and Polish (pl_PL) translations included. The German, Spanish, French, Portuguese, Italian, Dutch and Polish translations are machine translations awaiting native review; corrections are welcome on translate.wordpress.org. If a WordPress.org language pack exists for your language it is used first; the bundled translation fills any text the pack lacks. Dates, times and prices follow the
 WordPress and WooCommerce settings.
 
 == For developers ==
@@ -119,17 +119,24 @@ To build the plugin from source, from a clean checkout run:
 
 == Changelog ==
 
+= 1.2.1 - 2026-11-30 =
+* New: first release on WordPress.org.
+* New: French (fr_FR), Portuguese (Brazil, pt_BR), Italian (it_IT), Dutch (nl_NL) and Polish (pl_PL) translations bundled next to Turkish, German and Spanish.
+
 = 1.2.0 - 2026-11-30 =
-* New: first release on WordPress.org as MHM Temzilo (slug mhm-temzilo).
+* New: first public release as MHM Temzilo (slug mhm-temzilo), published on GitHub.
 * New: capacity per product. Up to 50 customers can book the same time; the time picker shows the seats left, and the Appointments list shows booked and total seats. Lowering the capacity keeps existing bookings and blocks new ones above the limit.
 * New: German (de_DE) and Spanish (es_ES) translations bundled next to Turkish.
 * Changed: when two customers take the last seat at the same moment, one gets it and the other sees that the time was just taken, never an error page.
 * Changed: the calendar file attached to emails is written with the WordPress file system API; a failure is logged and the email is still sent.
 * Changed: stricter escaping and request handling on the admin screens and the calendar file link.
 
-Earlier versions were distributed privately under a different name. This release installs fresh: it does not read their data.
+Earlier versions were distributed privately under a different name. Version 1.2.0 and later install fresh: they do not read their data.
 
 == Upgrade Notice ==
 
+= 1.2.1 =
+First WordPress.org release of MHM Temzilo, with five more bundled translations.
+
 = 1.2.0 =
-First WordPress.org release of MHM Temzilo.
+First public release of MHM Temzilo.

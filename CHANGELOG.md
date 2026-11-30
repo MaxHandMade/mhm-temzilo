@@ -3,10 +3,18 @@
 All notable changes to MHM Temzilo. Versions follow [Semantic Versioning](https://semver.org/). Versions before 1.2.0
 were released under an earlier name; their entries describe them as they shipped, with the old name removed.
 
+## 1.2.1 — 2026-11-30
+
+First release on WordPress.org.
+
+### Added
+- Bundled French (fr_FR), Portuguese (Brazil, pt_BR), Italian (it_IT), Dutch (nl_NL) and Polish (pl_PL) translations
+  next to Turkish, German and Spanish.
+
 ## 1.2.0 — 2026-11-30
 
-First release on WordPress.org under the name MHM Temzilo (slug `mhm-temzilo`). It installs fresh: data of the earlier
-versions is not read or carried over.
+First public release under the name MHM Temzilo (slug `mhm-temzilo`), published on GitHub. It installs fresh: data of
+the earlier versions is not read or carried over.
 
 ### Added
 - Capacity per product: how many customers can book the same time, from 1 to 50 (default 1). With more than one seat
