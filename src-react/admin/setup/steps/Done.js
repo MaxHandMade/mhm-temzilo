@@ -66,19 +66,19 @@ export default function Done( { wiz, status, goTo, listUrl } ) {
 				__( '%1$s · %2$d min', 'mhm-temzilo' ),
 				kindTitle( wiz.kind ),
 				minutes
-		  )
+			)
 		: sprintf(
 				/* translators: %d: minutes. */
 				__( '%d min', 'mhm-temzilo' ),
 				minutes
-		  );
+			);
 	const currency = status.currency || wiz.currency;
 	const amount = product
 		? parseMoney( product.price, {
 				...currency,
 				decimalSep: '.',
 				thousandSep: '',
-		  } )
+			} )
 		: null;
 
 	let productValue = __( 'No bookable product yet', 'mhm-temzilo' );
@@ -109,7 +109,7 @@ export default function Done( { wiz, status, goTo, listUrl } ) {
 						/* translators: %d: maximum hours per order. */
 						__( 'Up to %d hours per order', 'mhm-temzilo' ),
 						product.maxSlots
-				  )
+					)
 				: __( '1 hour per order', 'mhm-temzilo' );
 	}
 
@@ -125,7 +125,7 @@ export default function Done( { wiz, status, goTo, listUrl } ) {
 						: __(
 								'Almost there: open at least one day in Working hours.',
 								'mhm-temzilo'
-						  ) }
+							) }
 				</h1>
 				<p>
 					{ __(

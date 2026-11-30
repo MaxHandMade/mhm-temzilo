@@ -51,7 +51,7 @@ export function hoursSummary( days, names ) {
 						/* translators: %s: day or day range, e.g. "Sun". */
 						__( '%s closed', 'mhm-temzilo' ),
 						span
-				  );
+					);
 		} )
 		.join( ' · ' );
 }

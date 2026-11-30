@@ -321,11 +321,11 @@ export default function App() {
 						? __(
 								'Enter the extra opening hours: a start and a later end, on a 15-minute step.',
 								'mhm-temzilo'
-						  )
+							)
 						: __(
 								'Enter a start and a later end on a 15-minute step, or tick "All day".',
 								'mhm-temzilo'
-						  )
+							)
 				);
 				return;
 			}
@@ -427,7 +427,7 @@ export default function App() {
 		? DURATIONS
 		: [ ...DURATIONS, Number( rules.durationDefault ) ].sort(
 				( a, b ) => a - b
-		  );
+			);
 
 	return (
 		<div className="mhmtemzilo-schedule">
@@ -532,7 +532,7 @@ export default function App() {
 																? __(
 																		'Midnight (end of day)',
 																		'mhm-temzilo'
-																  )
+																	)
 																: undefined
 														}
 														aria-label={ sprintf(
@@ -649,11 +649,11 @@ export default function App() {
 												? __(
 														'Extra open',
 														'mhm-temzilo'
-												  )
+													)
 												: __(
 														'Closed',
 														'mhm-temzilo'
-												  ) }
+													) }
 										</StatusBadge>
 										<button
 											type="button"

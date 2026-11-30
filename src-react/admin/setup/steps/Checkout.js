@@ -64,7 +64,7 @@ export default function Checkout( { status } ) {
 							: __(
 									'The time zone should be checked',
 									'mhm-temzilo'
-							  )
+								)
 					}
 					detail={ withFix( tz, docsUrl( 'faq/faq/', 'time-zone' ) ) }
 				/>
@@ -75,11 +75,11 @@ export default function Checkout( { status } ) {
 							? __(
 									'A payment method is available',
 									'mhm-temzilo'
-							  )
+								)
 							: __(
 									'No payment method is enabled',
 									'mhm-temzilo'
-							  )
+								)
 					}
 					detail={ withFix(
 						pay,
@@ -93,11 +93,11 @@ export default function Checkout( { status } ) {
 							? __(
 									'The checkout page uses blocks',
 									'mhm-temzilo'
-							  )
+								)
 							: __(
 									'The checkout page uses the classic layout',
 									'mhm-temzilo'
-							  )
+								)
 					}
 					detail={ withFix(
 						co,

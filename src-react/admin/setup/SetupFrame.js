@@ -118,7 +118,7 @@ export default function SetupFrame( {
 							? __(
 									'Skip for now, I’ll finish later',
 									'mhm-temzilo'
-							  )
+								)
 							: __( 'Finish later', 'mhm-temzilo' ) }
 					</a>
 				</div>

@@ -168,7 +168,7 @@ export default function AddDialog( { products, today, onClose, onAdded } ) {
 									__( 'Chosen: %1$s, %2$s', 'mhm-temzilo' ),
 									dayLabels( slot.day ).long,
 									slot.label
-							  )
+								)
 							: __( 'No time chosen yet.', 'mhm-temzilo' ) }
 					</span>
 					<button

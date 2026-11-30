@@ -238,11 +238,11 @@ function PickerBody( { item, ext, setExtensionData } ) {
 							'mhm-temzilo'
 						),
 						min
-				  )
+					)
 				: __(
 						'Choose a day and time for your booking.',
 						'mhm-temzilo'
-				  );
+					);
 		setValidationErrors( {
 			[ VALIDATION_KEY ]: { message, hidden: true },
 		} );
@@ -419,7 +419,7 @@ function PickerBody( { item, ext, setExtensionData } ) {
 							: __(
 									'We could not update the quantity in your cart. Please change your selection or try again.',
 									'mhm-temzilo'
-							  )
+								)
 					);
 				}
 			} )
@@ -727,7 +727,7 @@ function PickerBody( { item, ext, setExtensionData } ) {
 										),
 										activeParts.long,
 										duration
-								  )
+									)
 								: activeParts.long }
 						</p>
 					) : null }

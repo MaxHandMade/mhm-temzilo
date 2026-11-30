@@ -287,7 +287,7 @@ export default function App() {
 							__( '%1$d of %2$d done', 'mhm-temzilo' ),
 							2 + okCount,
 							LAST_STEP
-					  )
+						)
 					: ''
 			}
 		>

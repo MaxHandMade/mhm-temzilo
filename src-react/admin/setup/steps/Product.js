@@ -417,7 +417,7 @@ export default function Product( { wiz, update, invalidFields = [] } ) {
 													),
 													p.name,
 													statusLabel( p )
-											  )
+												)
 											: p.name }
 									</option>
 								) ) }
@@ -523,7 +523,7 @@ export default function Product( { wiz, update, invalidFields = [] } ) {
 												'mhm-temzilo'
 											),
 											wiz.maxSlots
-									  )
+										)
 									: __( 'Yes, 2 hours too', 'mhm-temzilo' )
 							}
 							description={ __(

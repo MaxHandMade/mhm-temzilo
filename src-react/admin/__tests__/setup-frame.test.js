@@ -25,7 +25,7 @@ beforeEach( () => {
 				: {
 						rules: { durationDefault: 30 },
 						schedule: { days: [ [], [], [], [], [], [], [] ] },
-				  }
+					}
 		)
 	);
 	window.mhmTemziloAdmin = {

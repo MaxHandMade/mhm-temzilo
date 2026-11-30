@@ -78,13 +78,13 @@ function eventText( event, timeZone ) {
 						/* translators: %s: status, e.g. "Held". */
 						__( 'Created: %s', 'mhm-temzilo' ),
 						to
-				  );
+					);
 			return d.reason === 'admin'
 				? sprintf(
 						/* translators: %s: status change, e.g. "Confirmed → Cancelled". */
 						__( '%s (by an admin)', 'mhm-temzilo' ),
 						text
-				  )
+					)
 				: text;
 		}
 		case 'rescheduled': {
@@ -96,7 +96,7 @@ function eventText( event, timeZone ) {
 						__( 'Time changed: %1$s → %2$s', 'mhm-temzilo' ),
 						from,
 						to
-				  )
+					)
 				: sprintf(
 						/* translators: 1: old time, 2: new time. */
 						__(
@@ -105,7 +105,7 @@ function eventText( event, timeZone ) {
 						),
 						from,
 						to
-				  );
+					);
 		}
 		case 'hold_extended':
 			return sprintf(
@@ -151,7 +151,7 @@ const actorText = ( actor ) =>
 				/* translators: %s: user id. */
 				__( 'user #%s', 'mhm-temzilo' ),
 				actor
-		  );
+			);
 
 export default function App( { id } ) {
 	const data = pageData();
@@ -321,7 +321,7 @@ export default function App( { id } ) {
 				/* translators: %s: time left, e.g. "5 h 20 min". */
 				__( '%s (under 24 hours)', 'mhm-temzilo' ),
 				timeToStart( appt.minutes_to_start )
-		  )
+			)
 		: timeToStart( appt.minutes_to_start );
 
 	const contact = [ appt.customer.email, appt.customer.phone ]
@@ -499,11 +499,11 @@ export default function App( { id } ) {
 													? __(
 															'Changing…',
 															'mhm-temzilo'
-													  )
+														)
 													: __(
 															'Change time',
 															'mhm-temzilo'
-													  ) }
+														) }
 											</button>
 										</div>
 									</Widget>
@@ -529,11 +529,11 @@ export default function App( { id } ) {
 														appt.hold_expires_at,
 														tz
 													)
-											  )
+												)
 											: __(
 													'The time is held while the transfer is awaited.',
 													'mhm-temzilo'
-											  ) }
+												) }
 									</p>
 									<div className="mhmtemzilo-detail__extend">
 										<label htmlFor="mhmtemzilo-extend-hours">
@@ -756,11 +756,11 @@ export default function App( { id } ) {
 											? __(
 													'Cancel this appointment? It holds no time, so no time becomes free; the order is not changed.',
 													'mhm-temzilo'
-											  )
+												)
 											: __(
 													'Cancel this appointment? The time becomes free again; the order is not changed.',
 													'mhm-temzilo'
-											  )
+												)
 									}
 									confirmLabel={ __(
 										'Cancel appointment',

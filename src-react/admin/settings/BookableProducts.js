@@ -158,7 +158,7 @@ export default function BookableProducts() {
 												: __(
 														'Per slot',
 														'mhm-temzilo'
-												  ) }
+													) }
 										</td>
 										<td className="mhmtemzilo-products__action">
 											<a href={ withTab( p.editUrl ) }>

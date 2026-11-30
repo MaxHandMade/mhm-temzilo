@@ -157,7 +157,7 @@ export default function SlotPicker( {
 												'mhm-temzilo'
 											),
 											labels.long
-									  )
+										)
 							}
 							disabled={ ! free }
 							onClick={ () => setDay( d ) }
@@ -212,7 +212,7 @@ export default function SlotPicker( {
 													'mhm-temzilo'
 												),
 												s.label
-										  )
+											)
 										: undefined
 								}
 								data-start={ s.start }
