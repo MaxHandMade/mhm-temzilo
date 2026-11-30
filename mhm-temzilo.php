@@ -44,7 +44,7 @@ require __DIR__ . '/vendor/autoload.php';
 // Sayı vendor/mhm/ui-core/bootstrap.php MHMUICORE_VERSION ile aynı olmalı (eksik bildirmek eski kopyayı kazandırır).
 if ( is_readable( __DIR__ . '/vendor/mhm/ui-core/register.php' ) ) {
 	require_once __DIR__ . '/vendor/mhm/ui-core/register.php';
-	mhmuicore_register( '0.29.2', __DIR__ . '/vendor/mhm/ui-core/bootstrap.php' );
+	mhmuicore_register( '0.29.4', __DIR__ . '/vendor/mhm/ui-core/bootstrap.php' );
 }
 
 register_activation_hook(

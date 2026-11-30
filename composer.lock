@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "adc797e1ac47091f8a9bdc76d47e67ca",
+    "content-hash": "897cd924392215a4c045d87949da7cc6",
     "packages": [
         {
             "name": "mhm/ui-core",
-            "version": "v0.29.2",
+            "version": "v0.29.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MaxHandMade/mhm-ui-core",
-                "reference": "845bf5ee04cfedddda5df67f14dad07b94c74e10"
+                "reference": "62814477a11480de4a77de58969640aeac37010e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MaxHandMade/mhm-ui-core/zipball/845bf5ee04cfedddda5df67f14dad07b94c74e10",
-                "reference": "845bf5ee04cfedddda5df67f14dad07b94c74e10",
+                "url": "https://api.github.com/repos/MaxHandMade/mhm-ui-core/zipball/62814477a11480de4a77de58969640aeac37010e",
+                "reference": "62814477a11480de4a77de58969640aeac37010e",
                 "shasum": ""
             },
             "require": {
@@ -89,7 +89,7 @@
                 "GPL-2.0-or-later"
             ],
             "description": "Shared WordPress UI infrastructure for MHM plugins: component factory, React admin kit, core/extension seam.",
-            "time": "2026-11-29T19:07:06+00:00"
+            "time": "2026-11-30T08:10:46+00:00"
         }
     ],
     "packages-dev": [
