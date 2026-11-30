@@ -1,0 +1,5 @@
+{
+    "_purpose": "Gate G-D (Temzilo) documented warning acceptance. Started EMPTY in Lite 1.1.0 Task 17: no entry is inherited from mhm-rentiva. Every entry is individually audited and carries a reason per code; regenerate only alongside the change that justifies it: php bin/check-plugin-check-parity.php --write-accepted-warnings",
+    "reasons": {},
+    "accepted": {}
+}

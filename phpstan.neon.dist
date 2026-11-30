@@ -1,0 +1,16 @@
+# PHPStan seviye 6, taban dosyası yok. Koşu: composer phpstan
+parameters:
+	level: 6
+	paths:
+		- mhm-temzilo.php
+		- src
+	excludePaths:
+		- vendor
+	bootstrapFiles:
+		- tests/phpstan-bootstrap.php
+	scanFiles:
+		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+		- vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php
+		- vendor/mhm/ui-core/register.php
+		- vendor/mhm/ui-core/bootstrap.php
+	treatPhpDocTypesAsCertain: false

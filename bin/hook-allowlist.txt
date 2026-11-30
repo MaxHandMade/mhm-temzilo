@@ -1,0 +1,15 @@
+# Kanca izin listesi. Ad ÖNEKSİZ. Sütunlar TAB ile: ad, tür (filter|action), ölçüt.
+# Ölçüt: ayar:<ekran alanı> | nötr:<gerekçe> | silinecek:<görev>. Bkz. bin/check-hook-allowlist.php.
+admin_page_data	filter	nötr:yan veri ekler; ekranlar yalnız PHP'nin kendi koyduğu anahtarları okur (src-react pageData() taraması, 2026-11-29), süzgeç bir ekran davranışı açmaz
+availability_slot	filter	nötr:dilim yanıtına yan veri; çıktı REST ile TimeGrid.js'e gider (seatsText + slotMeta, src-react/extensions.js, JS süzgeci mhmtemzilo.picker.slotMeta) ve yalnız düz metin gösterir; koltuk/kapasite davranışı ürün sekmesindeki kapasite alanından gelir, saat doğrulaması sunucuda ızgaraya karşı yapılır, süzgeç davranış açmaz
+outside_hours_batch	filter	nötr:toplu işlem boyutu, yetenek açmaz
+contact_url	filter	nötr:iletişim bağlantısı, yetenek açmaz
+card_hold_minutes	filter	ayar:ödeme ekranı kart tutma süresi
+transfer_methods	filter	ayar:ödeme ekranı havale yöntemleri
+lock_timeout	filter	nötr:kilit zaman aşımı, yetenek açmaz
+conflict	action	nötr:çakışma olayı, yetenek açmaz
+schedule_changed	action	nötr:takvim değişti olayı, yetenek açmaz
+reservation_status	action	nötr:dinamik olay; eklentinin HoldScheduler/Emails/Reminders/RestController'ı dinler
+reservation_rescheduled	action	nötr:dinamik olay; eklentinin kendi sınıfları dinler
+hold_refreshed	action	nötr:dinamik olay; eklentinin kendi sınıfları dinler
+after_booking_saved	action	nötr:her kayıttan sonra COMMIT'te genel olay, hiçbir yeteneği açmaz; docs/hooks.md'de belgeli; tek tüketicisi park edilmiş Pro'ydu

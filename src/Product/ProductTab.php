@@ -1,0 +1,361 @@
+<?php
+/**
+ * Ürün düzenleme ekranındaki "Temzilo" sekmesi.
+ *
+ * @package MhmTemzilo
+ */
+
+namespace MhmTemzilo\Product;
+
+use MhmTemzilo\Reservation\Capacity;
+use MhmTemzilo\Reservation\ReservationRepository;
+use MhmTemzilo\Schedule\Rules;
+
+defined( 'ABSPATH' ) || exit;
+
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Rules/BookableProduct alanları sözleşmeyle camelCase.
+
+/**
+ * Sekme + panel çizer; kaydı `woocommerce_process_product_meta` ile (WC kendi nonce/yetkisini denetledikten sonra) yapar.
+ */
+final class ProductTab {
+
+	/**
+	 * Kancaları bağlar.
+	 */
+	public static function register(): void {
+		add_filter( 'woocommerce_product_data_tabs', array( self::class, 'add_tab' ) );
+		add_action( 'woocommerce_product_data_panels', array( self::class, 'render_panel' ) );
+		// WC kendi betiklerini `admin_enqueue_scripts` 10'da kaydeder; satır içi betik onların ardından (20) eklenir.
+		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_open_script' ), 20 );
+		add_action( 'woocommerce_process_product_meta', array( self::class, 'save' ) );
+	}
+
+	/**
+	 * Sekmeyi listeye ekler.
+	 *
+	 * @param array<string,array<string,mixed>> $tabs Mevcut sekmeler.
+	 * @return array<string,array<string,mixed>>
+	 */
+	public static function add_tab( array $tabs ): array {
+		$tabs['mhmtemzilo'] = array(
+			// WC `html-product-data-panel.php`te `esc_html( $tab['label'] )` ile basar; burada ikinci kez kaçışlanmaz.
+			'label'    => __( 'Temzilo', 'mhm-temzilo' ),
+			'target'   => 'mhmtemzilo_product_data',
+			'class'    => array(),
+			'priority' => 65,
+		);
+		return $tabs;
+	}
+
+	/**
+	 * Paneli çizer.
+	 */
+	public static function render_panel(): void {
+		$rules = Rules::load();
+		echo '<div id="mhmtemzilo_product_data" class="panel woocommerce_options_panel hidden">';
+		woocommerce_wp_checkbox(
+			array(
+				'id'    => '_mhmappt_enabled',
+				'label' => __( 'Bookable product', 'mhm-temzilo' ),
+			)
+		);
+		woocommerce_wp_text_input(
+			array(
+				'id'                => '_mhmappt_duration',
+				'label'             => __( 'Slot length (minutes)', 'mhm-temzilo' ),
+				'type'              => 'number',
+				'custom_attributes' => array(
+					'step' => Rules::STEP,
+					'min'  => Rules::STEP,
+				),
+				'placeholder'       => (string) $rules->durationDefault,
+				'desc_tip'          => true,
+				'description'       => __( 'Must be a multiple of 15 minutes.', 'mhm-temzilo' ),
+			)
+		);
+		woocommerce_wp_text_input(
+			array(
+				'id'                => '_mhmappt_min_slots',
+				'label'             => __( 'Minimum slots', 'mhm-temzilo' ),
+				'type'              => 'number',
+				'custom_attributes' => array(
+					'min' => 1,
+					'max' => 10,
+				),
+			)
+		);
+		woocommerce_wp_text_input(
+			array(
+				'id'                => '_mhmappt_max_slots',
+				'label'             => __( 'Maximum slots', 'mhm-temzilo' ),
+				'description'       => __( 'How many times a customer can book in one order. For 2–3 hour sessions set 3 and use Per slot pricing.', 'mhm-temzilo' ),
+				'desc_tip'          => false,
+				'type'              => 'number',
+				'custom_attributes' => array(
+					'min' => 1,
+					'max' => 10,
+				),
+			)
+		);
+		woocommerce_wp_text_input(
+			array(
+				'id'                => Capacity::META,
+				'label'             => __( 'Capacity (seats per time)', 'mhm-temzilo' ),
+				'type'              => 'number',
+				'custom_attributes' => array(
+					'step' => 1,
+					'min'  => 1,
+					'max'  => Capacity::MAX,
+				),
+				'placeholder'       => '1',
+				'desc_tip'          => true,
+				'description'       => __( 'How many customers can book the same time, from 1 to 50. Lowering it never cancels existing bookings. Raising the capacity applies to times that have no bookings yet.', 'mhm-temzilo' ),
+			)
+		);
+		woocommerce_wp_select(
+			array(
+				'id'      => '_mhmappt_pricing',
+				'label'   => __( 'Pricing', 'mhm-temzilo' ),
+				'options' => array(
+					'per_slot' => __( 'Per slot', 'mhm-temzilo' ),
+					'fixed'    => __( 'Fixed (single slot)', 'mhm-temzilo' ),
+				),
+			)
+		);
+		woocommerce_wp_text_input(
+			array(
+				'id'    => '_mhmappt_location',
+				'label' => __( 'Location', 'mhm-temzilo' ),
+			)
+		);
+		woocommerce_wp_text_input(
+			array(
+				'id'          => '_mhmappt_lead_hours',
+				'label'       => __( 'Earliest booking (hours ahead)', 'mhm-temzilo' ),
+				'type'        => 'number',
+				'placeholder' => (string) $rules->leadHours,
+			)
+		);
+		woocommerce_wp_text_input(
+			array(
+				'id'                => '_mhmappt_horizon_days',
+				'label'             => __( 'Latest booking (days ahead)', 'mhm-temzilo' ),
+				'type'              => 'number',
+				'custom_attributes' => array(
+					'min' => 1,
+					'max' => 62,
+				),
+				'placeholder'       => (string) $rules->horizonDays,
+			)
+		);
+		woocommerce_wp_textarea_input(
+			array(
+				'id'          => '_mhmappt_policy',
+				'label'       => __( 'Cancellation and change policy', 'mhm-temzilo' ),
+				'placeholder' => __( 'Leave empty to use the general policy.', 'mhm-temzilo' ),
+			)
+		);
+		echo '</div>';
+	}
+
+	/**
+	 * Ayarlar → "Temzilo sekmesini aç" bu panele #mhmtemzilo_product_data ile gelir; WC sekmeyi adresten açmaz.
+	 * WC sekme tıklamalarını jQuery ready'de bağlar, bu yüzden `load` sonrası sekmeye tıklanıp kutuya kaydırılır.
+	 * Yalnız ürün düzenleme ekranında, WC'nin ürün meta kutusu betiğine bağlı satır içi betik olarak eklenir.
+	 *
+	 * @param string $hook Ekran kancası (`admin_enqueue_scripts` argümanı).
+	 */
+	public static function enqueue_open_script( $hook ): void {
+		if ( ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) {
+			return;
+		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( null === $screen || 'product' !== $screen->post_type ) {
+			return;
+		}
+		wp_add_inline_script(
+			'wc-admin-product-meta-boxes',
+			"window.addEventListener('load',function(){if(window.location.hash!=='#mhmtemzilo_product_data'){return;}"
+			. "var a=document.querySelector('.product_data_tabs a[href=\"#mhmtemzilo_product_data\"]');if(!a){return;}a.click();"
+			. "var box=document.getElementById('woocommerce-product-data');if(box){box.scrollIntoView({block:'start'});}});"
+		);
+	}
+
+	/**
+	 * Sekmedeki alanları doğrulayıp kaydeder. Hata varsa HİÇBİRİ yazılmaz (eski değerler korunur).
+	 *
+	 * Nonce, fail-closed: WC `WC_Admin_Meta_Boxes::save_meta_boxes` bu kancadan önce `woocommerce_meta_nonce`'u
+	 * (`woocommerce_save_data`) denetler; kanca başka bir yoldan tetiklenebileceği için aynı nonce burada da doğrulanır.
+	 * Geçersiz ya da eksikse hiçbir alan yazılmaz.
+	 *
+	 * @param int $post_id Ürün kimliği.
+	 */
+	public static function save( $post_id ): void {
+		$post_id = (int) $post_id;
+		if ( ! current_user_can( 'edit_product', $post_id ) ) {
+			return;
+		}
+		$nonce = isset( $_POST['woocommerce_meta_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['woocommerce_meta_nonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, 'woocommerce_save_data' ) ) {
+			return;
+		}
+		$product = wc_get_product( $post_id );
+		if ( ! $product ) {
+			return;
+		}
+
+		$before = self::snapshot( $product );
+
+		$enabled = isset( $_POST['_mhmappt_enabled'] ) && 'yes' === sanitize_text_field( wp_unslash( $_POST['_mhmappt_enabled'] ) ) ? 'yes' : 'no';
+		$raw     = static fn( string $k ): string => isset( $_POST[ $k ] ) ? trim( sanitize_text_field( wp_unslash( $_POST[ $k ] ) ) ) : '';
+		$policy  = isset( $_POST['_mhmappt_policy'] ) ? sanitize_textarea_field( wp_unslash( $_POST['_mhmappt_policy'] ) ) : '';
+
+		if ( 'no' === $enabled ) {
+			$product->update_meta_data( '_mhmappt_enabled', 'no' );
+			$product->save();
+			self::maybe_announce( $before, $product );
+			return;
+		}
+
+		$duration = $raw( '_mhmappt_duration' );
+		$min      = $raw( '_mhmappt_min_slots' );
+		$max      = $raw( '_mhmappt_max_slots' );
+		$lead     = $raw( '_mhmappt_lead_hours' );
+		$horizon  = $raw( '_mhmappt_horizon_days' );
+		$cap      = $raw( Capacity::META );
+		$pricing  = 'fixed' === $raw( '_mhmappt_pricing' ) ? 'fixed' : 'per_slot';
+
+		$errors = array();
+		if ( ! ctype_digit( $duration ) || (int) $duration < Rules::STEP || 0 !== (int) $duration % Rules::STEP || (int) $duration > Rules::DURATION_MAX ) {
+			$errors[] = __( 'Temzilo: the slot length must be a multiple of 15 minutes (15 to 480).', 'mhm-temzilo' );
+		}
+		$min_i = ctype_digit( $min ) ? (int) $min : 0;
+		$max_i = ctype_digit( $max ) ? (int) $max : 0;
+		if ( $min_i < 1 || $max_i > 10 || $min_i > $max_i ) {
+			$errors[] = __( 'Temzilo: the slot counts must be 1 ≤ minimum ≤ maximum ≤ 10.', 'mhm-temzilo' );
+		}
+		if ( '' !== $lead && ! ctype_digit( $lead ) ) {
+			$errors[] = __( 'Temzilo: the earliest booking time cannot be negative.', 'mhm-temzilo' );
+		}
+		if ( '' !== $horizon && ( ! ctype_digit( $horizon ) || (int) $horizon < 1 || (int) $horizon > 62 ) ) {
+			$errors[] = __( 'Temzilo: the latest booking day must be between 1 and 62 days ahead.', 'mhm-temzilo' );
+		}
+
+		if ( '' !== $cap && ( ! ctype_digit( $cap ) || (int) $cap < 1 || (int) $cap > Capacity::MAX ) ) {
+			$errors[] = __( 'Temzilo: the capacity must be a whole number from 1 to 50.', 'mhm-temzilo' );
+		}
+
+		if ( $errors ) {
+			if ( class_exists( 'WC_Admin_Meta_Boxes' ) ) {
+				foreach ( $errors as $e ) {
+					\WC_Admin_Meta_Boxes::add_error( $e );
+				}
+			}
+			return;
+		}
+
+		$capacity = '' === $cap ? 1 : (int) $cap;
+		$old_cap  = Capacity::forProduct( $post_id );
+
+		self::commit(
+			$product,
+			array(
+				'duration' => (int) $duration,
+				'min'      => $min_i,
+				'max'      => $max_i,
+				'pricing'  => $pricing,
+				'location' => $raw( '_mhmappt_location' ),
+				'lead'     => $lead,
+				'horizon'  => $horizon,
+				'policy'   => $policy,
+				'capacity' => $capacity,
+			)
+		);
+		if ( $capacity < $old_cap ) {
+			// Mevcut rezervasyonlara dokunulmaz; yalnız yöneticiyi uyarırız (ekran yenilenince bir kez gösterilir).
+			CapacityNotice::flag( ReservationRepository::slotsOverCapacity( $post_id, $capacity ) );
+		}
+	}
+
+	/**
+	 * Doğrulanmış değerleri yazar, kaydeder ve gerekirse önbellek olayını tetikler (sekme ve kurulum sihirbazı ortak yolu).
+	 *
+	 * @param \WC_Product         $product Ürün.
+	 * @param array<string,mixed> $v       Bkz. writeMeta().
+	 */
+	public static function commit( \WC_Product $product, array $v ): void {
+		$before = self::snapshot( $product );
+		self::writeMeta( $product, $v );
+		$product->save();
+		self::maybe_announce( $before, $product );
+	}
+
+	/**
+	 * Temzilo metalarını yazar (kaydetmez; değerler önceden doğrulanmış olmalı).
+	 *
+	 * `$v`: duration?:int (yoksa meta dokunulmaz), capacity?:int (yoksa meta dokunulmaz; 1–50'ye sıkıştırılır), min:int, max:int, pricing:'fixed'|'per_slot', location:string, lead:string, horizon:string,
+	 * policy:string, sold_individually?:bool (verilmezse yalnız `fixed` iken true yapılır).
+	 *
+	 * @param \WC_Product         $product Ürün.
+	 * @param array<string,mixed> $v       Değerler.
+	 */
+	public static function writeMeta( \WC_Product $product, array $v ): void { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- yöntem adları sözleşmeyle camelCase.
+		$min_i   = (int) $v['min'];
+		$max_i   = (int) $v['max'];
+		$pricing = 'fixed' === $v['pricing'] ? 'fixed' : 'per_slot';
+		if ( 'fixed' === $pricing ) {
+			$min_i = 1;
+			$max_i = 1;
+		}
+		if ( array_key_exists( 'sold_individually', $v ) ) {
+			$product->set_sold_individually( (bool) $v['sold_individually'] );
+		} elseif ( 'fixed' === $pricing ) {
+			$product->set_sold_individually( true );
+		}
+		$lead    = (string) $v['lead'];
+		$horizon = (string) $v['horizon'];
+
+		$product->update_meta_data( '_mhmappt_enabled', 'yes' );
+		// Süre anahtarı verilmezse mevcut meta olduğu gibi kalır (sihirbaz geçersiz süreyi varsayılanla ezmez).
+		if ( isset( $v['duration'] ) ) {
+			$product->update_meta_data( '_mhmappt_duration', (string) (int) $v['duration'] );
+		}
+		if ( isset( $v['capacity'] ) ) {
+			$product->update_meta_data( Capacity::META, (string) max( 1, min( Capacity::MAX, (int) $v['capacity'] ) ) );
+		}
+		$product->update_meta_data( '_mhmappt_min_slots', (string) $min_i );
+		$product->update_meta_data( '_mhmappt_max_slots', (string) $max_i );
+		$product->update_meta_data( '_mhmappt_pricing', $pricing );
+		$product->update_meta_data( '_mhmappt_location', sanitize_text_field( (string) $v['location'] ) );
+		$product->update_meta_data( '_mhmappt_lead_hours', '' === $lead ? '' : (string) (int) $lead );
+		$product->update_meta_data( '_mhmappt_horizon_days', '' === $horizon ? '' : (string) (int) $horizon );
+		$product->update_meta_data( '_mhmappt_policy', (string) $v['policy'] );
+	}
+
+	/**
+	 * Temzilo'ya ait meta + tek satış durumunun anlık görüntüsü.
+	 *
+	 * @param \WC_Product $product Ürün.
+	 * @return array<string,string>
+	 */
+	private static function snapshot( \WC_Product $product ): array {
+		$out = array( 'sold_individually' => $product->get_sold_individually() ? '1' : '0' );
+		foreach ( array( 'enabled', 'duration', 'capacity', 'min_slots', 'max_slots', 'pricing', 'location', 'lead_hours', 'horizon_days', 'policy' ) as $k ) {
+			$out[ $k ] = (string) $product->get_meta( '_mhmappt_' . $k );
+		}
+		return $out;
+	}
+
+	/**
+	 * Kayıt Temzilo verisini değiştirdiyse kullanılabilirlik önbelleği için olayı tetikler.
+	 *
+	 * @param array<string,string> $before Kayıt öncesi görüntü.
+	 * @param \WC_Product          $product Kayıt sonrası ürün.
+	 */
+	private static function maybe_announce( array $before, \WC_Product $product ): void {
+		if ( self::snapshot( $product ) !== $before ) {
+			do_action( 'mhmtemzilo_schedule_changed' );
+		}
+	}
+}

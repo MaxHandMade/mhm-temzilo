@@ -1,0 +1,244 @@
+/**
+ * Settings (spec §8; no canvas frame, §14: ui-core PageHeader + form in the frames' language): the general
+ * cancellation/change policy text, personal-data retention in months, "delete data on uninstall" (off by default) and
+ * a link to the WooCommerce email settings, where the appointment emails live (§7).
+ *
+ * All three values are fields of `mhmappt_rules` (GET|PUT /admin/rules); only these three are sent, so the booking
+ * rules saved on the Working hours screen are kept. `uninstall.php` reads `deleteDataOnUninstall` from the same option.
+ * The retention clean-up itself is Task 16; this screen only stores the setting.
+ */
+import { useEffect, useState } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
+
+import Button from '../../../vendor/mhm/ui-core/src-react/components/Button';
+import Notice from '../../../vendor/mhm/ui-core/src-react/components/Notice';
+import PageHeader from '../../../vendor/mhm/ui-core/src-react/components/PageHeader';
+import Widget from '../../../vendor/mhm/ui-core/src-react/components/Widget';
+
+import BookableProducts from './BookableProducts';
+import { errorMessage, getRules, pageData, saveRules } from '../shared/api';
+
+const POLICY_MAX = 5000;
+
+export default function App() {
+	const data = pageData();
+	const [ values, setValues ] = useState( null );
+	const [ loadError, setLoadError ] = useState( '' );
+	const [ notice, setNotice ] = useState( null );
+	const [ saving, setSaving ] = useState( false );
+
+	useEffect( () => {
+		let alive = true;
+		getRules().then(
+			( r ) =>
+				alive &&
+				setValues( {
+					policyText: r.policyText || '',
+					retentionMonths: r.retentionMonths,
+					deleteDataOnUninstall: !! r.deleteDataOnUninstall,
+				} ),
+			( e ) => alive && setLoadError( errorMessage( e ) )
+		);
+		return () => {
+			alive = false;
+		};
+	}, [] );
+
+	const set = ( key, value ) =>
+		setValues( ( prev ) => ( { ...prev, [ key ]: value } ) );
+
+	const save = () => {
+		const months = String( values.retentionMonths ).trim();
+		if (
+			! /^\d+$/.test( months ) ||
+			Number( months ) < 1 ||
+			Number( months ) > 120
+		) {
+			setNotice( {
+				tone: 'danger',
+				text: __(
+					'Keep personal details for 1 to 120 whole months.',
+					'mhm-temzilo'
+				),
+			} );
+			return;
+		}
+		setSaving( true );
+		saveRules( {
+			policyText: values.policyText,
+			retentionMonths: Number( months ),
+			deleteDataOnUninstall: !! values.deleteDataOnUninstall,
+		} )
+			.then(
+				( r ) => {
+					setValues( {
+						policyText: r.policyText || '',
+						retentionMonths: r.retentionMonths,
+						deleteDataOnUninstall: !! r.deleteDataOnUninstall,
+					} );
+					setNotice( {
+						tone: 'success',
+						text: __( 'Settings saved.', 'mhm-temzilo' ),
+					} );
+				},
+				( e ) =>
+					setNotice( { tone: 'danger', text: errorMessage( e ) } )
+			)
+			.finally( () => setSaving( false ) );
+	};
+
+	const header = (
+		<PageHeader level={ 1 } title={ __( 'Settings', 'mhm-temzilo' ) } />
+	);
+
+	if ( loadError ) {
+		return (
+			<div className="mhmtemzilo-settings">
+				{ header }
+				<Notice tone="danger">{ loadError }</Notice>
+			</div>
+		);
+	}
+	if ( ! values ) {
+		return (
+			<div className="mhmtemzilo-settings">
+				{ header }
+				<p className="mhmtemzilo-muted">
+					{ __( 'Loading…', 'mhm-temzilo' ) }
+				</p>
+			</div>
+		);
+	}
+
+	return (
+		<div className="mhmtemzilo-settings">
+			{ header }
+			<BookableProducts />
+			{ notice && (
+				<Notice
+					tone={ notice.tone }
+					onDismiss={ () => setNotice( null ) }
+					dismissLabel={ __( 'Dismiss this notice.', 'mhm-temzilo' ) }
+				>
+					{ notice.text }
+				</Notice>
+			) }
+
+			<Widget level={ 2 } title={ __( 'Policy', 'mhm-temzilo' ) }>
+				<p className="mhmtemzilo-field">
+					<label htmlFor="mhmtemzilo-policy">
+						{ __(
+							'Cancellation and change policy',
+							'mhm-temzilo'
+						) }
+					</label>
+					<textarea
+						id="mhmtemzilo-policy"
+						rows="5"
+						maxLength={ POLICY_MAX }
+						aria-describedby="mhmtemzilo-policy-help"
+						value={ values.policyText }
+						onChange={ ( e ) =>
+							set( 'policyText', e.target.value )
+						}
+					/>
+					<span
+						id="mhmtemzilo-policy-help"
+						className="mhmtemzilo-rule__help"
+					>
+						{ __(
+							'Shown to the customer under the time picker and with the appointment on the order page. Leave it empty to show nothing. A product can replace it with its own text.',
+							'mhm-temzilo'
+						) }
+					</span>
+				</p>
+			</Widget>
+
+			<Widget level={ 2 } title={ __( 'Personal data', 'mhm-temzilo' ) }>
+				<div className="mhmtemzilo-rule">
+					<label
+						className="mhmtemzilo-rule__label"
+						htmlFor="mhmtemzilo-retention"
+					>
+						{ __( 'Keep personal details for', 'mhm-temzilo' ) }
+					</label>
+					<div className="mhmtemzilo-rule__control">
+						<input
+							id="mhmtemzilo-retention"
+							type="number"
+							inputMode="numeric"
+							min="1"
+							max="120"
+							aria-describedby="mhmtemzilo-retention-help"
+							value={ values.retentionMonths }
+							onChange={ ( e ) =>
+								set( 'retentionMonths', e.target.value )
+							}
+						/>
+						<span className="mhmtemzilo-muted">
+							{ __( 'months', 'mhm-temzilo' ) }
+						</span>
+					</div>
+					<p
+						id="mhmtemzilo-retention-help"
+						className="mhmtemzilo-rule__help"
+					>
+						{ __(
+							'After this, the name, email and phone of past appointments are anonymised. The appointment record (date, service, status) stays for statistics.',
+							'mhm-temzilo'
+						) }
+					</p>
+				</div>
+				<p className="mhmtemzilo-check">
+					<input
+						id="mhmtemzilo-wipe"
+						type="checkbox"
+						checked={ values.deleteDataOnUninstall }
+						aria-describedby="mhmtemzilo-wipe-help"
+						onChange={ ( e ) =>
+							set( 'deleteDataOnUninstall', e.target.checked )
+						}
+					/>
+					<label htmlFor="mhmtemzilo-wipe">
+						{ __(
+							'Delete all Temzilo data when the plugin is deleted',
+							'mhm-temzilo'
+						) }
+					</label>
+				</p>
+				<p id="mhmtemzilo-wipe-help" className="mhmtemzilo-rule__help">
+					{ __(
+						'Off by default: deleting the plugin keeps appointments, working hours and settings. When on, deleting the plugin removes them for good. WooCommerce orders are never touched.',
+						'mhm-temzilo'
+					) }
+				</p>
+			</Widget>
+
+			<Widget level={ 2 } title={ __( 'Emails', 'mhm-temzilo' ) }>
+				<p>
+					{ __(
+						'Appointment emails are WooCommerce emails: turn each one on or off and edit its subject and text in the WooCommerce email settings.',
+						'mhm-temzilo'
+					) }
+				</p>
+				<Button
+					variant="secondary"
+					href={ data.emailSettingsUrl || '' }
+				>
+					{ __( 'Open WooCommerce email settings', 'mhm-temzilo' ) }
+				</Button>
+			</Widget>
+
+			<div className="mhmtemzilo-schedule__footer">
+				<Button
+					variant="primary"
+					onClick={ save }
+					disabled={ saving }
+					aria-busy={ saving ? 'true' : undefined }
+				>
+					{ __( 'Save settings', 'mhm-temzilo' ) }
+				</Button>
+			</div>
+		</div>
+	);
+}

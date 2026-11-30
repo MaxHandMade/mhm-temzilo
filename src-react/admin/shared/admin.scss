@@ -1,0 +1,799 @@
+/**
+ * Temzilo admin screens: only what the ui-core kit does not draw (slot picker, row actions, small form rows).
+ * Colours come from the kit tokens (`.mhmui-admin` scope), with WordPress admin fallbacks.
+ */
+
+.mhmtemzilo-muted {
+	color: var(--mhmui-text-muted, #646970);
+}
+
+.mhmtemzilo-appointments__table td {
+	vertical-align: top;
+}
+
+.mhmtemzilo-row-actions {
+	white-space: nowrap;
+
+	> a,
+	> .mhmui-confirm {
+		display: inline-flex;
+		align-items: center;
+		margin-inline-end: 12px;
+		vertical-align: middle;
+	}
+}
+
+.mhmtemzilo-check {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin: 10px 0 0;
+
+	input[type="checkbox"] {
+		margin: 0;
+	}
+}
+
+.mhmtemzilo-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0 0 12px;
+
+	input,
+	select {
+		width: 100%;
+		max-width: 100%;
+		min-height: 36px;
+	}
+}
+
+/* Slot picker (frame 7). */
+.mhmtemzilo-picker {
+	margin: 0 0 8px;
+}
+
+.mhmtemzilo-picker__nav {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	margin: 0 0 8px;
+}
+
+.mhmtemzilo-picker__days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 6px;
+	margin: 0 0 12px;
+}
+
+.mhmtemzilo-picker__day,
+.mhmtemzilo-picker__time {
+	border: 1px solid var(--mhmui-border, #c3c4c7);
+	border-radius: var(--mhmui-radius, 4px);
+	background: var(--mhmui-surface, #fff);
+	color: var(--mhmui-text, #1d2327);
+	font: inherit;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 2px solid var(--mhmui-accent, #2271b1);
+		outline-offset: 1px;
+	}
+
+	&[aria-pressed="true"] {
+		border: 2px solid var(--mhmui-accent, #2271b1);
+		background: var(--mhmui-info-soft, #e5f0fa);
+		color: var(--mhmui-accent-strong, #135e96);
+		font-weight: 600;
+	}
+
+	&:disabled {
+		cursor: not-allowed;
+		color: var(--mhmui-border-strong, #8c8f94);
+	}
+}
+
+.mhmtemzilo-picker__day {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 52px;
+	padding: 4px 2px;
+	line-height: 1.3;
+
+	&:disabled {
+		border-style: dashed;
+		border-color: var(--mhmui-border-divider, #dcdcde);
+	}
+}
+
+.mhmtemzilo-picker__times {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+	gap: 6px;
+}
+
+.mhmtemzilo-picker__time {
+	min-height: 36px;
+
+	&--current:disabled {
+		border-color: var(--mhmui-border-light, #f0f0f1);
+		background: var(--mhmui-neutral-soft, #f6f7f7);
+		text-decoration: line-through;
+	}
+}
+
+.mhmtemzilo-picker__hint {
+	margin: 8px 0;
+	color: var(--mhmui-text-muted, #646970);
+}
+
+/* Detail (frame 7): details left, "Change time" right and wider; the kit's aside is narrow and sticky by default. */
+.mhmtemzilo-detail {
+	.mhmui-detail-layout__main {
+		flex: 1 1 320px;
+	}
+
+	.mhmui-detail-layout__aside {
+		flex: 1.4 1 420px;
+		position: static;
+		max-height: none;
+		overflow: visible;
+	}
+}
+
+.mhmtemzilo-detail__subhead {
+	margin: 18px 0 8px;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.mhmtemzilo-history {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0;
+	padding-inline-start: 18px;
+	color: var(--mhmui-text-secondary, #50575e);
+}
+
+.mhmtemzilo-detail__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 18px;
+	padding-top: 14px;
+	border-top: 1px solid var(--mhmui-border-divider, #dcdcde);
+}
+
+.mhmtemzilo-detail__move,
+.mhmtemzilo-add-dialog__footer {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	margin-top: 14px;
+	padding-top: 14px;
+	border-top: 1px solid var(--mhmui-border-divider, #dcdcde);
+
+	p {
+		margin: 0;
+	}
+}
+
+.mhmtemzilo-detail__extend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+
+	input {
+		width: 6rem;
+	}
+}
+
+.mhmtemzilo-add-dialog {
+	width: min(40rem, 100vw - 32px);
+}
+
+.mhmtemzilo-add-dialog__fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+	gap: 0 12px;
+	margin-top: 12px;
+}
+
+@media (max-width: 782px) {
+	.mhmtemzilo-picker__time,
+	.mhmtemzilo-picker__nav .button,
+	.mhmtemzilo-row-actions > a {
+		min-height: 44px;
+	}
+}
+
+/* Working hours (frame 8): weekly ranges on the left; exceptions and booking rules on the right; stacked when narrow. */
+.mhmtemzilo-schedule__grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+	align-items: flex-start;
+}
+
+.mhmtemzilo-schedule__main {
+	flex: 1.5 1 480px;
+	min-width: 0;
+}
+
+.mhmtemzilo-schedule__aside {
+	display: flex;
+	flex: 1 1 320px;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+}
+
+.mhmtemzilo-schedule .mhmui-widget,
+.mhmtemzilo-settings .mhmui-widget {
+	margin: 0;
+}
+
+.mhmtemzilo-week {
+	display: flex;
+	flex-direction: column;
+}
+
+.mhmtemzilo-day {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	align-items: center;
+	padding: 10px 0;
+	border-bottom: 1px solid var(--mhmui-border-light, #f0f0f1);
+
+	&:last-child {
+		border-bottom: 0;
+	}
+}
+
+.mhmtemzilo-day__toggle {
+	display: flex;
+	flex: 0 0 120px;
+	gap: 8px;
+	align-items: center;
+	cursor: pointer;
+
+	input[type="checkbox"] {
+		margin: 0;
+	}
+}
+
+.mhmtemzilo-day__ranges {
+	display: flex;
+	flex: 1 1 18rem;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	min-width: 0;
+}
+
+.mhmtemzilo-widget-intro {
+	margin: 0 0 12px;
+	color: var(--mhmui-text-muted, #646970);
+}
+
+/* A range is one chip: start – end ×. */
+.mhmtemzilo-range {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	padding: 2px 4px 2px 8px;
+	border: 1px solid var(--mhmui-border, #c3c4c7);
+	border-radius: var(--mhmui-radius, 4px);
+	background: var(--mhmui-neutral-soft, #f6f7f7);
+
+	.mhmui-admin & input[type="time"] {
+		width: 5.75rem;
+		min-height: 28px;
+		padding: 0 2px;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
+	}
+
+	.mhmui-admin & input[type="time"]:focus-visible {
+		outline: 2px solid var(--mhmui-accent, #2271b1);
+		outline-offset: 0;
+	}
+}
+
+.mhmtemzilo-range__remove {
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--mhmui-radius, 4px);
+	background: transparent;
+	color: var(--mhmui-danger-strong, #b32d2e);
+	font-size: 16px;
+	line-height: 1;
+	cursor: pointer;
+
+	&:hover {
+		background: var(--mhmui-danger-soft, #fcf0f1);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--mhmui-accent, #2271b1);
+		outline-offset: 1px;
+	}
+}
+
+.mhmui-admin .mhmtemzilo-day__add {
+	min-height: 30px;
+	padding: 0 10px;
+	border: 1px dashed var(--mhmui-border-strong, #8c8f94);
+	border-radius: var(--mhmui-radius, 4px);
+	background: var(--mhmui-surface, #fff);
+	color: var(--mhmui-accent, #2271b1);
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.mhmtemzilo-exceptions {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0 0 12px;
+	padding: 0;
+	list-style: none;
+}
+
+.mhmtemzilo-exception {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 8px;
+	align-items: center;
+	margin: 0;
+	padding: 8px;
+	border-radius: var(--mhmui-radius, 4px);
+	background: var(--mhmui-neutral-soft, #f6f7f7);
+}
+
+.mhmtemzilo-exception__when {
+	flex: 1 1 10rem;
+	min-width: 0;
+}
+
+.mhmtemzilo-exception-form {
+	padding: 12px;
+	border: 1px solid var(--mhmui-border-divider, #dcdcde);
+	border-radius: var(--mhmui-radius, 4px);
+}
+
+.mhmtemzilo-exception-form__fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+	gap: 0 12px;
+}
+
+.mhmtemzilo-exceptions__add {
+	margin: 0;
+}
+
+.mhmtemzilo-exception-form__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	margin-top: 12px;
+}
+
+.mhmtemzilo-schedule__footer {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	align-items: flex-end;
+	margin-top: 16px;
+
+	p {
+		align-self: stretch;
+		margin: 0;
+	}
+}
+
+.mhmtemzilo-rule {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0 0 12px;
+
+	&:last-child {
+		margin-bottom: 0;
+	}
+}
+
+.mhmtemzilo-rule__control {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+
+	input[type="number"] {
+		width: 70px;
+		min-height: 30px;
+	}
+
+	select {
+		min-height: 32px;
+	}
+}
+
+.mhmtemzilo-rule__help {
+	display: block;
+	margin: 0;
+	color: var(--mhmui-text-muted, #646970);
+}
+
+.mhmtemzilo-rule--reminder .mhmtemzilo-check {
+	margin: 0;
+}
+
+/* Settings: one column of cards, readable line length. */
+.mhmtemzilo-settings {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	max-width: 52rem;
+
+	textarea {
+		width: 100%;
+	}
+
+	.mhmtemzilo-schedule__footer {
+		margin-top: 0;
+	}
+}
+
+@media (max-width: 782px) {
+	.mhmui-admin .mhmtemzilo-range input[type="time"],
+	.mhmtemzilo-rule__control input,
+	.mhmtemzilo-rule__control select,
+	.mhmui-admin .mhmtemzilo-day__add {
+		min-height: 40px;
+	}
+
+	.mhmtemzilo-range__remove {
+		width: 40px;
+		height: 40px;
+	}
+
+	.mhmtemzilo-schedule__footer {
+		align-items: stretch;
+	}
+}
+
+// Setup checklist card on the Appointments page (1.0.2, artboard Checklist).
+.mhmtemzilo-checklist {
+	background: var(--mhmui-surface, #fff);
+	border: 1px solid var(--mhmui-border, #c3c4c7);
+	border-radius: 10px;
+	padding: 22px 24px;
+	margin: 16px 0;
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.mhmtemzilo-checklist__head {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 24px;
+}
+
+.mhmtemzilo-checklist__heading {
+	margin: 0;
+	padding: 0;
+	font-size: 18px;
+	font-weight: 600;
+	color: var(--mhmui-text, #1d2327);
+}
+
+.mhmtemzilo-checklist__sub {
+	margin: 6px 0 0;
+	font-size: 14px;
+	color: var(--mhmui-text-muted, #50575e);
+}
+
+.mhmtemzilo-checklist__actions {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	flex: none;
+}
+
+.mhmtemzilo-checklist__primary {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 16px;
+	background: var(--mhmui-primary, #2271b1);
+	color: #fff;
+	text-decoration: none;
+	font-size: 14px;
+	font-weight: 600;
+	border-radius: 6px;
+
+	&:hover,
+	&:focus {
+		background: var(--mhmui-primary-hover, #135e96);
+		color: #fff;
+	}
+}
+
+.mhmtemzilo-checklist__hide {
+	min-height: 44px;
+	padding: 0 12px;
+	border: 0;
+	background: transparent;
+	font: inherit;
+	font-size: 13px;
+	color: var(--mhmui-text-muted, #50575e);
+	cursor: pointer;
+}
+
+.mhmtemzilo-checklist__error {
+	margin: 0;
+	color: var(--mhmui-danger, #b32d2e);
+}
+
+.mhmtemzilo-checklist__bar {
+	height: 8px;
+	background: var(--mhmui-surface-alt, #f0f0f1);
+	border-radius: 999px;
+	overflow: hidden;
+}
+
+.mhmtemzilo-checklist__fill {
+	height: 100%;
+	background: var(--mhmui-success, #00a32a);
+	border-radius: 999px;
+}
+
+.mhmtemzilo-checklist__list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.mhmtemzilo-checklist__row {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	margin: 0;
+	padding: 14px 16px;
+	border: 1px solid var(--mhmui-border-subtle, #dcdcde);
+	border-radius: 8px;
+	background: var(--mhmui-surface, #fff);
+}
+
+.mhmtemzilo-checklist__row--done {
+	background: var(--mhmui-surface-muted, #f6f7f7);
+	border-color: var(--mhmui-surface-alt, #f0f0f1);
+
+	.mhmtemzilo-checklist__title {
+		color: var(--mhmui-text-muted, #50575e);
+		text-decoration: line-through;
+	}
+
+	.mhmtemzilo-checklist__badge {
+		border: 0;
+		background: var(--mhmui-success-bg, #dcf7dc);
+		color: var(--mhmui-success-text, #007a1f);
+	}
+}
+
+.mhmtemzilo-checklist__row--current {
+	border: 2px solid var(--mhmui-info, #2271b1);
+
+	.mhmtemzilo-checklist__badge {
+		border: 2px solid var(--mhmui-info, #2271b1);
+		color: var(--mhmui-primary-hover, #135e96);
+		font-weight: 700;
+	}
+}
+
+.mhmtemzilo-checklist__badge {
+	flex: none;
+	box-sizing: border-box;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	border: 1px solid var(--mhmui-text-subtle, #8c8f94);
+	color: var(--mhmui-text-muted, #50575e);
+	font-size: 12px;
+	font-weight: 600;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.mhmtemzilo-checklist__body {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.mhmtemzilo-checklist__title {
+	font-weight: 600;
+	font-size: 14px;
+}
+
+.mhmtemzilo-checklist__detail {
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--mhmui-text-muted, #50575e);
+	margin-top: -6px;
+}
+
+.mhmtemzilo-checklist__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+	align-items: center;
+
+	a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-size: 13px;
+	}
+}
+
+@media (max-width: 782px) {
+	.mhmtemzilo-checklist__head {
+		flex-direction: column;
+	}
+
+	.mhmtemzilo-checklist__list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+// Ayarlar: "Randevulu ürünler" kartı (1.0.2).
+.mhmtemzilo-products {
+	background: var(--mhmui-surface, #fff);
+	border: 1px solid var(--mhmui-border, #c3c4c7);
+	border-radius: 10px;
+	overflow: hidden;
+	margin-bottom: 18px;
+	max-width: 832px;
+
+	a {
+		color: var(--mhmui-link, #2271b1);
+	}
+}
+
+.mhmtemzilo-products__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	justify-content: space-between;
+	align-items: center;
+	padding: 8px 20px;
+	border-bottom: 1px solid var(--mhmui-border-subtle, #dcdcde);
+
+	h2 {
+		margin: 0;
+		font-size: 15px;
+		font-weight: 600;
+	}
+}
+
+.mhmtemzilo-products__wizard {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	font-size: 13px;
+}
+
+.mhmtemzilo-products__info {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	padding: 14px 20px;
+	background: var(--mhmui-info-bg, #e5f0fa);
+	color: var(--mhmui-text, #1d2327);
+	font-size: 14px;
+	line-height: 1.5;
+
+	svg {
+		flex: none;
+		margin-top: 2px;
+		color: var(--mhmui-info, #135e96);
+	}
+}
+
+.mhmtemzilo-products__scroll {
+	overflow-x: auto;
+}
+
+.mhmtemzilo-products__table {
+	width: 100%;
+	min-width: 560px;
+	border-collapse: collapse;
+	font-size: 14px;
+
+	th,
+	td {
+		padding: 12px;
+		text-align: left;
+		border-bottom: 1px solid var(--mhmui-border-faint, #f0f0f1);
+	}
+
+	th {
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--mhmui-text-muted, #50575e);
+	}
+
+	th:first-child,
+	td:first-child {
+		padding-left: 20px;
+	}
+
+	th:last-child,
+	td:last-child {
+		padding-right: 20px;
+	}
+
+	tbody tr:last-child td {
+		border-bottom: 0;
+	}
+}
+
+.mhmtemzilo-products__name {
+	font-weight: 600;
+}
+
+.mhmtemzilo-products__table td.mhmtemzilo-products__action {
+	text-align: right;
+	white-space: nowrap;
+
+	a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-size: 13px;
+	}
+}
+
+.mhmtemzilo-products__foot,
+.mhmtemzilo-products__empty {
+	padding: 4px 20px;
+	font-size: 13px;
+
+	a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
+}
+
+.mhmtemzilo-products__foot {
+	border-top: 1px solid var(--mhmui-border-faint, #f0f0f1);
+}
+
+.mhmtemzilo-products__empty p {
+	margin: 12px 0 0;
+	font-size: 14px;
+}
