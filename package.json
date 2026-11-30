@@ -6,7 +6,7 @@
 	"scripts": {
 		"build": "wp-scripts build",
 		"start": "wp-scripts start",
-		"test:js": "wp-scripts test-unit-jest --passWithNoTests",
+		"test:js": "wp-scripts test-unit-jest",
 		"lint:js": "wp-scripts lint-js src-react/"
 	},
 	"devDependencies": {

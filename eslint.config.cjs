@@ -26,7 +26,8 @@ module.exports = [
 		rules: {
 			// ESLint 9 changed the default to caughtErrors: 'all'. Keep the ESLint 8 behaviour the code was written
 			// against: an unused `catch ( e )` binding is allowed (the error is deliberately ignored there).
-			'no-unused-vars': [ 'error', { caughtErrors: 'none' } ],
+			// Merged with the WordPress option (ignoreRestSiblings) instead of replacing it.
+			'no-unused-vars': [ 'error', { ignoreRestSiblings: true, caughtErrors: 'none' } ],
 		},
 	},
 	{
