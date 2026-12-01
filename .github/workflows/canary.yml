@@ -71,3 +71,58 @@ jobs:
         env:
           WP_TESTS_DIR: /tmp/wordpress-tests-lib
         run: composer test
+
+  # Without these two jobs a red scheduled canary only e-mails whoever last edited
+  # the cron line, which is easy to miss. The alarm opens (or comments on) an issue
+  # assigned to the repository owner; the clear job closes it on the next green run.
+  # Both run GitHub-hosted: this is a public repository, so the minutes are free.
+  trunk-alarm:
+    name: Report a red trunk canary
+    needs: [ trunk ]
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the trunk canary issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          title="WordPress trunk canary is red"
+          body="The weekly run against WordPress trunk failed: ${RUN_URL}
+
+          Something in the next WordPress release (or the newest WooCommerce) breaks the MHM Temzilo suite. Read the run, fix or report it before that release ships, and close this issue once a canary run is green again."
+          existing="$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty' || true)"
+          if [ -n "${existing}" ]; then
+            gh issue comment "${existing}" --body "${body}"
+          else
+            url="$(gh issue create --title "${title}" --body "${body}")"
+            gh issue edit "${url}" --add-assignee "${OWNER}" || true
+          fi
+
+  trunk-clear:
+    name: Close the trunk canary issue when green
+    needs: [ trunk ]
+    if: ${{ success() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Close the trunk canary issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="WordPress trunk canary is red"
+          # Only issues this workflow opened; a failed lookup must not turn a green run red.
+          nums="$(gh issue list --state open --author 'app/github-actions' --search "\"${title}\" in:title" --json number,title --jq ".[] | select(.title == \"${title}\") | .number" || true)"
+          for n in $nums; do
+            gh issue close "${n}" --reason completed --comment "Green again: ${RUN_URL} -- closed by the workflow." || echo "could not close #${n}"
+          done
+          [ -n "$nums" ] || echo "no open '${title}' issue"
