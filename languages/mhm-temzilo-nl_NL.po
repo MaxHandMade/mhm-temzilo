@@ -18,7 +18,7 @@ msgstr ""
 #. Plugin Name of the plugin
 #: mhm-temzilo.php
 msgid "MHM Temzilo – Service Appointments for WooCommerce"
-msgstr "MHM Temzilo – Dienstafspraken voor WooCommerce"
+msgstr "MHM Temzilo – Service Appointments for WooCommerce"
 
 #. Description of the plugin
 #: mhm-temzilo.php
@@ -327,7 +327,7 @@ msgstr "We konden dit tijdslot niet vasthouden. De winkel neemt contact met je o
 
 #: src/Front/OrderDisplay.php:282 build/admin/appointments.js:1 build/admin/detail.js:1
 msgid "Held"
-msgstr "Tijdelijk geblokkeerd"
+msgstr "Vastgehouden"
 
 #: src/Front/OrderDisplay.php:283 build/admin/appointments.js:1 build/admin/detail.js:1
 msgid "Confirmed"
@@ -1210,7 +1210,7 @@ msgstr "Behouden"
 
 #: build/admin/appointments.js:9 build/admin/detail.js:18
 msgid "Cancelling…"
-msgstr "Bezig met annuleren…"
+msgstr "Aan het annuleren…"
 
 #: build/admin/appointments.js:9 build/admin/detail.js:18
 msgid "Appointment cancelled."
@@ -1358,7 +1358,7 @@ msgstr "Tijd gewijzigd naar %1$s, %2$s."
 
 #: build/admin/detail.js:15
 msgid "Changing…"
-msgstr "Wijzigen…"
+msgstr "Aan het wijzigen..."
 
 #: build/admin/detail.js:15
 msgid "Bank transfer hold"
@@ -1863,7 +1863,7 @@ msgstr "E-mails"
 
 #: build/admin/settings.js:3
 msgid "Appointment emails are WooCommerce emails: turn each one on or off and edit its subject and text in the WooCommerce email settings."
-msgstr "Afspraak-e-mails zijn WooCommerce-e-mails: zet ze elk aan of uit en bewerk het onderwerp en de tekst in de WooCommerce e-mailinstellingen."
+msgstr "Afspraak-e-mails zijn WooCommerce e-mails: zet ze elk aan of uit en bewerk het onderwerp en de tekst in de WooCommerce e-mailinstellingen."
 
 #: build/admin/settings.js:3
 msgid "Open WooCommerce email settings"
