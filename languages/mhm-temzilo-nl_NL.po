@@ -37,7 +37,7 @@ msgstr "https://wpalemi.com"
 
 #: mhm-temzilo.php:34
 msgid "MHM Temzilo is missing its dependencies (vendor/). Run composer install."
-msgstr "MHM Temzilo mist de afhankelijkheden (vendor/). Voer composer install uit."
+msgstr "MHM Temzilo mist zijn afhankelijkheden (vendor/). Je moet composer install uitvoeren."
 
 #: src/Admin/Csv.php:65 src/Privacy/Exporter.php:106 build/admin/schedule.js:9
 msgid "Date"
@@ -145,7 +145,7 @@ msgstr "Deze afspraak is in de tussentijd gewijzigd. Laad opnieuw en probeer het
 
 #: src/Admin/RestController.php:616
 msgid "An appointment can be marked completed or no-show only after it has started."
-msgstr "Een afspraak kan pas als voltooid of niet verschenen worden gemarkeerd nadat deze is begonnen."
+msgstr "Een afspraak kan pas als afgerond of niet verschenen worden gemarkeerd nadat deze is begonnen."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
 #: src/Admin/RestController.php:640
@@ -235,7 +235,7 @@ msgstr "Kies een tijdslot voor je afspraak."
 
 #: src/Checkout/CheckoutFlow.php:170
 msgid "The time you chose was just taken. Please choose another time; your details are kept."
-msgstr "Het tijdslot dat je koos is zojuist bezet. Kies een ander tijdslot; je gegevens blijven bewaard."
+msgstr "Het tijdslot dat je koos is zojuist bezet. Kies een ander tijdslot; je details blijven bewaard."
 
 #: src/Checkout/CheckoutFlow.php:175 src/Checkout/StoreApiExtension.php:192 build/checkout/index.js:9
 msgid "Your order is being processed. Please try again in a few seconds."
@@ -259,7 +259,7 @@ msgstr "We konden je afspraak nu niet reserveren. Er is niets afgeschreven. Prob
 
 #: src/Checkout/CheckoutFlow.php:300
 msgid "Bookable services can only be bought on the current checkout page. Please contact the site administrator."
-msgstr "Boekbare diensten kunnen alleen op de huidige afrekenpagina worden gekocht. Neem contact op met de sitebeheerder."
+msgstr "Boekbare diensten kunnen alleen op de huidige afrekenpagina worden gekocht. Neem contact op met de beheerder van de site."
 
 #. translators: PHP date format for a booked slot label, e.g. "17 Kasım Salı, 10:00".
 #: src/Checkout/CheckoutFlow.php:420
@@ -335,7 +335,7 @@ msgstr "Bevestigd"
 
 #: src/Front/OrderDisplay.php:284 build/admin/appointments.js:1 build/admin/detail.js:1
 msgid "Completed"
-msgstr "Voltooid"
+msgstr "Afgerond"
 
 #: src/Front/OrderDisplay.php:285 build/admin/appointments.js:1 build/admin/detail.js:1
 msgid "No-show"
@@ -359,7 +359,7 @@ msgstr "Vervangen"
 
 #: src/Front/OrderDisplay.php:555
 msgid "Open appointment details"
-msgstr "Afspraakgegevens openen"
+msgstr "Details van afspraak openen"
 
 #. translators: %s: order status name selected in the PayTR settings.
 #: src/Lifecycle/GatewayNotice.php:56
@@ -383,7 +383,7 @@ msgstr "MHM Temzilo: de bankoverschrijving is niet vóór de boekingsdeadline on
 #: src/Lifecycle/OrderPayGuard.php:55
 #, php-format
 msgid "The time you picked is no longer available. Please <a href=\"%s\">return to the checkout page</a> and choose another time."
-msgstr "Het gekozen tijdslot is niet meer beschikbaar. <a href=\"%s\">Ga terug naar de afrekenpagina</a> en kies een ander tijdslot."
+msgstr "Het tijdslot dat je koos is niet meer beschikbaar. <a href=\"%s\">Ga terug naar de afrekenpagina</a> en kies een ander tijdslot."
 
 #. translators: %s: checkout page URL.
 #: src/Lifecycle/OrderPayGuard.php:66
@@ -503,7 +503,7 @@ msgstr "Herinnering: je boeking op {booking_date}"
 
 #: src/Notify/Email/CustomerReminder.php:38
 msgid "See you soon"
-msgstr "Tot snel"
+msgstr "We zien je snel"
 
 #: src/Notify/Email/CustomerRescheduled.php:21
 msgid "Booking time changed"
@@ -570,7 +570,7 @@ msgstr "Vastgelegd op (UTC)"
 
 #: src/Privacy/Exporter.php:85 build/admin/detail.js:17
 msgid "Details"
-msgstr "Gegevens"
+msgstr "Details"
 
 #: src/Privacy/Exporter.php:114
 msgid "Created (UTC)"
@@ -614,7 +614,7 @@ msgstr "Capaciteit (plaatsen per tijdslot)"
 
 #: src/Product/ProductTab.php:113
 msgid "How many customers can book the same time, from 1 to 50. Lowering it never cancels existing bookings. Raising the capacity applies to times that have no bookings yet."
-msgstr "Hoeveel klanten hetzelfde tijdslot kunnen boeken, van 1 tot 50. Verlagen annuleert nooit bestaande boekingen. Een hogere capaciteit geldt voor tijdslots die nog geen boekingen hebben."
+msgstr "Hoeveel klanten hetzelfde tijdslot kunnen boeken, van 1 tot 50. Verlagen zal bestaande boekingen nooit annuleren. Een hogere capaciteit geldt voor tijdsloten die nog geen boekingen hebben."
 
 #: src/Product/ProductTab.php:119 build/admin/settings.js:2
 msgid "Pricing"
@@ -892,7 +892,7 @@ msgstr "Vastgehouden tot %s"
 
 #: templates/front/appointment-card.php:53
 msgid "Add it to your calendar:"
-msgstr "Voeg het toe aan je kalender:"
+msgstr "Toevoegen aan je kalender:"
 
 #: templates/front/appointment-card.php:55
 msgid "Calendar file (.ics)"
@@ -1294,7 +1294,7 @@ msgstr "De bestelling is betaald nadat een beheerder deze afspraak had geannulee
 
 #: build/admin/detail.js:10
 msgid "Personal details removed (retention period ended or erasure request)"
-msgstr "Persoonlijke gegevens verwijderd (bewaartermijn verlopen of verzoek tot verwijdering)"
+msgstr "Persoonlijke details verwijderd (bewaartermijn verlopen of aanvraag tot verwijdering)"
 
 #: build/admin/detail.js:10
 msgid "No appointment selected."
@@ -1420,19 +1420,19 @@ msgstr "Nog geen geschiedenis."
 
 #: build/admin/detail.js:18
 msgid "You can mark this appointment completed or no-show once it has started."
-msgstr "Je kunt deze afspraak als voltooid of niet verschenen markeren zodra deze is begonnen."
+msgstr "Je kunt deze afspraak als afgerond of niet verschenen markeren zodra deze is begonnen."
 
 #: build/admin/detail.js:18
 msgid "Mark completed"
-msgstr "Als voltooid markeren"
+msgstr "Als afgerond markeren"
 
 #: build/admin/detail.js:18
 msgid "Mark this appointment as completed?"
-msgstr "Deze afspraak als voltooid markeren?"
+msgstr "Deze afspraak als afgerond markeren?"
 
 #: build/admin/detail.js:18
 msgid "Yes, mark completed"
-msgstr "Ja, als voltooid markeren"
+msgstr "Ja, als afgerond markeren"
 
 #: build/admin/detail.js:18 build/admin/setup.js:2
 msgid "Back"
@@ -1476,7 +1476,7 @@ msgstr[1] "%d geboekte afspraken (bevestigd of in afwachting van betaling) valle
 
 #: build/admin/schedule.js:2
 msgid "Review upcoming appointments"
-msgstr "Komende afspraken controleren"
+msgstr "Komende afspraken beoordelen"
 
 #. translators: 1: date, 2: start time, 3: end time.
 #: build/admin/schedule.js:3
@@ -1632,11 +1632,11 @@ msgstr "%d minuten"
 
 #: build/admin/schedule.js:10
 msgid "A product can set its own length on its Temzilo tab."
-msgstr "Een product kan een eigen duur instellen op de Temzilo-tab."
+msgstr "Een product kan een eigen duur instellen op zijn tab Temzilo."
 
 #: build/admin/schedule.js:10
 msgid "Number of hours per order and pricing are set on each product's Temzilo tab."
-msgstr "Het aantal uren per bestelling en de prijzen stel je in op de Temzilo-tab van elk product."
+msgstr "Het aantal uren per bestelling en de prijzen stel je in op de tab Temzilo van elk product."
 
 #: build/admin/schedule.js:10
 msgid "Earliest booking"
@@ -1819,7 +1819,7 @@ msgstr "Vast"
 
 #: build/admin/settings.js:3
 msgid "Open Temzilo tab →"
-msgstr "Temzilo-tab openen →"
+msgstr "Tab Temzilo openen →"
 
 #: build/admin/settings.js:3
 msgid "+ New bookable product"
@@ -1839,7 +1839,7 @@ msgstr "Persoonsgegevens"
 
 #: build/admin/settings.js:3
 msgid "Keep personal details for"
-msgstr "Persoonsgegevens bewaren gedurende"
+msgstr "Persoonlijke details bewaren gedurende"
 
 #: build/admin/settings.js:3
 msgid "months"
@@ -1871,7 +1871,7 @@ msgstr "WooCommerce e-mailinstellingen openen"
 
 #: build/admin/settings.js:3
 msgid "Keep personal details for 1 to 120 whole months."
-msgstr "Bewaar persoonsgegevens gedurende 1 tot 120 hele maanden."
+msgstr "Bewaar persoonlijke details gedurende 1 tot 120 hele maanden."
 
 #: build/admin/settings.js:3
 msgid "Settings saved."
@@ -1951,7 +1951,7 @@ msgstr "De tijdkiezer verschijnt bij het afrekenen. Eén ding moet eerst worden 
 
 #: build/admin/setup.js:3
 msgid "Your checkout is ready, but review the items marked Check."
-msgstr "Je afrekenpagina is klaar, maar controleer de items gemarkeerd met Controleer."
+msgstr "Je afrekenpagina is klaar, maar beoordeel de items gemarkeerd met Controleer."
 
 #: build/admin/setup.js:3
 msgid "We checked your checkout page"
@@ -2329,7 +2329,7 @@ msgstr "Dit product wordt gepubliceerd."
 #: build/admin/setup.js:20
 #, js-format
 msgid "This product keeps its own length (%d min). Change it in the product’s Temzilo tab."
-msgstr "Dit product behoudt zijn eigen duur (%d min). Wijzig dit in de Temzilo-tab van het product."
+msgstr "Dit product behoudt zijn eigen duur (%d min). Wijzig dit in de tab Temzilo van het product."
 
 #: build/admin/setup.js:20
 msgid "The prices of variable products are edited on the product itself."
@@ -2371,7 +2371,7 @@ msgstr "Prijs per aantal uren"
 
 #: build/admin/setup.js:21
 msgid "To change this later: Products → your product → Product data → Temzilo tab."
-msgstr "Later wijzigen: Producten → je product → Productgegevens → Temzilo-tab."
+msgstr "Later wijzigen: Producten → je product → Productgegevens → tab Temzilo."
 
 #: build/admin/setup.js:21
 msgid "What will the customer see?"
@@ -2455,7 +2455,7 @@ msgstr "Product aanmaken en doorgaan"
 
 #: build/admin/setup.js:24
 msgid "Run this wizard again from"
-msgstr "Voer deze wizard opnieuw uit via"
+msgstr "Deze wizard opnieuw uitvoeren via"
 
 #: build/admin/setup.js:24
 msgid "Temzilo → Settings → Setup wizard"
@@ -2593,11 +2593,11 @@ msgstr "Het aantal gekozen tijdsloten is niet toegestaan voor deze boeking. Pas 
 
 #: build/checkout/index.js:9
 msgid "One of your chosen times can no longer be booked. We refreshed the free times; choose again. Your details are kept."
-msgstr "Een van je gekozen tijdsloten kan niet meer worden geboekt. We hebben de vrije tijdsloten vernieuwd; kies opnieuw. Je gegevens blijven bewaard."
+msgstr "Een van je gekozen tijdsloten kan niet meer worden geboekt. We hebben de vrije tijdsloten vernieuwd; kies opnieuw. Je details blijven bewaard."
 
 #: build/checkout/index.js:9
 msgid "Your chosen times could not be checked. We refreshed the free times; choose again. Your details are kept."
-msgstr "Je gekozen tijdsloten konden niet worden gecontroleerd. We hebben de vrije tijdsloten vernieuwd; kies opnieuw. Je gegevens blijven bewaard."
+msgstr "Je gekozen tijdsloten konden niet worden gecontroleerd. We hebben de vrije tijdsloten vernieuwd; kies opnieuw. Je details blijven bewaard."
 
 #. translators: %d: minimum number of times.
 #: build/checkout/index.js:10
@@ -2615,11 +2615,11 @@ msgstr "We konden het aantal in je winkelwagen niet updaten. Wijzig je selectie 
 #: build/checkout/index.js:11
 #, js-format
 msgid "%s was just taken by someone else. We refreshed the free times; choose a new time. Your details are kept."
-msgstr "%s is zojuist door iemand anders geboekt. We hebben de vrije tijdsloten vernieuwd; kies een nieuw tijdslot. Je gegevens blijven bewaard."
+msgstr "%s is zojuist door iemand anders geboekt. We hebben de vrije tijdsloten vernieuwd; kies een nieuw tijdslot. Je details blijven bewaard."
 
 #: build/checkout/index.js:11
 msgid "One of your chosen times was just taken by someone else. We refreshed the free times; choose again. Your details are kept."
-msgstr "Een van je gekozen tijdsloten is zojuist door iemand anders geboekt. We hebben de vrije tijdsloten vernieuwd; kies opnieuw. Je gegevens blijven bewaard."
+msgstr "Een van je gekozen tijdsloten is zojuist door iemand anders geboekt. We hebben de vrije tijdsloten vernieuwd; kies opnieuw. Je details blijven bewaard."
 
 #: build/checkout/index.js:11
 msgid "Choose your times"
@@ -2633,7 +2633,7 @@ msgstr "Kies je tijdslot"
 #: build/checkout/index.js:12
 #, js-format
 msgid "Choose one or more times, on different days if you like. At most %d."
-msgstr "Kies een of meer tijdsloten, eventueel op verschillende dagen. Maximaal %d."
+msgstr "Kies een of meer tijdsloten, op verschillende dagen als je wilt. Maximaal %d."
 
 #. translators: %d: session length in minutes.
 #: build/checkout/index.js:13
