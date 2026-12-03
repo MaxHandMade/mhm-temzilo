@@ -239,7 +239,7 @@ msgstr "Yalnız süresi dolmamış havale tutması uzatılabilir."
 
 #: src/Availability/RestController.php:142
 msgid "Too many requests. Please try again in a moment."
-msgstr "Çok fazla istek. Lütfen biraz sonra tekrar dene."
+msgstr "Çok fazla istek. Lütfen biraz sonra yeniden dene."
 
 #: src/Availability/RestController.php:148
 msgid "Product not found."
@@ -667,7 +667,7 @@ msgstr "Sabit (tek saat)"
 #: templates/front/appointment-card.php:37
 #: build/admin/detail.js:17
 msgid "Location"
-msgstr "Yer"
+msgstr "Konum"
 
 #: src/Product/ProductTab.php:135
 msgid "Earliest booking (hours ahead)"
@@ -1169,11 +1169,11 @@ msgstr "Ödeme süresi %1$d saat uzatıldı, yeni son: %2$s"
 
 #: build/admin/detail.js:10
 msgid "Confirmation handled (shop email; customer email if enabled)"
-msgstr "Onay işlendi (mağaza e-postası; açıksa müşteri e-postası)"
+msgstr "Onay işlendi (mağaza e-postası; etkinse müşteri e-postası)"
 
 #: build/admin/detail.js:10
 msgid "Cancellation handled (customer email if enabled)"
-msgstr "İptal işlendi (açıksa müşteri e-postası)"
+msgstr "İptal işlendi (etkinse müşteri e-postası)"
 
 #: build/admin/detail.js:10
 msgid "Reminder sent"
@@ -1865,7 +1865,7 @@ msgstr "Saatler alınamadı."
 
 #: build/checkout/index.js:13
 msgid "Try again"
-msgstr "Tekrar dene"
+msgstr "Yeniden dene"
 
 #. translators: %d: number of days in the booking horizon.
 #: build/checkout/index.js:14
@@ -2208,7 +2208,7 @@ msgstr "Ödeme sayfası blokları kullanıyor"
 
 #: build/admin/setup.js:3
 msgid "The checkout page uses the classic layout"
-msgstr "Ödeme sayfası eski düzeni kullanıyor"
+msgstr "Ödeme sayfası klasik yerleşimi kullanıyor"
 
 #: build/admin/setup.js:3
 msgid "Convert the checkout page to blocks"
@@ -2615,7 +2615,7 @@ msgstr "Önce bir ürün seç."
 
 #: build/admin/setup.js:24
 msgid "The product was not saved correctly. Please try again."
-msgstr "Ürün doğru kaydedilemedi. Lütfen tekrar dene."
+msgstr "Ürün doğru kaydedilemedi. Lütfen yeniden dene."
 
 #: build/admin/setup.js:24
 msgid "The setup data could not be loaded."
@@ -2639,7 +2639,7 @@ msgstr "Temzilo → Ayarlar → Kurulum sihirbazı"
 
 #: build/admin/setup.js:24
 msgid "Saving failed. Please try again."
-msgstr "Kaydedilemedi. Lütfen tekrar dene."
+msgstr "Kaydedilemedi. Lütfen yeniden dene."
 
 #: build/admin/setup.js:24
 msgid "I’ll do this later"
@@ -2717,8 +2717,8 @@ msgstr "%1$s (UTC%2$s) — müşteri saatleri buna göre görür."
 #, php-format
 msgid "%1$d method enabled: %2$s."
 msgid_plural "%1$d methods enabled: %2$s."
-msgstr[0] "%1$d yöntem açık: %2$s."
-msgstr[1] "%1$d yöntem açık: %2$s."
+msgstr[0] "%1$d yöntem etkin: %2$s."
+msgstr[1] "%1$d yöntem etkin: %2$s."
 
 #: build/admin/appointments.js:6
 msgid "A bookable product"
