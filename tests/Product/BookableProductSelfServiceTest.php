@@ -104,4 +104,45 @@ class BookableProductSelfServiceTest extends TemziloTestCase {
 		$this->assertSame( '12', $q->get_meta( '_mhmappt_cancel_cutoff_hours' ) );
 		wp_set_current_user( 0 );
 	}
+
+	public function test_absent_fields_keep_overrides_and_present_empty_clears(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$p = new \WC_Product_Simple();
+		$p->set_name( 'Y' );
+		$p->set_regular_price( '10' );
+		$p->update_meta_data( '_mhmappt_self_service', 'yes' );
+		$p->update_meta_data( '_mhmappt_cancel_cutoff_hours', '12' );
+		$p->update_meta_data( '_mhmappt_reschedule_cutoff_hours', '6' );
+		$p->save();
+		$id     = $p->get_id();
+		$base   = array(
+			'_mhmappt_enabled'   => 'yes',
+			'_mhmappt_duration'  => '30',
+			'_mhmappt_min_slots' => '1',
+			'_mhmappt_max_slots' => '1',
+		);
+		$submit = static function ( int $id, array $post ): void {
+			$_POST = $post + array( 'woocommerce_meta_nonce' => wp_create_nonce( 'woocommerce_save_data' ) );
+			ProductTab::save( $id );
+			$_POST = array();
+		};
+		$submit( $id, $base );
+		$q = wc_get_product( $id );
+		$this->assertSame( 'yes', $q->get_meta( '_mhmappt_self_service' ) );
+		$this->assertSame( '12', $q->get_meta( '_mhmappt_cancel_cutoff_hours' ) );
+		$this->assertSame( '6', $q->get_meta( '_mhmappt_reschedule_cutoff_hours' ) );
+		$submit(
+			$id,
+			$base + array(
+				'_mhmappt_self_service'            => '',
+				'_mhmappt_cancel_cutoff_hours'     => '',
+				'_mhmappt_reschedule_cutoff_hours' => '',
+			)
+		);
+		$q = wc_get_product( $id );
+		$this->assertSame( '', $q->get_meta( '_mhmappt_self_service' ) );
+		$this->assertSame( '', $q->get_meta( '_mhmappt_cancel_cutoff_hours' ) );
+		$this->assertSame( '', $q->get_meta( '_mhmappt_reschedule_cutoff_hours' ) );
+		wp_set_current_user( 0 );
+	}
 }

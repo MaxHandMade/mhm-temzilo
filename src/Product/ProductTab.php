@@ -224,11 +224,22 @@ final class ProductTab {
 		$lead     = $raw( '_mhmappt_lead_hours' );
 		$horizon  = $raw( '_mhmappt_horizon_days' );
 		$cap      = $raw( Capacity::META );
+		// Kendi kendine hizmet alanları panelde yoksa (veya form göndermediyse) meta dokunulmaz; var ama boşsa genel kurala döner.
 		$self_raw = $raw( '_mhmappt_self_service' );
 		$self_svc = in_array( $self_raw, array( 'yes', 'no' ), true ) ? $self_raw : '';
 		$cancel_h = $raw( '_mhmappt_cancel_cutoff_hours' );
 		$resch_h  = $raw( '_mhmappt_reschedule_cutoff_hours' );
-		$pricing  = 'fixed' === $raw( '_mhmappt_pricing' ) ? 'fixed' : 'per_slot';
+		$extra    = array();
+		if ( isset( $_POST['_mhmappt_self_service'] ) ) {
+			$extra['self_service'] = $self_svc;
+		}
+		if ( isset( $_POST['_mhmappt_cancel_cutoff_hours'] ) ) {
+			$extra['cancel_cutoff'] = $cancel_h;
+		}
+		if ( isset( $_POST['_mhmappt_reschedule_cutoff_hours'] ) ) {
+			$extra['reschedule_cutoff'] = $resch_h;
+		}
+		$pricing = 'fixed' === $raw( '_mhmappt_pricing' ) ? 'fixed' : 'per_slot';
 
 		$errors = array();
 		if ( ! ctype_digit( $duration ) || (int) $duration < Rules::STEP || 0 !== (int) $duration % Rules::STEP || (int) $duration > Rules::DURATION_MAX ) {
@@ -271,19 +282,16 @@ final class ProductTab {
 
 		self::commit(
 			$product,
-			array(
-				'duration'          => (int) $duration,
-				'min'               => $min_i,
-				'max'               => $max_i,
-				'pricing'           => $pricing,
-				'location'          => $raw( '_mhmappt_location' ),
-				'lead'              => $lead,
-				'horizon'           => $horizon,
-				'policy'            => $policy,
-				'capacity'          => $capacity,
-				'self_service'      => $self_svc,
-				'cancel_cutoff'     => $cancel_h,
-				'reschedule_cutoff' => $resch_h,
+			$extra + array(
+				'duration' => (int) $duration,
+				'min'      => $min_i,
+				'max'      => $max_i,
+				'pricing'  => $pricing,
+				'location' => $raw( '_mhmappt_location' ),
+				'lead'     => $lead,
+				'horizon'  => $horizon,
+				'policy'   => $policy,
+				'capacity' => $capacity,
 			)
 		);
 		if ( $capacity < $old_cap ) {
