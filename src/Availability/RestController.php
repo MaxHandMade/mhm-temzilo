@@ -10,6 +10,7 @@ namespace MhmTemzilo\Availability;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\Capacity;
 use MhmTemzilo\Support\Clock;
+use MhmTemzilo\Support\RateLimit;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -138,7 +139,7 @@ final class RestController {
 	 */
 	public static function handle( \WP_REST_Request $request ) {
 		// 1) Hız sınırı, önbellek aramasından ÖNCE.
-		if ( self::hit() > self::RATE_LIMIT ) {
+		if ( ! RateLimit::hit( 'avail', RateLimit::ip(), self::RATE_LIMIT, 60 ) ) {
 			return new \WP_Error( 'mhmtemzilo_rate_limited', __( 'Too many requests. Please try again in a moment.', 'mhm-temzilo' ), array( 'status' => 429 ) );
 		}
 
@@ -220,24 +221,6 @@ final class RestController {
 			return null;
 		}
 		return BookableProduct::from( $variation );
-	}
-
-	/**
-	 * Sabit pencere sayacını bir artırır ve yeni değeri döndürür.
-	 * Anahtar: mhmappt_avail_{md5(REMOTE_ADDR)}_{floor(time()/60)}. X-Forwarded-For okunmaz (sahtelenebilir).
-	 */
-	private static function hit(): int {
-		$addr = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REMOTE_ADDR'] ) ) : '';
-		$key  = 'mhmappt_avail_' . md5( $addr ) . '_' . (int) floor( Clock::now()->getTimestamp() / 60 );
-
-		if ( wp_using_ext_object_cache() ) {
-			wp_cache_add( $key, 0, 'mhmtemzilo_rate', 2 * MINUTE_IN_SECONDS );
-			$n = wp_cache_incr( $key, 1, 'mhmtemzilo_rate' );
-			return false === $n ? 1 : (int) $n;
-		}
-		$n = (int) get_transient( $key ) + 1;
-		set_transient( $key, $n, 2 * MINUTE_IN_SECONDS );
-		return $n;
 	}
 
 	/**
