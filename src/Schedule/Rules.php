@@ -38,6 +38,11 @@ final class Rules {
 	 * @param string $policyText            Genel iptal/erteleme politikası metni.
 	 * @param int    $retentionMonths       Kişisel veri saklama süresi (ay).
 	 * @param bool   $deleteDataOnUninstall Silinirken veri de silinsin mi.
+	 * @param bool   $selfServiceOn           Müşteri kendi kendine hizmet (iptal/erteleme) açık mı.
+	 * @param bool   $selfCancelOn            Müşteri kendisi iptal edebilsin mi.
+	 * @param int    $cancelCutoffHours       İptal için son süre (randevuya kaç saat kala, 0–720).
+	 * @param int    $rescheduleCutoffHours   Erteleme için son süre (saat, 0–720).
+	 * @param int    $maxCustomerReschedules  Müşterinin en çok erteleme sayısı (0–10).
 	 */
 	private function __construct(
 		public readonly int $durationDefault,
@@ -50,7 +55,12 @@ final class Rules {
 		public readonly int $reminderHours,
 		public readonly string $policyText,
 		public readonly int $retentionMonths,
-		public readonly bool $deleteDataOnUninstall
+		public readonly bool $deleteDataOnUninstall,
+		public readonly bool $selfServiceOn,
+		public readonly bool $selfCancelOn,
+		public readonly int $cancelCutoffHours,
+		public readonly int $rescheduleCutoffHours,
+		public readonly int $maxCustomerReschedules
 	) {}
 
 	/**
@@ -60,17 +70,22 @@ final class Rules {
 	 */
 	private static function defaults(): array {
 		return array(
-			'durationDefault'       => 30,
-			'leadHours'             => 24,
-			'horizonDays'           => 14,
-			'bufferMin'             => 0,
-			'bankHoldHours'         => 24,
-			'cardHoldMin'           => 45,
-			'reminderOn'            => true,
-			'reminderHours'         => 24,
-			'policyText'            => '',
-			'retentionMonths'       => 24,
-			'deleteDataOnUninstall' => false,
+			'durationDefault'        => 30,
+			'leadHours'              => 24,
+			'horizonDays'            => 14,
+			'bufferMin'              => 0,
+			'bankHoldHours'          => 24,
+			'cardHoldMin'            => 45,
+			'reminderOn'             => true,
+			'reminderHours'          => 24,
+			'policyText'             => '',
+			'retentionMonths'        => 24,
+			'deleteDataOnUninstall'  => false,
+			'selfServiceOn'          => false,
+			'selfCancelOn'           => true,
+			'cancelCutoffHours'      => 24,
+			'rescheduleCutoffHours'  => 24,
+			'maxCustomerReschedules' => 1,
 		);
 	}
 
@@ -100,7 +115,12 @@ final class Rules {
 			(int) $d['reminderHours'],
 			(string) $d['policyText'],
 			(int) $d['retentionMonths'],
-			(bool) $d['deleteDataOnUninstall']
+			(bool) $d['deleteDataOnUninstall'],
+			(bool) $d['selfServiceOn'],
+			(bool) $d['selfCancelOn'],
+			(int) $d['cancelCutoffHours'],
+			(int) $d['rescheduleCutoffHours'],
+			(int) $d['maxCustomerReschedules']
 		);
 	}
 
@@ -186,6 +206,14 @@ final class Rules {
 		}
 		if ( $d['leadHours'] < 0 || $d['bankHoldHours'] < 1 || $d['reminderHours'] < 1 || $d['retentionMonths'] < 1 || $d['retentionMonths'] > 120 ) {
 			return new \WP_Error( 'mhmtemzilo_invalid_value', __( 'Hour and month values are out of range (data retention: 1 to 120 months).', 'mhm-temzilo' ) );
+		}
+		foreach ( array( 'cancelCutoffHours', 'rescheduleCutoffHours' ) as $key ) {
+			if ( $d[ $key ] < 0 || $d[ $key ] > 720 ) {
+				return new \WP_Error( 'mhmtemzilo_invalid_value', __( 'The customer cancel and reschedule deadlines must be between 0 and 720 hours.', 'mhm-temzilo' ) );
+			}
+		}
+		if ( $d['maxCustomerReschedules'] < 0 || $d['maxCustomerReschedules'] > 10 ) {
+			return new \WP_Error( 'mhmtemzilo_invalid_value', __( 'The number of customer reschedules must be between 0 and 10.', 'mhm-temzilo' ) );
 		}
 		return null;
 	}

@@ -224,6 +224,10 @@ final class ProductTab {
 		$lead     = $raw( '_mhmappt_lead_hours' );
 		$horizon  = $raw( '_mhmappt_horizon_days' );
 		$cap      = $raw( Capacity::META );
+		$self_raw = $raw( '_mhmappt_self_service' );
+		$self_svc = in_array( $self_raw, array( 'yes', 'no' ), true ) ? $self_raw : '';
+		$cancel_h = $raw( '_mhmappt_cancel_cutoff_hours' );
+		$resch_h  = $raw( '_mhmappt_reschedule_cutoff_hours' );
 		$pricing  = 'fixed' === $raw( '_mhmappt_pricing' ) ? 'fixed' : 'per_slot';
 
 		$errors = array();
@@ -246,6 +250,13 @@ final class ProductTab {
 			$errors[] = __( 'Temzilo: the capacity must be a whole number from 1 to 50.', 'mhm-temzilo' );
 		}
 
+		foreach ( array( $cancel_h, $resch_h ) as $hours ) {
+			if ( '' !== $hours && ( ! ctype_digit( $hours ) || (int) $hours > 720 ) ) {
+				$errors[] = __( 'Temzilo: the cancel and reschedule deadlines must be between 0 and 720 hours.', 'mhm-temzilo' );
+				break;
+			}
+		}
+
 		if ( $errors ) {
 			if ( class_exists( 'WC_Admin_Meta_Boxes' ) ) {
 				foreach ( $errors as $e ) {
@@ -261,15 +272,18 @@ final class ProductTab {
 		self::commit(
 			$product,
 			array(
-				'duration' => (int) $duration,
-				'min'      => $min_i,
-				'max'      => $max_i,
-				'pricing'  => $pricing,
-				'location' => $raw( '_mhmappt_location' ),
-				'lead'     => $lead,
-				'horizon'  => $horizon,
-				'policy'   => $policy,
-				'capacity' => $capacity,
+				'duration'          => (int) $duration,
+				'min'               => $min_i,
+				'max'               => $max_i,
+				'pricing'           => $pricing,
+				'location'          => $raw( '_mhmappt_location' ),
+				'lead'              => $lead,
+				'horizon'           => $horizon,
+				'policy'            => $policy,
+				'capacity'          => $capacity,
+				'self_service'      => $self_svc,
+				'cancel_cutoff'     => $cancel_h,
+				'reschedule_cutoff' => $resch_h,
 			)
 		);
 		if ( $capacity < $old_cap ) {
@@ -295,7 +309,7 @@ final class ProductTab {
 	 * Temzilo metalarını yazar (kaydetmez; değerler önceden doğrulanmış olmalı).
 	 *
 	 * `$v`: duration?:int (yoksa meta dokunulmaz), capacity?:int (yoksa meta dokunulmaz; 1–50'ye sıkıştırılır), min:int, max:int, pricing:'fixed'|'per_slot', location:string, lead:string, horizon:string,
-	 * policy:string, sold_individually?:bool (verilmezse yalnız `fixed` iken true yapılır).
+	 * policy:string, self_service?:''|'yes'|'no', cancel_cutoff?:string, reschedule_cutoff?:string (üçü yoksa meta dokunulmaz), sold_individually?:bool (verilmezse yalnız `fixed` iken true yapılır).
 	 *
 	 * @param \WC_Product         $product Ürün.
 	 * @param array<string,mixed> $v       Değerler.
@@ -331,6 +345,20 @@ final class ProductTab {
 		$product->update_meta_data( '_mhmappt_lead_hours', '' === $lead ? '' : (string) (int) $lead );
 		$product->update_meta_data( '_mhmappt_horizon_days', '' === $horizon ? '' : (string) (int) $horizon );
 		$product->update_meta_data( '_mhmappt_policy', (string) $v['policy'] );
+		// Kendi kendine hizmet geçersiz kılmaları: anahtar verilmezse (sihirbaz) mevcut meta korunur; boş = genel kural.
+		if ( array_key_exists( 'self_service', $v ) ) {
+			$ss = (string) $v['self_service'];
+			$product->update_meta_data( '_mhmappt_self_service', in_array( $ss, array( 'yes', 'no' ), true ) ? $ss : '' );
+		}
+		foreach ( array(
+			'cancel_cutoff'     => '_mhmappt_cancel_cutoff_hours',
+			'reschedule_cutoff' => '_mhmappt_reschedule_cutoff_hours',
+		) as $k => $meta ) {
+			if ( array_key_exists( $k, $v ) ) {
+				$h = (string) $v[ $k ];
+				$product->update_meta_data( $meta, '' === $h ? '' : (string) max( 0, min( 720, (int) $h ) ) );
+			}
+		}
 	}
 
 	/**
@@ -341,7 +369,7 @@ final class ProductTab {
 	 */
 	private static function snapshot( \WC_Product $product ): array {
 		$out = array( 'sold_individually' => $product->get_sold_individually() ? '1' : '0' );
-		foreach ( array( 'enabled', 'duration', 'capacity', 'min_slots', 'max_slots', 'pricing', 'location', 'lead_hours', 'horizon_days', 'policy' ) as $k ) {
+		foreach ( array( 'enabled', 'duration', 'capacity', 'min_slots', 'max_slots', 'pricing', 'location', 'lead_hours', 'horizon_days', 'policy', 'self_service', 'cancel_cutoff_hours', 'reschedule_cutoff_hours' ) as $k ) {
 			$out[ $k ] = (string) $product->get_meta( '_mhmappt_' . $k );
 		}
 		return $out;

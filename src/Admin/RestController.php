@@ -59,17 +59,22 @@ final class RestController {
 
 	/** Kural alanları ve REST türleri. */
 	private const RULE_TYPES = array(
-		'durationDefault'       => 'integer',
-		'leadHours'             => 'integer',
-		'horizonDays'           => 'integer',
-		'bufferMin'             => 'integer',
-		'bankHoldHours'         => 'integer',
-		'cardHoldMin'           => 'integer',
-		'reminderOn'            => 'boolean',
-		'reminderHours'         => 'integer',
-		'policyText'            => 'string',
-		'retentionMonths'       => 'integer',
-		'deleteDataOnUninstall' => 'boolean',
+		'durationDefault'        => 'integer',
+		'leadHours'              => 'integer',
+		'horizonDays'            => 'integer',
+		'bufferMin'              => 'integer',
+		'bankHoldHours'          => 'integer',
+		'cardHoldMin'            => 'integer',
+		'reminderOn'             => 'boolean',
+		'reminderHours'          => 'integer',
+		'policyText'             => 'string',
+		'retentionMonths'        => 'integer',
+		'deleteDataOnUninstall'  => 'boolean',
+		'selfServiceOn'          => 'boolean',
+		'selfCancelOn'           => 'boolean',
+		'cancelCutoffHours'      => 'integer',
+		'rescheduleCutoffHours'  => 'integer',
+		'maxCustomerReschedules' => 'integer',
 	);
 
 	private const UTC_FMT = 'Y-m-d\TH:i:s\Z';
