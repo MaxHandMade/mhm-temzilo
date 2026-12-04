@@ -30,6 +30,7 @@ final class Plugin {
 		Lifecycle\HoldScheduler::register();
 		Lifecycle\OrderPayGuard::register();
 		Lifecycle\GatewayNotice::register();
+		Db\PendingUpgradeNotice::register();
 		Setup\SetupRest::register();
 		Setup\ActivationRedirect::register();
 		Notify\Reminders::register();

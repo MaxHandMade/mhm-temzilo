@@ -2015,7 +2015,7 @@ final class ReservationRepository {
 	 * İsteği doğrular/normalleştirir: dilimler UTC'ye çevrilir ve artan sıralanır.
 	 *
 	 * @param array<string,mixed> $req Ham istek.
-	 * @return array{product_id:int,product_name:string,variation_id:int,order_id:?int,order_item_id:?int,slots:list<\DateTimeImmutable>,duration:int,buffer:int,status:string,payment_state:string,hold_expires_at:?\DateTimeImmutable,customer:array{name:string,email:string,phone:string},location:string,notify:bool,session_hash:?string,ip_hash:?string}
+	 * @return array{product_id:int,product_name:string,variation_id:int,order_id:?int,order_item_id:?int,slots:list<\DateTimeImmutable>,duration:int,buffer:int,status:string,payment_state:string,hold_expires_at:?\DateTimeImmutable,customer:array{name:string,email:string,phone:string},location:string,notify:bool,session_hash:?string,ip_hash:?string,answers:?array<string,mixed>}
 	 * @throws \InvalidArgumentException Geçersiz istek.
 	 */
 	private static function normalize( array $req ): array {
@@ -2057,6 +2057,7 @@ final class ReservationRepository {
 			'notify'          => (bool) ( $req['notify'] ?? true ),
 			'session_hash'    => self::hashOrNull( $req['session_hash'] ?? null ),
 			'ip_hash'         => self::hashOrNull( $req['ip_hash'] ?? null ),
+			'answers'         => is_array( $req['answers'] ?? null ) ? $req['answers'] : null, // Kırpmaz: sınır doğrulamada (AnswerValidator).
 		);
 	}
 
