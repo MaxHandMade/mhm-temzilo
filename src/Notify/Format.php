@@ -89,12 +89,13 @@ final class Format {
 	/**
 	 * Ödeme durumunun okunur etiketi.
 	 *
-	 * @param string $state pending|paid|on_site|awaiting_transfer|refunded|manual.
+	 * @param string $state pending|paid|free|on_site|awaiting_transfer|refunded|manual.
 	 */
 	public static function paymentLabel( string $state ): string {
 		$labels = array(
 			'pending'           => __( 'Awaiting payment', 'mhm-temzilo' ),
 			'paid'              => __( 'Paid', 'mhm-temzilo' ),
+			'free'              => __( 'Free', 'mhm-temzilo' ),
 			'on_site'           => __( 'Pay on site', 'mhm-temzilo' ),
 			'awaiting_transfer' => __( 'Awaiting bank transfer', 'mhm-temzilo' ),
 			'refunded'          => __( 'Refunded', 'mhm-temzilo' ),

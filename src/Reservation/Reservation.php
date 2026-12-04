@@ -28,7 +28,7 @@ final class Reservation {
 	 * @param \DateTimeImmutable      $startsAt        Başlangıç (UTC).
 	 * @param \DateTimeImmutable      $endsAt          Bitiş (UTC, ara hariç).
 	 * @param string                  $status          held|confirmed|completed|no_show|cancelled|expired|conflict|superseded.
-	 * @param string                  $paymentState    pending|paid|on_site|awaiting_transfer|refunded|manual.
+	 * @param string                  $paymentState    pending|paid|free|on_site|awaiting_transfer|refunded|manual.
 	 * @param \DateTimeImmutable|null $holdExpiresAt   Tutma bitişi (null = tutulmuyor).
 	 * @param string                  $customerName    Anlık kopya.
 	 * @param string                  $customerEmail   Anlık kopya.

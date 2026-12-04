@@ -329,7 +329,7 @@ final class PaymentListener {
 		// Yönetici ÖDEMEDEN ÖNCE iptal ettiği randevunun siparişi sonradan ödendi (Task 13 I1): saat yeniden ALINMAZ,
 		// sessizce de yutulmaz → not + çakışma e-postası. Satır başına bir kez. Ödenmiş randevunun yönetici iptali
 		// sonraki "ödendi" olaylarında (completed, payment_complete yinelemesi, sync) çakışma SAYILMAZ (Task 13 N1).
-		$admin_cancelled = array_values( array_filter( $by( 'cancelled' ), static fn( Reservation $r ): bool => 'paid' !== $r->paymentState && self::cancelledByAdminWhileUnpaid( $r->id ) ) );
+		$admin_cancelled = array_values( array_filter( $by( 'cancelled' ), static fn( Reservation $r ): bool => ! in_array( $r->paymentState, array( 'paid', 'free' ), true ) && self::cancelledByAdminWhileUnpaid( $r->id ) ) );
 		$adm_ids         = $admin_cancelled ? self::flagAdminCancelled( $orderId, $admin_cancelled ) : array();
 
 		// Aynı siparişte iki tür birden: tek birleşik çakışma (tek e-posta).

@@ -346,7 +346,7 @@ final class ReservationRepository {
 				// Ödenmiş satır asla supersede edilmez (final review F13): bellekteki sipariş ağ geçidi geri çağrısından önce
 				// okunmuş olabilir; kilit altında görülen confirmed+paid satır aynen kullanılır.
 				foreach ( $active as $r ) {
-					if ( 'confirmed' === $r->status && 'paid' === $r->paymentState ) {
+					if ( 'confirmed' === $r->status && in_array( $r->paymentState, array( 'paid', 'free' ), true ) ) {
 						return array(
 							'ids'    => array_map( static fn( Reservation $a ): int => $a->id, $active ),
 							'reused' => true,

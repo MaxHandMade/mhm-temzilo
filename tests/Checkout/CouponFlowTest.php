@@ -162,10 +162,10 @@ class CouponFlowTest extends TemziloTestCase {
 		$this->assertSame( 'confirmed', $rows[0]->status );
 		$this->assertNull( $rows[0]->holdExpiresAt );
 
-		// Karakterizasyon (K-11): bugünkü kod ücretsiz siparişe `paid` yazar; kart/e-posta ve CSV "Paid" der.
-		$this->assertSame( 'paid', $rows[0]->paymentState );
-		$this->assertSame( 'Paid', Format::paymentLabel( $rows[0]->paymentState ) );
-		$this->assertSame( 'Paid', Csv::paymentLabel( $rows[0]->paymentState ) );
+		// K-11 (Task 4): ücretsiz sipariş `free` yazar; kart/e-posta ve CSV "Free" der (eskiden yanıltıcı "Paid").
+		$this->assertSame( 'free', $rows[0]->paymentState );
+		$this->assertSame( 'Free', Format::paymentLabel( $rows[0]->paymentState ) );
+		$this->assertSame( 'Free', Csv::paymentLabel( $rows[0]->paymentState ) );
 	}
 
 	/**

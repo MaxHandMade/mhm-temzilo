@@ -419,7 +419,7 @@ class CheckoutFlowTest extends TemziloTestCase {
 		$oid = $this->order_id( $this->checkout( array( self::T10 ), TestCardGateway::ID ) );
 		$r   = $this->res( $oid )[0];
 		$this->assertSame( 'confirmed', $r->status );
-		$this->assertSame( 'paid', $r->paymentState );
+		$this->assertSame( 'free', $r->paymentState, '1.3.0 K-11: ücretsiz sipariş `free` (eskiden `paid`)' );
 		$this->assertNull( $r->holdExpiresAt );
 	}
 

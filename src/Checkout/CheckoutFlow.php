@@ -365,7 +365,8 @@ final class CheckoutFlow {
 		if ( ! $order->needs_payment() ) {
 			return array(
 				'status'          => 'confirmed',
-				'payment_state'   => 'paid',
+				// Ücretsiz sipariş (%100 kupon vb.): ödeme alınmadı, "Paid" yanıltıcı olur (1.3.0 K-11); korumada ödenmiş sayılır.
+				'payment_state'   => 'free',
 				'hold_expires_at' => null,
 			);
 		}
