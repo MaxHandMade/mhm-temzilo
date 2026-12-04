@@ -39,7 +39,7 @@ class SchemaTest extends TemziloTestCase {
 		$rows = $wpdb->get_results( 'SHOW INDEX FROM ' . Schema::table( 'occupancy' ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery -- tablo adı Schema'dan.
 		$this->assertContains( 'mhmappt_unit', array_column( (array) $rows, 'Key_name' ) );
 		$this->assertTrue( Schema::install() );
-		$this->assertSame( '4', get_option( 'mhmappt_db_version' ) );
+		$this->assertSame( Schema::VERSION, get_option( 'mhmappt_db_version' ) );
 	}
 
 	/**
@@ -78,7 +78,7 @@ class SchemaTest extends TemziloTestCase {
 				$this->assertSame( 'kalir', $wpdb->get_var( "SELECT marker FROM {$foreign[ $short ]}" ), "{$foreign[ $short ]} değişti" ); // phpcs:ignore WordPress.DB -- test okuması.
 			}
 			$this->assertNull( Schema::verify() );
-			$this->assertSame( '4', get_option( 'mhmappt_db_version' ) );
+			$this->assertSame( Schema::VERSION, get_option( 'mhmappt_db_version' ) );
 			$this->assertSame( '4', get_option( $old . '_db_version' ), 'eski seçenek değişmez' );
 			$this->assertSame( array( 'deleteDataOnUninstall' => true ), get_option( $old . '_rules' ) );
 			$this->assertSame( $admin, (int) get_option( 'mhmappt_setup_redirect' ), 'sihirbaz yönlendirmesi kurulur' );
@@ -135,8 +135,8 @@ class SchemaTest extends TemziloTestCase {
 		$this->assertTrue( Schema::install() );
 		$this->assertTrue( Schema::install() );
 		$this->assertSame( '', $GLOBALS['wpdb']->last_error );
-		$this->assertSame( '4', get_option( 'mhmappt_db_version' ) );
-		$this->assertSame( '4', Schema::VERSION );
+		$this->assertSame( Schema::VERSION, get_option( 'mhmappt_db_version' ) );
+		$this->assertSame( '5', Schema::VERSION );
 		$this->assertNull( Schema::verify() );
 	}
 
@@ -209,7 +209,7 @@ class SchemaTest extends TemziloTestCase {
 
 		// Engel kalkınca kurulum kendini onarır.
 		$this->assertTrue( Schema::install() );
-		$this->assertSame( '4', get_option( 'mhmappt_db_version' ) );
+		$this->assertSame( Schema::VERSION, get_option( 'mhmappt_db_version' ) );
 		$this->assertNull( Schema::verify() );
 	}
 
