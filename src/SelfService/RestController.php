@@ -210,7 +210,7 @@ final class RestController {
 	public static function link( \WP_REST_Request $req ) {
 		[ $r, $o ] = self::load( $req );
 		if ( null === $r || null === $o ) {
-			return self::fail();
+			return self::stale(); // İzin geçti, arada satır/sipariş kayboldu: yarış, sahiplik hatası değil (mfail sayılmaz).
 		}
 		// Anahtar doğrulandıktan SONRA: sipariş başı ve IP başı.
 		if ( ! RateLimit::hit( 'mlink', (string) $o->get_id(), self::MLINK[0], self::MLINK[1] )
@@ -225,7 +225,7 @@ final class RestController {
 		}
 		$url = add_query_arg( 'mhmappt_auth', Token::issue( $o ), $o->get_checkout_order_received_url() );
 		if ( ! Emails::manageLink( $o, $url ) ) {
-			return self::notAllowed( 'email_failed' );
+			return self::notAllowed( 'email_failed', __( 'We could not send the email. Please contact the shop.', 'mhm-temzilo' ) );
 		}
 		return new \WP_REST_Response(
 			array( 'message' => __( 'We have emailed a secure link to the address on this order. It works for 30 minutes.', 'mhm-temzilo' ) ),
@@ -242,7 +242,7 @@ final class RestController {
 	public static function slots( \WP_REST_Request $req ) {
 		[ $r, $o ] = self::load( $req );
 		if ( null === $r || null === $o ) {
-			return self::fail();
+			return self::stale(); // İzin geçti, arada satır/sipariş kayboldu: yarış, sahiplik hatası değil (mfail sayılmaz).
 		}
 		if ( ! RateLimit::hit( 'mslots', RateLimit::ip(), self::MSLOTS[0], self::MSLOTS[1] ) ) {
 			return self::rateLimited();
@@ -272,7 +272,7 @@ final class RestController {
 	public static function cancel( \WP_REST_Request $req ) {
 		[ $r, $o ] = self::load( $req );
 		if ( null === $r || null === $o ) {
-			return self::fail();
+			return self::stale(); // İzin geçti, arada satır/sipariş kayboldu: yarış, sahiplik hatası değil (mfail sayılmaz).
 		}
 		if ( ! RateLimit::hit( 'mwrite', (string) $r->id, self::MWRITE[0], self::MWRITE[1] ) ) {
 			return self::rateLimited();
@@ -336,7 +336,7 @@ final class RestController {
 	public static function reschedule( \WP_REST_Request $req ) {
 		[ $r, $o ] = self::load( $req );
 		if ( null === $r || null === $o ) {
-			return self::fail();
+			return self::stale(); // İzin geçti, arada satır/sipariş kayboldu: yarış, sahiplik hatası değil (mfail sayılmaz).
 		}
 		if ( ! RateLimit::hit( 'mwrite', (string) $r->id, self::MWRITE[0], self::MWRITE[1] ) ) {
 			return self::rateLimited();
@@ -525,12 +525,13 @@ final class RestController {
 	/**
 	 * 409 `mhmtemzilo_not_allowed` + gerekçe.
 	 *
-	 * @param string $reason Gerekçe kodu.
+	 * @param string      $reason  Gerekçe kodu.
+	 * @param string|null $message İleti (null = "artık çevrim içi değiştirilemez").
 	 */
-	private static function notAllowed( string $reason ): \WP_Error {
+	private static function notAllowed( string $reason, ?string $message = null ): \WP_Error {
 		return new \WP_Error(
 			'mhmtemzilo_not_allowed',
-			__( 'Changes are no longer possible online. Please contact the shop.', 'mhm-temzilo' ),
+			$message ?? __( 'Changes are no longer possible online. Please contact the shop.', 'mhm-temzilo' ),
 			array(
 				'status' => 409,
 				'reason' => $reason,

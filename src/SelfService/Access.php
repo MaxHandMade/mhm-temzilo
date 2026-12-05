@@ -34,7 +34,26 @@ final class Access {
 			$uid = get_current_user_id();
 			return $uid > 0 && $uid === $customer;
 		}
-		$auth = $req->get_param( 'auth' );
+		$auth = self::auth_param( $req );
 		return is_string( $auth ) && Token::verify( $auth, $o );
+	}
+
+	/**
+	 * Belirteç: GET (salt okuma, `slots`) sorgu dizgesinden; yazma isteklerinde YALNIZ gövdeden (önce JSON, sonra form).
+	 * Sorgu dizgesindeki belirteç sunucu erişim günlüklerine düşerdi; yazmada yok sayılır.
+	 *
+	 * @param \WP_REST_Request $req İstek.
+	 * @return mixed
+	 */
+	private static function auth_param( \WP_REST_Request $req ) {
+		if ( 'GET' === $req->get_method() ) {
+			return $req->get_param( 'auth' );
+		}
+		foreach ( array( (array) $req->get_json_params(), (array) $req->get_body_params() ) as $params ) {
+			if ( array_key_exists( 'auth', $params ) ) {
+				return $params['auth'];
+			}
+		}
+		return null;
 	}
 }

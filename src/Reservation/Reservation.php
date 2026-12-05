@@ -19,31 +19,31 @@ final class Reservation {
 	/**
 	 * Yalnız `fromRow()` kurar.
 	 *
-	 * @param int                     $id              Kimlik.
-	 * @param int                     $resourceId      Kaynak (v1 hep 1).
-	 * @param int                     $productId       Ürün.
-	 * @param int                     $variationId     Varyasyon (0 = yok).
-	 * @param int|null                $orderId         Sipariş (null = elle eklenen).
-	 * @param int|null                $orderItemId     Sipariş kalemi.
-	 * @param \DateTimeImmutable      $startsAt        Başlangıç (UTC).
-	 * @param \DateTimeImmutable      $endsAt          Bitiş (UTC, ara hariç).
-	 * @param string                  $status          held|confirmed|completed|no_show|cancelled|expired|conflict|superseded.
-	 * @param string                  $paymentState    pending|paid|free|on_site|awaiting_transfer|refunded|manual.
-	 * @param \DateTimeImmutable|null $holdExpiresAt   Tutma bitişi (null = tutulmuyor).
-	 * @param string                  $customerName    Anlık kopya.
-	 * @param string                  $customerEmail   Anlık kopya.
-	 * @param string                  $customerPhone   Anlık kopya.
-	 * @param string                  $locationText    Anlık kopya.
-	 * @param int                     $rescheduleCount Sayılan saat değişikliği.
-	 * @param string                  $token           32 hex (müşteri bağlantısı, `.ics` UID).
-	 * @param int                     $sequence        `.ics` sürümü.
-	 * @param \DateTimeImmutable      $createdAt       Oluşturma (UTC).
-	 * @param \DateTimeImmutable      $updatedAt       Güncelleme (UTC).
-	 * @param string                  $productName     Ürün adının anlık kopyası (ürün silinse de gösterilir; şema v2).
-	 * @param string|null             $sessionHash     WC oturum özeti (32 hex; null = oturumsuz, ör. elle).
-	 * @param string|null             $ipHash          IP özeti (32 hex; kota için).
-	 * @param int                     $capacity        Kapasite anlık görüntüsü (K4; alındığı andaki etkin kapasite, vars. 1).
-	 * @param array|null              $answers         Soru cevaplarının anlık kopyası (şema v5; null = yok).
+	 * @param int                         $id              Kimlik.
+	 * @param int                         $resourceId      Kaynak (v1 hep 1).
+	 * @param int                         $productId       Ürün.
+	 * @param int                         $variationId     Varyasyon (0 = yok).
+	 * @param int|null                    $orderId         Sipariş (null = elle eklenen).
+	 * @param int|null                    $orderItemId     Sipariş kalemi.
+	 * @param \DateTimeImmutable          $startsAt        Başlangıç (UTC).
+	 * @param \DateTimeImmutable          $endsAt          Bitiş (UTC, ara hariç).
+	 * @param string                      $status          held|confirmed|completed|no_show|cancelled|expired|conflict|superseded.
+	 * @param string                      $paymentState    pending|paid|free|on_site|awaiting_transfer|refunded|manual.
+	 * @param \DateTimeImmutable|null     $holdExpiresAt   Tutma bitişi (null = tutulmuyor).
+	 * @param string                      $customerName    Anlık kopya.
+	 * @param string                      $customerEmail   Anlık kopya.
+	 * @param string                      $customerPhone   Anlık kopya.
+	 * @param string                      $locationText    Anlık kopya.
+	 * @param int                         $rescheduleCount Sayılan saat değişikliği.
+	 * @param string                      $token           32 hex (müşteri bağlantısı, `.ics` UID).
+	 * @param int                         $sequence        `.ics` sürümü.
+	 * @param \DateTimeImmutable          $createdAt       Oluşturma (UTC).
+	 * @param \DateTimeImmutable          $updatedAt       Güncelleme (UTC).
+	 * @param string                      $productName     Ürün adının anlık kopyası (ürün silinse de gösterilir; şema v2).
+	 * @param string|null                 $sessionHash     WC oturum özeti (32 hex; null = oturumsuz, ör. elle).
+	 * @param string|null                 $ipHash          IP özeti (32 hex; kota için).
+	 * @param int                         $capacity        Kapasite anlık görüntüsü (K4; alındığı andaki etkin kapasite, vars. 1).
+	 * @param array<array-key,mixed>|null $answers         Soru cevaplarının anlık kopyası (şema v5; null = yok).
 	 */
 	private function __construct(
 		public readonly int $id,

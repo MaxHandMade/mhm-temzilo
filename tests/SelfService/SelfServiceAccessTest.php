@@ -245,4 +245,46 @@ class SelfServiceAccessTest extends TemziloTestCase {
 		$this->assertSame( $oid, Token::orderIdOf( $m[1] ) );
 		$this->assertSame( 200, $this->cancel( $ids[0], array( 'auth' => $m[1] ) )->get_status() );
 	}
+
+	public function test_post_auth_in_query_string_only_is_404(): void {
+		[ $oid, $ids ] = $this->guest_booking();
+		$req           = new \WP_REST_Request( 'POST', '/mhmtemzilo/v1/manage/' . $ids[0] . '/cancel' );
+		$req->set_query_params( array( 'auth' => $this->token( $oid ) ) );
+		$req->set_body_params( array( 'expect_sequence' => $this->seq( $ids[0] ) ) );
+		$res = rest_do_request( $req );
+		$this->assertSame( 404, $res->get_status(), 'yazmada sorgu dizgesi belirteci yok sayılır' );
+		$this->assertSame( 'confirmed', $this->row( $ids[0] )->status );
+	}
+
+	public function test_post_auth_in_json_body_200(): void {
+		[ $oid, $ids ] = $this->guest_booking();
+		$req           = new \WP_REST_Request( 'POST', '/mhmtemzilo/v1/manage/' . $ids[0] . '/cancel' );
+		$req->set_header( 'Content-Type', 'application/json' );
+		$req->set_body(
+			(string) wp_json_encode(
+				array(
+					'auth'            => $this->token( $oid ),
+					'expect_sequence' => $this->seq( $ids[0] ),
+				)
+			)
+		);
+		$this->assertSame( 200, rest_do_request( $req )->get_status() );
+	}
+
+	public function test_link_mail_failure_has_own_message(): void {
+		[ $oid, $ids ] = $this->guest_booking();
+		$boom          = static function () {
+			throw new \RuntimeException( 'mail transport down' );
+		};
+		add_filter( 'woocommerce_email_recipient_mhmappt_customer_manage_link', $boom );
+		try {
+			$res = $this->manage( 'POST', $ids[0], 'link', array( 'key' => $this->order( $oid )->get_order_key() ) );
+		} finally {
+			remove_filter( 'woocommerce_email_recipient_mhmappt_customer_manage_link', $boom );
+		}
+		$this->assertSame( 409, $res->get_status() );
+		$this->assertSame( 'mhmtemzilo_not_allowed', self::err( $res ) );
+		$this->assertSame( 'email_failed', $res->get_data()['data']['reason'] );
+		$this->assertSame( 'We could not send the email. Please contact the shop.', $res->get_data()['message'] );
+	}
 }
