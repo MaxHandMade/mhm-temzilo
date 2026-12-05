@@ -194,13 +194,14 @@ final class OrderDisplay {
 	}
 
 	/**
-	 * Şablon için önceden biçimlenmiş satır (şablon hesap yapmaz).
+	 * Şablon için önceden biçimlenmiş satır (şablon hesap yapmaz). Self-servis REST yanıtı da bunu kullanır
+	 * (`SelfService\RestController`; e-posta/telefon taşımaz).
 	 *
 	 * @param Reservation $r     Rezervasyon.
 	 * @param \WC_Order   $order Sipariş.
 	 * @return array<string,mixed>
 	 */
-	private static function cardData( Reservation $r, \WC_Order $order ): array {
+	public static function cardData( Reservation $r, \WC_Order $order ): array {
 		$row   = Format::row( $r, $order );
 		$start = $r->startsAt->getTimestamp();
 		$live  = 'confirmed' === $r->status;

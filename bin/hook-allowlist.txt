@@ -14,3 +14,4 @@ reservation_rescheduled	action	nötr:dinamik olay; eklentinin kendi sınıfları
 hold_refreshed	action	nötr:dinamik olay; eklentinin kendi sınıfları dinler
 after_booking_saved	action	nötr:her kayıttan sonra COMMIT'te genel olay, hiçbir yeteneği açmaz; docs/hooks.md'de belgeli; tek tüketicisi park edilmiş Pro'ydu
 self_service_allowed	filter	nötr:yalnız daraltır, confirmed dışını açamaz
+customer_changed	action	nötr:COMMIT sonrası bilgi olayı, yetenek açmaz

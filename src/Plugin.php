@@ -36,6 +36,7 @@ final class Plugin {
 		Notify\Reminders::register();
 		Notify\Emails::register();
 		Front\OrderDisplay::register();
+		SelfService\RestController::register();
 		Admin\RestController::register();
 		Admin\Menu::register();
 		Privacy\Exporter::register();
