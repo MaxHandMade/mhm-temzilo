@@ -7,8 +7,10 @@
 
 namespace MhmTemzilo\Availability;
 
+use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\Capacity;
+use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\SeatPolicy;
 use MhmTemzilo\Schedule\ExceptionRepository;
 use MhmTemzilo\Schedule\Rules;
@@ -105,6 +107,68 @@ final class SlotCalculator {
 			);
 		}
 		return $out;
+	}
+
+	/**
+	 * Müşteri saat değiştirme ızgarası (1.3.0, spec §3.2.4 adım 2): `$localDate` gününün, ürünün şimdiki süre ızgarası + ön süre +
+	 * ufuk içindeki dilimleri (`candidates`); doluluk `reschedule()` ile AYNI birimlerle (`customerUnits`, ara 0) ve kendi birimleri
+	 * sayılmadan ölçülür; sınır satırın `capacity` anlık görüntüsüyle (K4), karar `SeatPolicy::seatsLeft` (kabulle aynı fonksiyon,
+	 * K6 denetimi açık). Kendi şimdiki başlangıcı ve aynı siparişin kardeş başlangıçları çıkar. `seatsLeft` yalnız etkin kapasite 1'den büyükse.
+	 *
+	 * @param BookableProduct          $p             Ürün.
+	 * @param Reservation              $r             Taşınacak rezervasyon.
+	 * @param string                   $localDate     Y-m-d (yerel).
+	 * @param list<\DateTimeImmutable> $siblingStarts Aynı siparişin diğer satırlarının başlangıçları.
+	 * @return list<array{start:string,label:string,seatsLeft?:int}>
+	 */
+	public static function customerSlots( BookableProduct $p, Reservation $r, string $localDate, array $siblingStarts ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$tz  = wp_timezone();
+		$day = \DateTimeImmutable::createFromFormat( '!Y-m-d', $localDate, $tz );
+		if ( ! $day ) {
+			return array();
+		}
+		$minutes   = self::customerUnits( $r );
+		$limit     = SeatPolicy::limit( $r->capacity, Capacity::forProduct( $p->productId ) );
+		$occupancy = Units::occupancy( $day, $day->modify( '+1 day' )->modify( '+' . $minutes . ' minutes' ), Units::RESOURCE_ID, $r->id );
+		$skip      = array( $r->startsAt->getTimestamp() => true );
+		foreach ( $siblingStarts as $sibling ) {
+			$skip[ $sibling->getTimestamp() ] = true;
+		}
+		$utc = new \DateTimeZone( 'UTC' );
+		$out = array();
+		foreach ( self::candidates( $p, $day, WeeklySchedule::load(), ExceptionRepository::between( $localDate, $localDate ) ) as $start ) {
+			if ( isset( $skip[ $start->getTimestamp() ] ) ) {
+				continue;
+			}
+			$left = SeatPolicy::seatsLeft( $p->productId, $start, self::unit_keys( $start, $minutes, 0 ), $occupancy, $limit, true );
+			if ( $left <= 0 ) {
+				continue;
+			}
+			$slot = array(
+				'start' => $start->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
+				'label' => $start->setTimezone( $tz )->format( 'H:i' ),
+			);
+			if ( $limit > 1 ) {
+				$slot['seatsLeft'] = $left;
+			}
+			$out[] = $slot;
+		}
+		return $out;
+	}
+
+	/**
+	 * Taşımada kaplanacak süre (dk) — `ReservationRepository::reschedule()` formülü: tutulan birim sayısı × `Rules::STEP`
+	 * (ara 0; ara eski birimlerde korunur); birimi yoksa süre + güncel ara.
+	 *
+	 * @param Reservation $r Rezervasyon.
+	 */
+	public static function customerUnits( Reservation $r ): int {
+		global $wpdb;
+		$held = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE reservation_id = %d', Schema::table( 'occupancy' ), $r->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi doluluk tablomuz; taze okuma gerekir (önbellek birim sayısını bozar).
+		if ( $held > 0 ) {
+			return $held * Rules::STEP;
+		}
+		return (int) ( ( $r->endsAt->getTimestamp() - $r->startsAt->getTimestamp() ) / 60 ) + Rules::load()->bufferMin;
 	}
 
 	/**
