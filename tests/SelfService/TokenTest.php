@@ -169,4 +169,41 @@ class TokenTest extends TemziloTestCase {
 		$this->assertSame( 0, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_value LIKE %s", '%' . $wpdb->esc_like( $sig ) . '%' ) ) );
 		$this->assertSame( 0, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}wc_orders_meta WHERE meta_value LIKE %s", '%' . $wpdb->esc_like( $sig ) . '%' ) ) );
 	}
+
+	public function test_non_active_row_added_invalidates(): void {
+		list( $o, $ids ) = $this->booked();
+		$auth            = Token::issue( $o );
+		$extra           = $this->row( $o->get_id(), 9100, self::next_day() );
+		global $wpdb;
+		$wpdb->update( Schema::table( 'reservations' ), array( 'status' => 'cancelled' ), array( 'id' => $extra ) );
+		$this->assertFalse( Token::verify( $auth, $o ) );
+	}
+
+	public function test_canonical_encoding_only(): void {
+		// Artık biti olan (bayt sayısı 3'ün katı olmayan) bir belirteç bulunana dek sipariş üret.
+		do {
+			list( $o ) = $this->booked( 1 );
+			$auth      = Token::issue( $o );
+			$raw       = (string) base64_decode( strtr( $auth, '-_', '+/' ), true );
+			$len       = strlen( $raw );
+		} while ( 0 === $len % 3 );
+		list( $id, $exp, $sig ) = explode( '.', $raw );
+		$this->assertFalse( Token::verify( self::b64u( '0' . $id . '.' . $exp . '.' . $sig ), $o ) );
+		$this->assertNull( Token::orderIdOf( self::b64u( '0' . $id . '.' . $exp . '.' . $sig ) ) );
+		$this->assertFalse(
+			Token::verify(
+				self::b64u(
+					$raw . '
+'
+				),
+				$o
+			)
+		);
+		$this->assertFalse( Token::verify( $auth . '=', $o ) );
+		// Son karakterin artık bitleri değişmiş varyant: aynı baytlara çözülür ama kanonik değildir.
+		$map = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+		$pos = strpos( $map, substr( $auth, -1 ) );
+		$alt = substr( $auth, 0, -1 ) . $map[ $pos ^ 1 ];
+		$this->assertFalse( Token::verify( $alt, $o ) );
+	}
 }

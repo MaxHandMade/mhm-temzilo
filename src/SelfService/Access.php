@@ -34,6 +34,7 @@ final class Access {
 			$uid = get_current_user_id();
 			return $uid > 0 && $uid === $customer;
 		}
-		return Token::verify( (string) $req->get_param( 'auth' ), $o );
+		$auth = $req->get_param( 'auth' );
+		return is_string( $auth ) && Token::verify( $auth, $o );
 	}
 }

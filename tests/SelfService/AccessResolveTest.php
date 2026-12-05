@@ -102,4 +102,17 @@ class AccessResolveTest extends TemziloTestCase {
 		$r2 = $this->reservation( $o->get_id() + 1000 );
 		$this->assertFalse( Access::resolve( $r2, $o, $this->req( array( 'auth' => Token::issue( $o ) ) ) ) );
 	}
+
+	public function test_array_auth_denied_without_warning(): void {
+		$o = $this->order( 0 );
+		$r = $this->reservation( $o->get_id() );
+		$this->assertFalse( Access::resolve( $r, $o, $this->req( array( 'auth' => array( 'x' ) ) ) ) );
+	}
+
+	public function test_logged_in_non_owner_on_guest_order_without_token_denied(): void {
+		$o = $this->order( 0 );
+		$r = $this->reservation( $o->get_id() );
+		wp_set_current_user( self::factory()->user->create() );
+		$this->assertFalse( Access::resolve( $r, $o, $this->req() ) );
+	}
 }

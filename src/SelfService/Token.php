@@ -87,7 +87,7 @@ final class Token {
 	 * @return array{order_id:int,exp:int,sig:string}|null
 	 */
 	private static function parse( string $auth ): ?array {
-		if ( '' === $auth || ! preg_match( '/^[A-Za-z0-9_-]+$/', $auth ) ) {
+		if ( '' === $auth || ! preg_match( '/^[A-Za-z0-9_-]+\z/', $auth ) ) {
 			return null;
 		}
 		$raw = base64_decode( strtr( $auth, '-_', '+/' ), true );  // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- URL güvenli taşıma.
@@ -95,7 +95,11 @@ final class Token {
 			return null;
 		}
 		$parts = explode( '.', $raw );
-		if ( 3 !== count( $parts ) || ! preg_match( '/^\d{1,18}$/', $parts[0] ) || ! preg_match( '/^\d{1,18}$/', $parts[1] ) || ! preg_match( '/^[0-9a-f]{64}$/', $parts[2] ) ) {
+		if ( 3 !== count( $parts ) || ! preg_match( '/^[1-9]\d{0,17}\z/', $parts[0] ) || ! preg_match( '/^[1-9]\d{0,17}\z/', $parts[1] ) || ! preg_match( '/^[0-9a-f]{64}\z/', $parts[2] ) ) {
+			return null;
+		}
+		// Tek geçerli kodlama: yeniden kodlanmış belirteç girdiyle birebir aynı olmalı (artık bit / dolgu varyantı yok).
+		if ( self::encode( $raw ) !== $auth ) {
 			return null;
 		}
 		return array(
