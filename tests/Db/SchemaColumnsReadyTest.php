@@ -171,7 +171,7 @@ class SchemaColumnsReadyTest extends TemziloTestCase {
 		}
 
 		$export = \MhmTemzilo\Privacy\Exporter::export( 'ayse@example.test' );
-		$items = array_values( array_filter( $export['data'], static fn( $i ) => 'mhmtemzilo-reservations' === $i['group_id'] ) );
+		$items  = array_values( array_filter( $export['data'], static fn( $i ) => 'mhmtemzilo-reservations' === $i['group_id'] ) );
 		$this->assertCount( 2, $items );
 		$this->assertNotContains( 'Answers', array_column( $items[0]['data'], 'name' ) );
 
