@@ -191,7 +191,11 @@ final class ProductTab {
 					'min' => 0,
 					'max' => 720,
 				),
-				'placeholder'       => (string) $rules->cancelCutoffHours,
+				'placeholder'       => sprintf(
+					/* translators: %d: the general setting in hours. */
+					__( '%d (general setting)', 'mhm-temzilo' ),
+					$rules->cancelCutoffHours
+				),
 			)
 		);
 		woocommerce_wp_text_input(
@@ -203,10 +207,14 @@ final class ProductTab {
 					'min' => 0,
 					'max' => 720,
 				),
-				'placeholder'       => (string) $rules->rescheduleCutoffHours,
-				'description'       => __( 'Leave empty to use the general setting.', 'mhm-temzilo' ),
+				'placeholder'       => sprintf(
+					/* translators: %d: the general setting in hours. */
+					__( '%d (general setting)', 'mhm-temzilo' ),
+					$rules->rescheduleCutoffHours
+				),
 			)
 		);
+		echo '<p class="form-field"><span class="description">' . esc_html__( 'Leave empty to use the general setting.', 'mhm-temzilo' ) . '</span></p>';
 		echo '</div>';
 	}
 

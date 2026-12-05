@@ -237,20 +237,14 @@ function withChangesRules( over = {} ) {
 test( 'settings_customer_changes_card_fields_and_payload', async () => {
 	withChangesRules();
 	window.mhmTemziloAdmin.manageLinkEmailEnabled = true;
-	const { container } = render( <App /> );
+	render( <App /> );
 	const master = await screen.findByLabelText(
 		'Let customers change or cancel their booking online'
 	);
 	expect( master ).toBeChecked();
 	expect( screen.getByLabelText( 'Allow cancelling online' ) ).toBeChecked();
-	expect(
-		screen.getByLabelText( 'Cancel up to hours before the appointment' )
-	).toHaveValue( 24 );
-	expect(
-		screen.getByLabelText(
-			'Change time up to hours before the appointment'
-		)
-	).toHaveValue( 12 );
+	expect( screen.getByLabelText( 'Cancel up to' ) ).toHaveValue( 24 );
+	expect( screen.getByLabelText( 'Change time up to' ) ).toHaveValue( 12 );
 	expect( screen.getByLabelText( 'Changes per booking' ) ).toHaveValue( 1 );
 	expect(
 		screen.getByText( '0 = customers can only cancel' )
@@ -260,20 +254,14 @@ test( 'settings_customer_changes_card_fields_and_payload', async () => {
 			'Cancelling here does not refund the order. Refund in WooCommerce if needed.'
 		)
 	).toBeInTheDocument();
-	expect( screen.queryByText( /email .* is switched off/i ) ).toBeNull();
+	expect( screen.queryByText( /is turned off/ ) ).toBeNull();
 
 	const card = screen
 		.getByRole( 'heading', { name: 'Customer changes' } )
 		.closest( '.mhmui-widget' );
-	// Spec: no upsell wording in the card (words split so the ZIP-surface gate does not read this test).
-	const upsell = new RegExp(
-		[ 'P' + 'ro', 'up' + 'grade', 'pre' + 'mium', 'un' + 'lock' ].join(
-			'|'
-		),
-		'i'
+	expect( card.textContent ).not.toMatch(
+		/\b(pro|upgrade|premium|unlock)\b/i
 	);
-	expect( card.textContent ).not.toMatch( upsell );
-	expect( container ).toBeTruthy();
 
 	fireEvent.change( screen.getByLabelText( 'Changes per booking' ), {
 		target: { value: '2' },
@@ -299,7 +287,7 @@ test( 'settings_customer_changes_warns_when_link_email_is_off', async () => {
 	);
 	expect(
 		screen.getByText(
-			'The email “Link to change or cancel a booking” is switched off, so customers cannot get their link.'
+			'The email "Link to change or cancel a booking" is turned off. Guests who ordered without an account will be asked to contact you.'
 		)
 	).toBeInTheDocument();
 	expect(
@@ -314,9 +302,7 @@ test( 'settings_customer_changes_validates_hours', async () => {
 	withChangesRules();
 	window.mhmTemziloAdmin.manageLinkEmailEnabled = true;
 	render( <App /> );
-	const cancel = await screen.findByLabelText(
-		'Cancel up to hours before the appointment'
-	);
+	const cancel = await screen.findByLabelText( 'Cancel up to' );
 	fireEvent.change( cancel, { target: { value: '721' } } );
 	fireEvent.click( screen.getByRole( 'button', { name: 'Save settings' } ) );
 	expect(
@@ -325,4 +311,34 @@ test( 'settings_customer_changes_validates_hours', async () => {
 		)
 	).toBeInTheDocument();
 	expect( puts() ).toHaveLength( 0 );
+} );
+
+test( 'settings_customer_changes_card_hidden_without_rule_fields', async () => {
+	render( <App /> );
+	await screen.findByLabelText( 'Cancellation and change policy' );
+	expect(
+		screen.queryByRole( 'heading', { name: 'Customer changes' } )
+	).toBeNull();
+} );
+
+test( 'settings_customer_changes_canvas_copy', async () => {
+	withChangesRules( { leadHours: 12 } );
+	window.mhmTemziloAdmin.manageLinkEmailEnabled = true;
+	render( <App /> );
+	await screen.findByLabelText(
+		'Let customers change or cancel their booking online'
+	);
+	expect(
+		screen.getByText(
+			"Shown on the order page and in booking emails. Off by default. You can turn it on or off per product in the product's Appointment tab."
+		)
+	).toBeInTheDocument();
+	expect(
+		screen.getAllByText( 'hours before the appointment' )
+	).toHaveLength( 2 );
+	expect(
+		screen.getByText(
+			'The new time still follows "Earliest booking" (12 hours). Example: with a 48-hour change window, a customer 50 hours before the appointment can pick a new time from 24 hours ahead.'
+		)
+	).toBeInTheDocument();
 } );

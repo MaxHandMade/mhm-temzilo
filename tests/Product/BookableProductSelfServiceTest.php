@@ -170,8 +170,8 @@ class BookableProductSelfServiceTest extends TemziloTestCase {
 		$this->assertStringContainsString( 'Use the general setting (on)', $html );
 		$this->assertStringContainsString( 'Allowed for this service', $html );
 		$this->assertMatchesRegularExpression( '/<option value="no"\s+selected=\'selected\'>Not allowed for this service/', $html );
-		$this->assertMatchesRegularExpression( '/id="_mhmappt_cancel_cutoff_hours"[^>]*placeholder="36"|placeholder="36"[^>]*id="_mhmappt_cancel_cutoff_hours"/', $html );
-		$this->assertMatchesRegularExpression( '/id="_mhmappt_reschedule_cutoff_hours"[^>]*placeholder="6"|placeholder="6"[^>]*id="_mhmappt_reschedule_cutoff_hours"/', $html );
+		$this->assertMatchesRegularExpression( '/id="_mhmappt_cancel_cutoff_hours"[^>]*placeholder="36 \(general setting\)"|placeholder="36 \(general setting\)"[^>]*id="_mhmappt_cancel_cutoff_hours"/', $html );
+		$this->assertMatchesRegularExpression( '/id="_mhmappt_reschedule_cutoff_hours"[^>]*placeholder="6 \(general setting\)"|placeholder="6 \(general setting\)"[^>]*id="_mhmappt_reschedule_cutoff_hours"/', $html );
 		$this->assertStringContainsString( 'Leave empty to use the general setting.', $html );
 	}
 
