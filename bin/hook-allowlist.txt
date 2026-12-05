@@ -17,3 +17,4 @@ self_service_allowed	filter	nötr:yalnız daraltır, confirmed dışını açama
 customer_changed	action	nötr:COMMIT sonrası bilgi olayı, yetenek açmaz
 product_questions	filter	nötr:soru listesini değiştirir, yetenek açmaz
 validate_answers	filter	nötr:yalnız ek doğrulama hatası döndürür
+csv_columns	filter	nötr:CSV'ye sütun ekler, yetenek açmaz

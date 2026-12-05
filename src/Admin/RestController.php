@@ -14,6 +14,7 @@ namespace MhmTemzilo\Admin;
 use MhmTemzilo\Availability\RestController as PublicAvailability;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Checkout\CheckoutFlow;
+use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Lifecycle\HoldScheduler;
 use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Product\BookableProduct;
@@ -1037,6 +1038,7 @@ final class RestController {
 			);
 		}
 		return self::dto( $r ) + array(
+			'answers'          => Schema::columnsReady() ? Format::answers( $r->answers ) : array(),
 			'events'           => $events,
 			'minutes_to_start' => (int) floor( ( $r->startsAt->getTimestamp() - Clock::now()->getTimestamp() ) / 60 ),
 			'reschedule_count' => $r->rescheduleCount,

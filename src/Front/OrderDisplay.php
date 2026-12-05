@@ -79,6 +79,11 @@ final class OrderDisplay {
 		. '.mhmtemzilo-appointment__btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--mhmtemzilo-border,color-mix(in srgb,currentcolor 30%,transparent));border-radius:var(--mhmtemzilo-radius,6px);color:inherit;font-size:.9em;text-decoration:none}'
 		. '.mhmtemzilo-appointment__btn:hover,.mhmtemzilo-appointment__btn:focus-visible{border-color:var(--mhmtemzilo-accent,var(--wp--preset--color--primary,currentcolor));text-decoration:underline}'
 		. '.mhmtemzilo-appointment__policy{margin:0;color:var(--mhmtemzilo-muted,color-mix(in srgb,currentcolor 72%,transparent));font-size:.9em;line-height:1.55}'
+		. '.mhmtemzilo-appointment__answers{margin:0 0 var(--mhmtemzilo-gap,12px);padding:12px 16px;border:1px solid var(--mhmtemzilo-border,color-mix(in srgb,currentcolor 28%,transparent));border-radius:var(--mhmtemzilo-radius,10px)}'
+		. '.mhmtemzilo-appointment__answers summary{cursor:pointer;min-height:32px;font-weight:600}'
+		. '.mhmtemzilo-appointment__answers dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:8px 0 0}'
+		. '.mhmtemzilo-appointment__answers dt{color:var(--mhmtemzilo-muted,color-mix(in srgb,currentcolor 72%,transparent))}'
+		. '.mhmtemzilo-appointment__answers dd{margin:0;overflow-wrap:anywhere}'
 		. '@media (max-width:480px){.mhmtemzilo-appointment__card{padding:16px;gap:14px}.mhmtemzilo-appointment__date{flex-basis:64px}}';
 
 	/**
@@ -176,21 +181,43 @@ final class OrderDisplay {
 	 * @param list<Reservation> $rows Kartta gösterilen satırlar (kart sırasıyla).
 	 */
 	public static function renderManage( \WC_Order $o, array $rows ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		$items = self::manageItems( $o, $rows );
-		if ( ! $items ) {
-			return;
+		$items   = self::manageItems( $o, $rows );
+		$answers = self::answerSets( $rows );
+		if ( ! $items && ! $answers ) {
+			return; // Ne eylem ne cevap: 1.2.1 ile bayt eşit.
 		}
-		self::enqueueManage( (bool) array_filter( $items, static fn( array $i ): bool => 'contact' !== $i['state'] ) );
+		if ( $items ) {
+			self::enqueueManage( (bool) array_filter( $items, static fn( array $i ): bool => 'contact' !== $i['state'] ) );
+		}
 		wc_get_template(
 			'front/appointment-manage.php',
 			array(
 				'items'       => $items,
+				'answers'     => $answers,
 				'order'       => $o,
 				'contact_url' => BlockRegistration::contact_url(),
 			),
 			'',
 			MHMTEMZILO_DIR . '/templates/'
 		);
+	}
+
+	/**
+	 * Kartta gösterilecek cevap kümeleri: satırların kayıtlı kopyaları, aynı olanlar tek kez (çok dilimli siparişte kopya
+	 * her satırda aynıdır). Öz hizmet politikasından BAĞIMSIZ: kapalıyken de görünür.
+	 *
+	 * @param list<Reservation> $rows Kartta gösterilen satırlar.
+	 * @return list<list<array{label:string,value:string}>>
+	 */
+	private static function answerSets( array $rows ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$sets = array();
+		foreach ( $rows as $r ) {
+			$set = Format::answers( $r->answers );
+			if ( $set ) {
+				$sets[ md5( (string) wp_json_encode( $set ) ) ] = $set;
+			}
+		}
+		return array_values( $sets );
 	}
 
 	/**
@@ -794,6 +821,13 @@ final class OrderDisplay {
 					<mark class="order-status status-<?php echo esc_attr( sanitize_html_class( $r->status ) ); ?>" style="display:inline-block;padding:2px 8px;border-radius:4px;"><span><?php echo esc_html( self::statusLabel( $r->status ) ); ?></span></mark>
 					<mark class="order-status status-processing" style="display:inline-block;padding:2px 8px;border-radius:4px;"><span><?php echo esc_html( Format::paymentLabel( $r->paymentState ) ); ?></span></mark>
 				</p>
+				<?php if ( $row['answers'] ) : ?>
+					<ul class="mhmtemzilo-metabox-answers" style="margin:0 0 6px;padding:0;list-style:none;">
+						<?php foreach ( $row['answers'] as $answer ) : ?>
+							<li style="margin:0 0 2px;"><strong><?php echo esc_html( $answer['label'] ); ?>:</strong> <?php echo wp_kses( nl2br( esc_html( $answer['value'] ) ), array( 'br' => array() ) ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
 				<p style="margin:0;"><a href="<?php echo esc_url( $url ); ?>"><?php esc_html_e( 'Open appointment details', 'mhm-temzilo' ); ?></a></p>
 			</div>
 			<?php

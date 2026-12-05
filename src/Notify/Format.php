@@ -24,7 +24,7 @@ final class Format {
 	 *
 	 * @param Reservation    $r     Rezervasyon.
 	 * @param \WC_Order|null $order Sipariş.
-	 * @return array{id:int,service:string,date:string,time:string,timezone:string,location:string,customer_name:string,customer_email:string,customer_phone:string,payment:string}
+	 * @return array{id:int,service:string,date:string,time:string,timezone:string,location:string,customer_name:string,customer_email:string,customer_phone:string,payment:string,answers:list<array{label:string,value:string}>}
 	 */
 	public static function row( Reservation $r, ?\WC_Order $order = null ): array {
 		$start = $r->startsAt->getTimestamp();
@@ -40,7 +40,38 @@ final class Format {
 			'customer_email' => '' !== $r->customerEmail ? $r->customerEmail : ( $order ? (string) $order->get_billing_email() : '' ),
 			'customer_phone' => '' !== $r->customerPhone ? $r->customerPhone : ( $order ? (string) $order->get_billing_phone() : '' ),
 			'payment'        => self::payment( $r, $order ),
+			'answers'        => self::answers( $r->answers ),
 		);
+	}
+
+	/**
+	 * Kayıtlı cevap kopyasını gösterim satırlarına çevirir: kopyanın KENDİ etiketi (ürünün şimdiki sorularına bakılmaz);
+	 * onay kutusu Yes/No; boş değer ve bozuk girdi atlanır. Saf: veritabanı ya da politika yok.
+	 *
+	 * @param array<array-key,mixed>|null $answers Anlık kopya (`Reservation::$answers`).
+	 * @return list<array{label:string,value:string}>
+	 */
+	public static function answers( ?array $answers ): array {
+		$out = array();
+		foreach ( (array) $answers as $a ) {
+			if ( ! is_array( $a ) || ! isset( $a['label'] ) || ! is_string( $a['label'] ) || ! array_key_exists( 'value', $a ) ) {
+				continue;
+			}
+			$v = $a['value'];
+			if ( is_bool( $v ) ) {
+				$v = $v ? __( 'Yes', 'mhm-temzilo' ) : __( 'No', 'mhm-temzilo' );
+			} elseif ( is_int( $v ) || is_float( $v ) ) {
+				$v = (string) $v;
+			}
+			if ( ! is_string( $v ) || '' === trim( $v ) ) {
+				continue;
+			}
+			$out[] = array(
+				'label' => $a['label'],
+				'value' => $v,
+			);
+		}
+		return $out;
 	}
 
 	/**

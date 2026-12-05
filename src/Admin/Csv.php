@@ -7,7 +7,9 @@
 
 namespace MhmTemzilo\Admin;
 
+use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Front\OrderDisplay;
+use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
 
@@ -46,11 +48,15 @@ final class Csv {
 		$from = isset( $filters['from'] ) && '' !== (string) $filters['from'] ? (string) $filters['from'] : null;
 		$to   = isset( $filters['to'] ) && '' !== (string) $filters['to'] ? (string) $filters['to'] : null;
 
-		$lines = array( self::line( self::headers() ) );
+		$extra = self::extraColumns();
+		$lines = array( self::line( array_merge( self::headers(), array_keys( $extra ) ) ) );
 		foreach ( ReservationRepository::exportRows( $from, $to ) as $r ) {
 			$cells                    = array_map( array( self::class, 'cell' ), self::row( $r ) );
 			$cells[ self::PHONE_COL ] = self::phoneCell( $r->customerPhone ) ?? $cells[ self::PHONE_COL ];
-			$lines[]                  = implode( self::SEPARATOR, $cells );
+			foreach ( $extra as $make ) {
+				$cells[] = self::cell( self::extraValue( $make, $r ) );
+			}
+			$lines[] = implode( self::SEPARATOR, $cells );
 		}
 		return self::BOM . implode( "\r\n", $lines ) . "\r\n";
 	}
@@ -71,6 +77,57 @@ final class Csv {
 			__( 'Appointment status', 'mhm-temzilo' ),
 			__( 'Payment status', 'mhm-temzilo' ),
 			__( 'Order no', 'mhm-temzilo' ),
+			__( 'Answers', 'mhm-temzilo' ),
+		);
+	}
+
+	/**
+	 * `mhmtemzilo_csv_columns` ile eklenen sütunlar: başlık => çağrılabilir. Dizi olmayan dönüş yok sayılır; çağrılamayan
+	 * değerli girdi atılır.
+	 *
+	 * @return array<string,callable>
+	 */
+	private static function extraColumns(): array {
+		$columns = apply_filters( 'mhmtemzilo_csv_columns', array() );
+		if ( ! is_array( $columns ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $columns as $header => $make ) {
+			if ( is_callable( $make ) ) {
+				$out[ (string) $header ] = $make;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Eklenen sütunun değeri (dizgiye çevrilir; istisna ya da dizgeleşemeyen değer boş hücre).
+	 *
+	 * @param callable    $make Üretici.
+	 * @param Reservation $r    Rezervasyon.
+	 */
+	private static function extraValue( callable $make, Reservation $r ): string {
+		try {
+			$v = $make( $r );
+		} catch ( \Throwable $e ) {
+			return '';
+		}
+		return is_scalar( $v ) ? (string) $v : '';
+	}
+
+	/**
+	 * "Etiket: değer | Etiket: değer". Şema göçü bitmediyse (`columnsReady()` false) boş.
+	 *
+	 * @param Reservation $r Rezervasyon.
+	 */
+	private static function answersText( Reservation $r ): string {
+		if ( ! Schema::columnsReady() ) {
+			return '';
+		}
+		return implode(
+			' | ',
+			array_map( static fn( array $a ): string => $a['label'] . ': ' . $a['value'], Format::answers( $r->answers ) )
 		);
 	}
 
@@ -145,6 +202,7 @@ final class Csv {
 			OrderDisplay::statusLabel( $r->status ),
 			self::paymentLabel( $r->paymentState ),
 			self::orderNumber( $r ),
+			self::answersText( $r ),
 		);
 	}
 

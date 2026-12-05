@@ -50,6 +50,12 @@ $mhmtemzilo_value = 'text-align:left;vertical-align:top;padding:4px 0;';
 			<td style="<?php echo esc_attr( $mhmtemzilo_value ); ?>"><?php echo esc_html( $mhmtemzilo_booking['payment'] ); ?></td>
 		</tr>
 		<?php endif; ?>
+		<?php foreach ( $mhmtemzilo_booking['answers'] ?? array() as $mhmtemzilo_answer ) : ?>
+		<tr>
+			<th scope="row" style="<?php echo esc_attr( $mhmtemzilo_label ); ?>"><?php echo esc_html( $mhmtemzilo_answer['label'] ); ?></th>
+			<td style="<?php echo esc_attr( $mhmtemzilo_value ); ?>"><?php echo wp_kses( nl2br( esc_html( $mhmtemzilo_answer['value'] ) ), array( 'br' => array() ) ); ?></td>
+		</tr>
+		<?php endforeach; ?>
 	</table>
 </div>
 <?php endforeach; ?>

@@ -633,6 +633,29 @@ export default function App( { id } ) {
 						] }
 					/>
 
+					{ Array.isArray( appt.answers ) &&
+						appt.answers.length > 0 && (
+							<>
+								<h3
+									className="mhmtemzilo-detail__subhead"
+									id="mhmtemzilo-answers"
+								>
+									{ __( 'Customer answers', 'mhm-temzilo' ) }
+								</h3>
+								<dl
+									className="mhmtemzilo-answers"
+									aria-labelledby="mhmtemzilo-answers"
+								>
+									{ appt.answers.map( ( a, i ) => (
+										<div key={ `${ a.label }-${ i }` }>
+											<dt>{ a.label }</dt>
+											<dd>{ a.value }</dd>
+										</div>
+									) ) }
+								</dl>
+							</>
+						) }
+
 					<h3
 						className="mhmtemzilo-detail__subhead"
 						id="mhmtemzilo-history"

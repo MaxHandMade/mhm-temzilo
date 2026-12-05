@@ -176,6 +176,25 @@ test( 'anonymised_event_has_a_label', async () => {
 	expect( history ).not.toHaveTextContent( /^anonymised$/ );
 } );
 
+test( 'detail_shows_customer_answers_only_when_present', async () => {
+	current = detail( {
+		answers: [
+			{ label: 'How many rooms?', value: '3' },
+			{ label: 'Notes <b>x</b>', value: 'a\nb' },
+		],
+	} );
+	const { unmount } = render( <App id={ 7 } /> );
+	expect( await screen.findByText( 'Customer answers' ) ).toBeInTheDocument();
+	expect( screen.getByText( 'How many rooms?' ) ).toBeInTheDocument();
+	expect( screen.getByText( 'Notes <b>x</b>' ) ).toBeInTheDocument();
+	unmount();
+
+	current = detail( { answers: [] } );
+	render( <App id={ 7 } /> );
+	await screen.findByText( 'Ada Lovelace' );
+	expect( screen.queryByText( 'Customer answers' ) ).toBeNull();
+} );
+
 test( 'detail_over_24h_has_no_warning', async () => {
 	current = detail( { minutes_to_start: 3000, reschedule_count: 0 } );
 	render( <App id={ 7 } /> );

@@ -27,6 +27,9 @@ foreach ( $bookings as $mhmtemzilo_booking ) {
 		echo esc_html( wp_strip_all_tags( __( 'Email / Phone', 'mhm-temzilo' ) . ': ' . implode( ' · ', array_filter( array( $mhmtemzilo_booking['customer_email'], $mhmtemzilo_booking['customer_phone'] ) ) ) ) ) . "\n";
 		echo esc_html( wp_strip_all_tags( __( 'Payment', 'mhm-temzilo' ) . ': ' . $mhmtemzilo_booking['payment'] ) ) . "\n";
 	}
+	foreach ( $mhmtemzilo_booking['answers'] ?? array() as $mhmtemzilo_answer ) {
+		echo esc_html( wp_strip_all_tags( $mhmtemzilo_answer['label'] . ': ' . $mhmtemzilo_answer['value'] ) ) . "\n";
+	}
 	echo "\n";
 }
 

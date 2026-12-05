@@ -8,6 +8,7 @@
  * @package MhmTemzilo
  *
  * @var list<array<string,mixed>> $items       Her randevunun yönet durumu (Front\OrderDisplay::manageItems).
+ * @var list<list<array<string,string>>> $answers  Müşterinin cevap kümeleri (etiket + değer); boş olabilir. Öz hizmetten bağımsız.
  * @var WC_Order                  $order       Sipariş.
  * @var string                    $contact_url Mağaza iletişim bağlantısı ('' olabilir).
  */
@@ -84,4 +85,14 @@ $mhmtemzilo_contact_text = __( 'Changes are no longer possible online. Please co
 			<?php endif; ?>
 		</div>
 	</noscript>
+<?php endforeach; ?>
+<?php foreach ( $answers ?? array() as $mhmtemzilo_set ) : ?>
+	<details class="mhmtemzilo-appointment__answers" open>
+		<summary><?php esc_html_e( 'Your answers', 'mhm-temzilo' ); ?></summary>
+		<dl>
+			<?php foreach ( $mhmtemzilo_set as $mhmtemzilo_a ) : ?>
+				<dt><?php echo esc_html( $mhmtemzilo_a['label'] ); ?></dt><dd><?php echo wp_kses( nl2br( esc_html( $mhmtemzilo_a['value'] ) ), array( 'br' => array() ) ); ?></dd>
+			<?php endforeach; ?>
+		</dl>
+	</details>
 <?php endforeach; ?>
