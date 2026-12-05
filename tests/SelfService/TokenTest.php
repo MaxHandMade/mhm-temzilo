@@ -180,13 +180,21 @@ class TokenTest extends TemziloTestCase {
 	}
 
 	public function test_canonical_encoding_only(): void {
-		// Artık biti olan (bayt sayısı 3'ün katı olmayan) bir belirteç bulunana dek sipariş üret.
-		do {
-			list( $o ) = $this->booked( 1 );
-			$auth      = Token::issue( $o );
-			$raw       = (string) base64_decode( strtr( $auth, '-_', '+/' ), true );
-			$len       = strlen( $raw );
-		} while ( 0 === $len % 3 );
+		// Artık biti olan (bayt sayısı 3'ün katı olmayan) belirteç: exp 10 ya da 11 haneli olunca uzunluk 1 değişir, biri mutlaka uygundur.
+		list( $o ) = $this->booked( 1 );
+		$auth      = '';
+		$raw       = '';
+		foreach ( array( '2026-12-01 10:00:00', '2300-01-01 10:00:00' ) as $at ) {
+			Clock::freeze( self::utc( $at ) );
+			$auth = Token::issue( $o );
+			$raw  = (string) base64_decode( strtr( $auth, '-_', '+/' ), true );
+			if ( 0 !== strlen( $raw ) % 3 ) {
+				break;
+			}
+		}
+		if ( 0 === strlen( $raw ) % 3 ) {
+			$this->fail( 'no usable token length' );
+		}
 		list( $id, $exp, $sig ) = explode( '.', $raw );
 		$this->assertFalse( Token::verify( self::b64u( '0' . $id . '.' . $exp . '.' . $sig ), $o ) );
 		$this->assertNull( Token::orderIdOf( self::b64u( '0' . $id . '.' . $exp . '.' . $sig ) ) );
