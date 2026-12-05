@@ -7,7 +7,9 @@
 
 namespace MhmTemzilo\Privacy;
 
+use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Db\Schema;
+use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Support\Clock;
 
@@ -67,36 +69,132 @@ final class Retention {
 	}
 
 	/**
-	 * İş: eşik geçmiş ve kişisel alanı dolu satırları anonimleştirir.
+	 * İş: eşik geçmiş ve kişisel alanı (ya da cevabı) dolu satırları anonimleştirir; ardından satırı olmayan eski
+	 * siparişlerde kalmış cevap metasını siler.
 	 *
-	 * @return int Anonimleştirilen satır sayısı.
+	 * @return int Anonimleştirilen satır ve temizlenen satırsız sipariş sayısı.
 	 */
 	public static function run(): int {
-		global $wpdb;
-		$res       = Schema::table( 'reservations' );
 		$months    = max( 1, min( 120, Rules::load()->retentionMonths ) );
 		$threshold = Clock::now()->modify( '-' . $months . ' months' )->format( self::FMT );
-		$total     = 0;
 
-		for ( $i = 0; $i < self::BATCHES; $i++ ) {
-			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i WHERE ends_at < %s AND (customer_name <> '' OR customer_email <> '' OR customer_phone <> '' OR session_hash IS NOT NULL OR ip_hash IS NOT NULL) ORDER BY id ASC LIMIT %d", $res, $threshold, self::BATCH_SIZE ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz, saklama süresi işi (cron); WordPress API'si yok, tek seferlik okuma.
-			if ( ! $ids ) {
-				return $total;
-			}
-			if ( ! Anonymiser::reservations( $ids ) ) {
-				return $total; // Yazım hatasında döngüye girmeden bırak; sonraki günlük koşu yeniden dener.
-			}
-			$total += count( $ids );
-			if ( count( $ids ) < self::BATCH_SIZE ) {
-				return $total;
-			}
-		}
-		// Tur sınırına varıldı, kalan olabilir: kısa gecikmeyle devam. Yalnız BEKLEYEN devam işine bakılır:
+		$rows   = self::rowsRound( $threshold );
+		$orders = self::orphanRound( $threshold );
+
+		// Tur sınırına varıldıysa kalan olabilir: kısa gecikmeyle devam. Yalnız BEKLEYEN devam işine bakılır:
 		// `as_has_scheduled_action` koşan (RUNNING) işi de sayar; devam işi kendi içinden zinciri sürdüremezdi.
-		if ( self::ready() && ! self::pendingMore() ) {
+		if ( ( $rows['capped'] || $orders['capped'] ) && self::ready() && ! self::pendingMore() ) {
 			as_schedule_single_action( time() + 300, self::HOOK_MORE, array(), self::GROUP );
 		}
-		return $total;
+		return $rows['count'] + $orders['count'];
+	}
+
+	/**
+	 * 1. tur: eşik geçmiş satırlar. Seçim `id > son görülen` imleciyle ilerler: kalıcı hatalı satır kuyruğu tıkamaz,
+	 * ertesi günkü koşuda yeniden denenir.
+	 *
+	 * @param string $threshold Eşik (UTC).
+	 * @return array{count:int,capped:bool}
+	 */
+	private static function rowsRound( string $threshold ): array {
+		global $wpdb;
+		$res    = Schema::table( 'reservations' );
+		$total  = 0;
+		$cursor = 0;
+		// Sütun yokken 1.2.1 seçimi aynen (spec §3.0.1).
+		$answers = Schema::columnsReady() ? ' OR answers IS NOT NULL' : '';
+
+		for ( $i = 0; $i < self::BATCHES; $i++ ) {
+			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i WHERE id > %d AND ends_at < %s AND (customer_name <> '' OR customer_email <> '' OR customer_phone <> '' OR session_hash IS NOT NULL OR ip_hash IS NOT NULL" . $answers . ') ORDER BY id ASC LIMIT %d', $res, $cursor, $threshold, self::BATCH_SIZE ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- kendi rezervasyon tablomuz, saklama süresi işi (cron); WordPress API'si yok; birleşen parça sabit.
+			if ( ! $ids ) {
+				return array(
+					'count'  => $total,
+					'capped' => false,
+				);
+			}
+			$cursor = max( $ids );
+			// Yazım hatasında tur bırakılmaz: imleç ilerler, atlanan satırlar sonraki koşuda yeniden denenir.
+			if ( Anonymiser::reservations( $ids ) ) {
+				$total += count( $ids );
+			}
+			if ( count( $ids ) < self::BATCH_SIZE ) {
+				return array(
+					'count'  => $total,
+					'capped' => false,
+				);
+			}
+		}
+		return array(
+			'count'  => $total,
+			'capped' => true,
+		);
+	}
+
+	/**
+	 * 2. tur: rezervasyon satırı olmayan eski siparişlerin cevap metasını siler (spec §3.3.9).
+	 *
+	 * @param string $threshold Eşik (UTC, `Y-m-d H:i:s`).
+	 * @return int Temizlenen sipariş sayısı.
+	 */
+	public static function orphanAnswers( string $threshold ): int {
+		return self::orphanRound( $threshold )['count'];
+	}
+
+	/**
+	 * 2. tur gövdesi. Metası silinemeyen ya da satırı olan siparişler koşu içinde `exclude` edilir; tur aynı 100 siparişi
+	 * döndürmez, sonraki partilere ilerler (liste koşu başına; ertesi gün yeniden denenir).
+	 *
+	 * @param string $threshold Eşik (UTC).
+	 * @return array{count:int,capped:bool}
+	 */
+	private static function orphanRound( string $threshold ): array {
+		if ( ! function_exists( 'wc_get_orders' ) ) {
+			return array(
+				'count'  => 0,
+				'capped' => false,
+			);
+		}
+		$before  = ( new \DateTimeImmutable( $threshold, new \DateTimeZone( 'UTC' ) ) )->getTimestamp();
+		$exclude = array();
+		$total   = 0;
+		for ( $i = 0; $i < self::BATCHES; $i++ ) {
+			$ids = wc_get_orders(
+				array(
+					'meta_key'     => CheckoutFlow::META_ANSWERS, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- yalnız bu anahtarı taşıyan eski siparişler; HPOS'ta dizinli.
+					'meta_compare' => 'EXISTS',
+					'date_created' => '<' . $before,
+					'status'       => Anonymiser::orderStatuses(),
+					'limit'        => self::BATCH_SIZE,
+					'orderby'      => 'ID',
+					'order'        => 'ASC',
+					'exclude'      => $exclude,
+					'return'       => 'ids',
+				)
+			);
+			$ids = array_map( 'intval', (array) $ids );
+			if ( ! $ids ) {
+				return array(
+					'count'  => $total,
+					'capped' => false,
+				);
+			}
+			foreach ( $ids as $id ) {
+				if ( ! ReservationRepository::forOrder( $id ) && Anonymiser::scrubOrderAnswers( $id ) ) {
+					++$total;
+				}
+				$exclude[] = $id; // Silinemeyen ve satırlı sipariş aynı koşuda yeniden gelmesin.
+			}
+			if ( count( $ids ) < self::BATCH_SIZE ) {
+				return array(
+					'count'  => $total,
+					'capped' => false,
+				);
+			}
+		}
+		return array(
+			'count'  => $total,
+			'capped' => true,
+		);
 	}
 
 	/**

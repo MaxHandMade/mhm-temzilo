@@ -60,6 +60,7 @@ MHM Temzilo works with any payment method that supports the WooCommerce Checkout
 * WordPress personal data export and erasure include appointments and their history.
 * Personal details of past appointments are anonymised after a retention period you choose (default 24 months).
 * Deleting the plugin keeps your data unless you turn on "Delete all Temzilo data when the plugin is deleted".
+* Deleting all Temzilo data also removes booking answers stored on orders; the booking line on the order (date and time) stays as order history. Delete the plugin while WooCommerce is active so the answers are removed through WooCommerce.
 
 == Requirements ==
 

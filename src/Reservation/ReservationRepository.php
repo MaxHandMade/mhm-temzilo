@@ -214,7 +214,12 @@ final class ReservationRepository {
 				$res  = Schema::table( 'reservations' );
 				$keep = array_map( static fn( Reservation $r ): int => $r->id, $locked );
 				// `updated_at` bilerek değişmez (süpürücünün havale geriye bakışı ona dayanır).
-				self::guard( $wpdb->query( $wpdb->prepare( 'UPDATE %i SET customer_name = \'\', customer_email = \'\', customer_phone = \'\', session_hash = NULL, ip_hash = NULL WHERE id IN (' . implode( ',', array_fill( 0, count( $keep ), '%d' ) ) . ')', array_merge( array( $res ), $keep ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
+				// Şema v5 sütunu yalnız göç bittiyse silinir; aksi hâlde 1.2.1 ifadesi aynen (spec §3.0.1).
+				if ( Schema::columnsReady() ) {
+					self::guard( $wpdb->query( $wpdb->prepare( 'UPDATE %i SET customer_name = \'\', customer_email = \'\', customer_phone = \'\', session_hash = NULL, ip_hash = NULL, answers = NULL WHERE id IN (' . implode( ',', array_fill( 0, count( $keep ), '%d' ) ) . ')', array_merge( array( $res ), $keep ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
+				} else {
+					self::guard( $wpdb->query( $wpdb->prepare( 'UPDATE %i SET customer_name = \'\', customer_email = \'\', customer_phone = \'\', session_hash = NULL, ip_hash = NULL WHERE id IN (' . implode( ',', array_fill( 0, count( $keep ), '%d' ) ) . ')', array_merge( array( $res ), $keep ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
+				}
 				$evt = Schema::table( 'events' );
 				self::guard( $wpdb->query( $wpdb->prepare( 'INSERT INTO %i (reservation_id, type, actor, data, created_at) SELECT r.id, %s, \'system\', \'{}\', %s FROM %i r WHERE r.id IN (' . implode( ',', array_fill( 0, count( $keep ), '%d' ) ) . ') AND NOT EXISTS (SELECT 1 FROM %i x WHERE x.reservation_id = r.id AND x.type = %s)', array_merge( array( $evt, self::ANONYMISED, Clock::now()->format( 'Y-m-d H:i:s' ), $res ), $keep, array( $evt, self::ANONYMISED ) ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
 				return count( $locked );
@@ -1419,7 +1424,11 @@ final class ReservationRepository {
 	 * @param array<array-key,mixed>|null $answers Kopya.
 	 */
 	private static function encodeAnswers( ?array $answers ): ?string {
-		return $answers ? (string) wp_json_encode( $answers, JSON_UNESCAPED_UNICODE ) : null;
+		if ( ! $answers ) {
+			return null;
+		}
+		$json = wp_json_encode( $answers, JSON_UNESCAPED_UNICODE );
+		return is_string( $json ) && '' !== $json ? $json : null; // Başarısız kodlama boş dizge değil NULL yazar.
 	}
 
 	/**

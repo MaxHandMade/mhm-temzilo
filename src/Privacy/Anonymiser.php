@@ -7,13 +7,15 @@
 
 namespace MhmTemzilo\Privacy;
 
+use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Db\Schema;
+use MhmTemzilo\Support\Fresh;
 use MhmTemzilo\Notify\Reminders;
 use MhmTemzilo\Reservation\ReservationRepository;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- imzalar sözleşmeyle camelCase.
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- imzalar sözleşmeyle camelCase.
 
 /**
  * Rezervasyon satırı KALIR (tarih, ürün, durum: istatistik ve takvim); yalnız kişiyi belirleyen alanlar boşalır:
@@ -22,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
 final class Anonymiser {
 
 	/** Olay verisinde kişisel sayılan anahtarlar (küçük harf; `customer`, `customer_*`, `billing_*` ayrıca). */
-	private const PII_KEYS = array( 'name', 'email', 'phone', 'ip', 'user_agent', 'admin_name', 'actor_name', 'display_name', 'note', 'message' );
+	private const PII_KEYS = array( 'name', 'email', 'phone', 'ip', 'user_agent', 'admin_name', 'actor_name', 'display_name', 'note', 'message', 'answers' );
 
 	/** Anonimleştirme işaret olayının türü (`ReservationRepository::isAnonymised`; işareti depo yazar). */
 	public const MARKER = ReservationRepository::ANONYMISED;
@@ -41,11 +43,77 @@ final class Anonymiser {
 	 * @return bool Hepsi yazıldı mı (false = bir sorgu başarısız; çağıran satırı "tutuldu" sayar).
 	 */
 	public static function reservations( array $ids, ?int $subjectUserId = null ): bool { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		$ok = true;
+		return self::scrubRows( $ids, $subjectUserId )['ok'];
+	}
+
+	/**
+	 * `reservations()` ile aynı iş; ek olarak cevap metası silinemeyen siparişleri bildirir (eraser iletisi için).
+	 *
+	 * @param list<int> $ids           Rezervasyon kimlikleri.
+	 * @param int|null  $subjectUserId Veri sahibinin WP kullanıcı kimliği.
+	 * @return array{ok:bool,orders:list<int>} `orders`: kalıcı hata veren sipariş kimlikleri.
+	 */
+	public static function scrubRows( array $ids, ?int $subjectUserId = null ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$ok     = true;
+		$failed = array();
 		foreach ( array_chunk( array_values( array_unique( array_map( 'intval', $ids ) ) ), self::CHUNK ) as $chunk ) {
-			$ok = self::chunk( $chunk, $subjectUserId ) && $ok;
+			$r      = self::chunk( $chunk, $subjectUserId );
+			$ok     = $r['ok'] && $ok;
+			$failed = array_merge( $failed, $r['orders'] );
 		}
-		return $ok;
+		return array(
+			'ok'     => $ok,
+			'orders' => array_values( array_unique( $failed ) ),
+		);
+	}
+
+	/**
+	 * Siparişin cevap metasını siler. Sipariş yok ya da meta yok = yapılacak iş yok = `true`.
+	 * `save_meta_data()` istisna atarsa ya da silme sonrası meta hâlâ okunuyorsa `false` (günlüğe yalnız sipariş kimliği).
+	 *
+	 * @param int $orderId Sipariş.
+	 */
+	public static function scrubOrderAnswers( int $orderId ): bool {
+		if ( $orderId <= 0 || ! function_exists( 'wc_get_order' ) ) {
+			return true;
+		}
+		try {
+			$order = Fresh::order( $orderId );
+			if ( null === $order || ! $order->meta_exists( CheckoutFlow::META_ANSWERS ) ) {
+				return true;
+			}
+			$order->delete_meta_data( CheckoutFlow::META_ANSWERS );
+			$order->save_meta_data();
+			$check = Fresh::order( $orderId );
+			if ( null !== $check && $check->meta_exists( CheckoutFlow::META_ANSWERS ) ) {
+				self::logFailure( $orderId );
+				return false;
+			}
+			return true;
+		} catch ( \Throwable $e ) {
+			self::logFailure( $orderId );
+			return false;
+		}
+	}
+
+	/**
+	 * Silinemeyen sipariş kimliğini günlüğe yazar (kişisel veri yok).
+	 *
+	 * @param int $orderId Sipariş.
+	 */
+	private static function logFailure( int $orderId ): void {
+		if ( function_exists( 'wc_get_logger' ) ) {
+			wc_get_logger()->error( sprintf( 'temzilo privacy: booking answers could not be removed from order #%d', $orderId ), array( 'source' => 'mhm-temzilo' ) );
+		}
+	}
+
+	/**
+	 * Sipariş sorgularında kullanılan durum listesi: çöp ve taslak siparişler dahil (Codex r3b #2).
+	 *
+	 * @return list<string>
+	 */
+	public static function orderStatuses(): array {
+		return array_merge( array_keys( wc_get_order_statuses() ), array( 'trash', 'checkout-draft' ) );
 	}
 
 	/**
@@ -53,8 +121,9 @@ final class Anonymiser {
 	 *
 	 * @param list<int> $ids         Kimlikler.
 	 * @param int|null  $subjectUserId Veri sahibinin kullanıcı kimliği.
+	 * @return array{ok:bool,orders:list<int>}
 	 */
-	private static function chunk( array $ids, ?int $subjectUserId ): bool { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+	private static function chunk( array $ids, ?int $subjectUserId ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		global $wpdb;
 		$res = Schema::table( 'reservations' );
 		$evt = Schema::table( 'events' );
@@ -87,8 +156,36 @@ final class Anonymiser {
 				$change['actor'] = 'system';
 			}
 			if ( $change && false === $wpdb->update( $evt, $change, array( 'id' => (int) $e['id'] ), null, array( '%d' ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon/olay tablolarımız (WP kişisel veri aracı); WordPress API'si yok, tek seferlik sayfalı erişim.
-				return false;
+				return array(
+					'ok'     => false,
+					'orders' => array(),
+				);
 			}
+		}
+
+		// Sipariş metasındaki cevap kopyası: satırdan ÖNCE (satır eşleşme anahtarı, en son yazılır). Bir siparişin kalıcı
+		// hatası yalnız o siparişin satırlarını parçadan çıkarır; satırlar dolu kalır, diğerleri anonimleşir.
+		$order_rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, order_id FROM %i WHERE order_id IS NOT NULL AND id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( $res ), $ids ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz (WP kişisel veri aracı); WordPress API'si yok.
+		$bad        = array();
+		$by_order   = array();
+		foreach ( (array) $order_rows as $row ) {
+			$by_order[ (int) $row['order_id'] ][] = (int) $row['id'];
+		}
+		foreach ( array_keys( $by_order ) as $order_id ) {
+			if ( ! self::scrubOrderAnswers( $order_id ) ) {
+				$bad[] = $order_id;
+			}
+		}
+		$held = array();
+		foreach ( $bad as $order_id ) {
+			$held = array_merge( $held, $by_order[ $order_id ] );
+		}
+		$ids = array_values( array_diff( $ids, $held ) );
+		if ( ! $ids ) {
+			return array(
+				'ok'     => false,
+				'orders' => $bad,
+			);
 		}
 
 		// Satır yazımı depo yolundan (satır kilidi + işlem; "rezervasyona depo dışında yazılmaz" değişmezi, final review F12).
@@ -97,13 +194,18 @@ final class Anonymiser {
 		try {
 			ReservationRepository::scrubPersonal( $ids );
 		} catch ( \Throwable $e ) {
-			return false;
+			return array(
+				'ok'     => false,
+				'orders' => $bad,
+			);
 		}
 		foreach ( $ids as $id ) {
 			Reminders::unschedule( $id ); // Anonimleşen randevuya hatırlatma gitmez.
 		}
-		$ok = true;
-		return $ok;
+		return array(
+			'ok'     => ! $bad,
+			'orders' => $bad,
+		);
 	}
 
 	/**

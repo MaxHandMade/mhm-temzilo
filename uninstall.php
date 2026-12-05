@@ -26,6 +26,46 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 		return;
 	}
 
+	// Sipariş cevap metası (`_mhmappt_answers`): kişisel veri. WooCommerce yüklüyse CRUD partileriyle (doğrudan DELETE sipariş
+	// önbelleğini ve HPOS↔postmeta eşitlemesini tutarsız bırakır); etkin değilse SQL yedeği + tam önbellek temizliği.
+	// `_mhmappt_label` gibi diğer sipariş metaları sipariş geçmişidir, kalır. (Test dikişi: `$GLOBALS['mhmappt_uninstall_sql_only']`.).
+	$answers_key = '_mhmappt_answers';
+	if ( function_exists( 'wc_get_orders' ) && empty( $GLOBALS['mhmappt_uninstall_sql_only'] ) ) {
+		$statuses = array_merge( array_keys( wc_get_order_statuses() ), array( 'trash', 'checkout-draft' ) );
+		$exclude  = array();
+		for ( $batch = 0; $batch < 500; $batch++ ) { // Güvenlik sınırı.
+			$orders = wc_get_orders(
+				array(
+					'meta_key'     => $answers_key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- kaldırma: yalnız bu anahtarı taşıyan siparişler.
+					'meta_compare' => 'EXISTS',
+					'status'       => $statuses,
+					'limit'        => 100,
+					'exclude'      => $exclude,
+					'return'       => 'objects',
+				)
+			);
+			if ( ! $orders ) {
+				break;
+			}
+			foreach ( $orders as $order ) {
+				try {
+					$order->delete_meta_data( $answers_key );
+					$order->save_meta_data();
+				} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- başarısız sipariş aşağıda dışlanır, kaldırma sürer.
+					unset( $e );
+				}
+				$exclude[] = $order->get_id(); // Silinemeyen aynı partiyi döndürmesin; silinen zaten eşleşmez.
+			}
+		}
+	} else {
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE meta_key = %s", $answers_key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kaldırma, WooCommerce etkin değil: sipariş API'si yok.
+		$hpos_meta = $wpdb->prefix . 'wc_orders_meta';
+		if ( $hpos_meta === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $hpos_meta ) ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- şema denetimi.
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key = %s', $hpos_meta, $answers_key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kaldırma, WooCommerce etkin değil.
+		}
+		wp_cache_flush(); // `orders`, `post_meta` ve HPOS meta grupları: grup temizleme her önbellekte yok, kaldırma nadir.
+	}
+
 	// Ürün metası `_mhmappt_*` (yalnız ürün ve varyasyonlarda; siparişlerdeki okunur kopya sipariş geçmişidir, kalır).
 	$product_meta = $wpdb->get_results( "SELECT pm.post_id, pm.meta_key FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key LIKE '\\_mhmappt\\_%' AND p.post_type IN ('product', 'product_variation')" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kaldırma (yalnız "verileri sil" seçiliyse): değişkensiz sabit LIKE sorgusu, tek seferlik; önbellek anlamsız.
 	foreach ( (array) $product_meta as $row ) {

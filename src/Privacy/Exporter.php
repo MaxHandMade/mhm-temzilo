@@ -7,7 +7,10 @@
 
 namespace MhmTemzilo\Privacy;
 
+use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Db\Schema;
+use MhmTemzilo\Notify\Format;
+use MhmTemzilo\Reservation\ReservationRepository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -88,10 +91,69 @@ final class Exporter {
 			}
 		}
 
+		$done = count( $rows ) < self::PAGE;
+		if ( $done ) {
+			// Son sayfada: fatura e-postasına göre, rezervasyon satırı olmayan siparişlerin cevap kopyası.
+			$items = array_merge( $items, self::unbookedAnswers( $email ) );
+		}
+
 		return array(
 			'data' => $items,
-			'done' => count( $rows ) < self::PAGE,
+			'done' => $done,
 		);
+	}
+
+	/**
+	 * Rezervasyonu olmayan siparişlerde kalmış cevap kopyaları (spec §3.3.9). Satırlı siparişin cevabı rezervasyon grubunda.
+	 *
+	 * @param string $email Fatura e-postası.
+	 * @return list<array<string,mixed>>
+	 */
+	private static function unbookedAnswers( string $email ): array {
+		if ( ! function_exists( 'wc_get_orders' ) ) {
+			return array();
+		}
+		$orders = wc_get_orders(
+			array(
+				'billing_email' => $email,
+				'meta_key'      => CheckoutFlow::META_ANSWERS, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- yalnız bu anahtarı taşıyan siparişler.
+				'meta_compare'  => 'EXISTS',
+				'status'        => Anonymiser::orderStatuses(),
+				'limit'         => -1,
+				'orderby'       => 'ID',
+				'order'         => 'ASC',
+			)
+		);
+		$items  = array();
+		foreach ( (array) $orders as $order ) {
+			if ( ! $order instanceof \WC_Order || ReservationRepository::forOrder( $order->get_id() ) ) {
+				continue;
+			}
+			$decoded = json_decode( (string) $order->get_meta( CheckoutFlow::META_ANSWERS ), true );
+			$text    = self::answersText( is_array( $decoded ) ? $decoded : null );
+			if ( '' === $text ) {
+				continue;
+			}
+			$items[] = array(
+				'group_id'    => 'mhmtemzilo-unbooked-answers',
+				'group_label' => __( 'Appointment answers (order without booking)', 'mhm-temzilo' ),
+				'item_id'     => 'mhmtemzilo-unbooked-answers-' . $order->get_id(),
+				'data'        => array(
+					self::field( __( 'Order no', 'mhm-temzilo' ), '#' . $order->get_id() ),
+					self::field( __( 'Answers', 'mhm-temzilo' ), $text ),
+				),
+			);
+		}
+		return $items;
+	}
+
+	/**
+	 * "Etiket: değer | Etiket: değer" (CSV ile aynı biçim).
+	 *
+	 * @param array<array-key,mixed>|null $answers Anlık kopya.
+	 */
+	private static function answersText( ?array $answers ): string {
+		return implode( ' | ', array_map( static fn( array $a ): string => $a['label'] . ': ' . $a['value'], Format::answers( $answers ) ) );
 	}
 
 	/**
@@ -101,8 +163,8 @@ final class Exporter {
 	 * @return list<array{name:string,value:string}>
 	 */
 	private static function reservationFields( array $row ): array {
-		$local = ( new \DateTimeImmutable( (string) $row['starts_at'], new \DateTimeZone( 'UTC' ) ) )->setTimezone( wp_timezone() );
-		return array(
+		$local  = ( new \DateTimeImmutable( (string) $row['starts_at'], new \DateTimeZone( 'UTC' ) ) )->setTimezone( wp_timezone() );
+		$fields = array(
 			self::field( __( 'Date', 'mhm-temzilo' ), $local->format( 'Y-m-d' ) ),
 			self::field( __( 'Time', 'mhm-temzilo' ), $local->format( 'H:i' ) ),
 			self::field( __( 'Service', 'mhm-temzilo' ), (string) $row['product_name'] ),
@@ -113,6 +175,15 @@ final class Exporter {
 			self::field( __( 'Order no', 'mhm-temzilo' ), null === $row['order_id'] ? '' : (string) $row['order_id'] ),
 			self::field( __( 'Created (UTC)', 'mhm-temzilo' ), (string) $row['created_at'] ),
 		);
+		// Sütun yokken (göç bitmedi) alan eklenmez: 1.2.1 çıktısı aynen.
+		if ( Schema::columnsReady() ) {
+			$decoded = json_decode( (string) ( $row['answers'] ?? '' ), true );
+			$text    = self::answersText( is_array( $decoded ) ? $decoded : null );
+			if ( '' !== $text ) {
+				$fields[] = self::field( __( 'Answers', 'mhm-temzilo' ), $text );
+			}
+		}
+		return $fields;
 	}
 
 	/**

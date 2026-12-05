@@ -138,6 +138,62 @@ class SchemaColumnsReadyTest extends TemziloTestCase {
 		return null === $v ? null : (string) $v;
 	}
 
+	/**
+	 * Sütun yokken (v4) saklama, silme ve dışa aktarma 1.2.1 gibi çalışır (spec §3.0.1).
+	 */
+	private function drop_answers_column(): void {
+		global $wpdb;
+		$wpdb->query( 'ALTER TABLE ' . Schema::table( 'reservations' ) . ' DROP COLUMN answers' );
+		update_option( 'mhmappt_db_version', '4' );
+		Schema::flushColumnsReady();
+	}
+
+	public function test_privacy_paths_work_without_answers_column(): void {
+		$this->drop_answers_column();
+		foreach ( array(
+			array( '2024-10-01T07:00:00Z', 'ayse@example.test' ),
+			array( '2024-10-01T08:00:00Z', 'ayse@example.test' ),
+			array( '2026-12-01T07:00:00Z', 'bob@example.test' ),
+		) as $case ) { // phpcs:ignore Universal.Arrays.MixedKeyedUnkeyedArray,WordPress.Arrays.ArrayDeclarationSpacing
+			ReservationRepository::claim(
+				array(
+					'product_id' => 1,
+					'slots'      => array( new \DateTimeImmutable( $case[0] ) ),
+					'duration'   => 30,
+					'status'     => 'confirmed',
+					'customer'   => array(
+						'name'  => 'Kişi',
+						'email' => $case[1],
+						'phone' => '5551112233',
+					),
+				)
+			);
+		}
+
+		$export = \MhmTemzilo\Privacy\Exporter::export( 'ayse@example.test' );
+		$items = array_values( array_filter( $export['data'], static fn( $i ) => 'mhmtemzilo-reservations' === $i['group_id'] ) );
+		$this->assertCount( 2, $items );
+		$this->assertNotContains( 'Answers', array_column( $items[0]['data'], 'name' ) );
+
+		$this->assertSame( 2, \MhmTemzilo\Privacy\Retention::run(), 'saklama 1.2.1 SQL ile çalışır' );
+		$out = \MhmTemzilo\Privacy\Eraser::erase( 'bob@example.test' );
+		$this->assertTrue( $out['items_removed'] );
+		$this->assertFalse( $out['items_retained'] );
+		$this->assertTrue( $out['done'] );
+	}
+
+	public function test_failed_answers_encode_stores_null_not_empty_string(): void {
+		$deep = 'x';
+		for ( $i = 0; $i < 600; $i++ ) { // JSON derinlik sınırını (512) aşar: kodlama başarısız olur.
+			$deep = array( $deep );
+		}
+		$this->assertFalse( wp_json_encode( $deep ), 'önkoşul: kodlama gerçekten başarısız' );
+		$encode = new \ReflectionMethod( ReservationRepository::class, 'encodeAnswers' );
+		$this->assertNull( $encode->invoke( null, array( $deep ) ), 'kodlama başarısızsa boş dizge değil NULL' );
+		$this->assertNull( $encode->invoke( null, array() ) );
+		$this->assertSame( '[1]', $encode->invoke( null, array( 1 ) ) );
+	}
+
 	public function test_pending_notice_renders_only_when_not_ready(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 
