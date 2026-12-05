@@ -69,7 +69,7 @@ final class Questions {
 	 * @param array<mixed> $items Çözülmüş (ham) liste.
 	 * @return true|\WP_Error
 	 */
-	public static function validateForSave( array $items ): true|\WP_Error { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- yöntem adları sözleşmeyle camelCase.
+	public static function validateForSave( array $items ): bool|\WP_Error { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- yöntem adları sözleşmeyle camelCase.
 		if ( ! array_is_list( $items ) || count( $items ) > self::MAX ) {
 			return new \WP_Error( 'mhmtemzilo_questions_count', __( 'Temzilo: a service can ask up to 10 questions. Nothing was saved.', 'mhm-temzilo' ) );
 		}
