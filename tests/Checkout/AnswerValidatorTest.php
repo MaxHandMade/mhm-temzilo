@@ -321,4 +321,19 @@ class AnswerValidatorTest extends TemziloTestCase {
 		$this->assertSame( array( 'rooms', 'agree' ), array_column( $seen[0], 'id' ) );
 		$this->assertSame( $bp->productId, $seen[1] );
 	}
+
+	public function test_encode_failure_is_invalid_not_empty_string(): void {
+		[ $code, $status ] = self::fails(
+			static fn() => AnswerValidator::encode(
+				array(
+					array(
+						'id'    => 'x',
+						'value' => INF,
+					),
+				)
+			)
+		);
+		$this->assertSame( 'mhmtemzilo_answer_invalid', $code );
+		$this->assertSame( 400, $status );
+	}
 }

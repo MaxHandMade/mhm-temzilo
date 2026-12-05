@@ -289,6 +289,106 @@ class CheckoutAnswersFlowTest extends TemziloTestCase {
 		$this->assertSame( array( 'rooms' ), array_column( (array) ReservationRepository::forOrder( $oid )[0]->answers, 'id' ) );
 	}
 
+	/**
+	 * Depolama kipleri.
+	 *
+	 * @return array<string,array{0:bool}>
+	 */
+	public function storage_modes(): array {
+		return array(
+			'legacy' => array( false ),
+			'hpos'   => array( true ),
+		);
+	}
+
+	/**
+	 * JSON sipariş metası iki depolamada da kaçış (wp_slash/unslash) katmanlarından bozulmadan geçer; satır aynı JSON'u
+	 * taşır; yeniden kullanım dalı ve order-pay onu korur.
+	 *
+	 * @dataProvider storage_modes
+	 *
+	 * @param bool $hpos HPOS açık mı.
+	 */
+	public function test_answers_survive_escaping_in_hpos_and_legacy( bool $hpos ): void {
+		$ctrl   = \Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController::class;
+		$sync   = \Automattic\WooCommerce\Internal\DataStores\Orders\DataSynchronizer::class;
+		$before = array(
+			'enabled' => get_option( 'woocommerce_custom_orders_table_enabled' ),
+			'sync'    => get_option( 'woocommerce_custom_orders_table_data_sync_enabled' ),
+		);
+		if ( $hpos ) {
+			wc_get_container()->get( $sync )->create_database_tables();
+		}
+		update_option( 'woocommerce_custom_orders_table_enabled', $hpos ? 'yes' : 'no' );
+		update_option( 'woocommerce_custom_orders_table_data_sync_enabled', 'no' );
+		try {
+			$this->assertSame( $hpos, wc_get_container()->get( $ctrl )->custom_orders_table_usage_is_enabled() );
+			$notes   = "Kat 3 şişli\nzil \"bozuk\" C:\yol \n O'Neil";
+			$answers = array(
+				'rooms' => '2',
+				'notes' => $notes,
+			);
+			$this->assertIsString( WC()->cart->add_to_cart( $this->product(), 1 ) );
+			$oid = $this->order_id( $this->pay( array( self::T10 ), $answers ) );
+			global $wpdb;
+			$in_hpos = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}wc_orders WHERE id = %d", $oid ) );
+			$this->assertSame( $hpos ? 1 : 0, $in_hpos, 'sipariş istenen depoda' );
+
+			$expected = AnswerValidator::encode(
+				array(
+					array(
+						'id'    => 'rooms',
+						'label' => 'How many rooms?',
+						'type'  => 'select',
+						'value' => '2',
+					),
+					array(
+						'id'    => 'notes',
+						'label' => 'Anything we should know?',
+						'type'  => 'textarea',
+						'value' => $notes,
+					),
+				)
+			);
+			$check    = function () use ( $oid, $expected, $notes ): void {
+				$this->assertSame( $expected, self::meta( $oid ), 'sipariş metası (taze okuma) bayt bayt aynı' );
+				$this->assertSame( array( $expected ), self::raw_answers( $oid ), 'satır sütunu aynı JSON' );
+				$rows = ReservationRepository::forOrder( $oid, true );
+				$this->assertCount( 1, $rows );
+				$this->assertSame( json_decode( $expected, true ), $rows[0]->answers );
+				$this->assertSame( $notes, array_column( (array) $rows[0]->answers, 'value', 'id' )['notes'] );
+			};
+			$check();
+			$first = ReservationRepository::forOrder( $oid )[0]->id;
+
+			// Yeniden kullanım dalı: aynı sipariş, aynı saat, aynı cevap → satır aynı, değer bozulmadı.
+			$this->assertSame( $oid, $this->order_id( $this->pay( array( self::T10 ), $answers ) ) );
+			$this->assertSame( $first, ReservationRepository::forOrder( $oid, true )[0]->id );
+			$check();
+
+			// Order-pay saklı metayı okur ve yeniden kullanır (writeAnswers aynı değeri görür).
+			WC()->cart->empty_cart();
+			$res = $this->order_pay( $oid );
+			$this->assertSame( 200, $res->get_status(), (string) wp_json_encode( $res->get_data() ) );
+			$this->assertSame( $first, ReservationRepository::forOrder( $oid, true )[0]->id );
+			$check();
+		} finally {
+			WC()->cart->empty_cart();
+			$ids = wc_get_orders(
+				array(
+					'limit'  => -1,
+					'return' => 'ids',
+					'status' => array_keys( wc_get_order_statuses() ),
+				)
+			);
+			foreach ( (array) $ids as $id ) {
+				Fresh::order( (int) $id )?->delete( true );
+			}
+			update_option( 'woocommerce_custom_orders_table_enabled', $before['enabled'] );
+			update_option( 'woocommerce_custom_orders_table_data_sync_enabled', $before['sync'] );
+		}
+	}
+
 	public function test_columns_not_ready_skips_answers_and_hides_questions(): void {
 		global $wpdb;
 		$wpdb->query( 'ALTER TABLE ' . Schema::table( 'reservations' ) . ' DROP COLUMN answers' );

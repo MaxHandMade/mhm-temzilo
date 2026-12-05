@@ -89,9 +89,14 @@ final class AnswerValidator {
 	 * Kopyanın saklama biçimi (sipariş metası ve `answers` sütunu aynı bayrakla).
 	 *
 	 * @param array<array-key,mixed> $snapshot Kopya.
+	 * @throws RouteException 400 mhmtemzilo_answer_invalid (kodlama başarısız: '' yazılmaz).
 	 */
 	public static function encode( array $snapshot ): string {
-		return (string) wp_json_encode( $snapshot, JSON_UNESCAPED_UNICODE );
+		$json = wp_json_encode( $snapshot, JSON_UNESCAPED_UNICODE );
+		if ( ! is_string( $json ) || '' === $json ) {
+			throw self::fail( 'mhmtemzilo_answer_invalid', esc_html__( 'Please check your answers.', 'mhm-temzilo' ) );
+		}
+		return $json;
 	}
 
 	/**
