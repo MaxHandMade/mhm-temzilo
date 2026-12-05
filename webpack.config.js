@@ -23,6 +23,7 @@ module.exports = {
 		'admin/schedule': path.resolve( __dirname, 'src-react/admin/schedule/index.js' ),
 		'admin/settings': path.resolve( __dirname, 'src-react/admin/settings/index.js' ),
 		'admin/setup': path.resolve( __dirname, 'src-react/admin/setup/index.js' ),
+		'front/manage': path.resolve( __dirname, 'src-react/front/manage/index.js' ),
 		'checkout/index': path.resolve( __dirname, 'src-react/checkout/index.js' ),
 	},
 	plugins: [

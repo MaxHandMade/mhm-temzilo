@@ -1,0 +1,99 @@
+/**
+ * Manage block of the appointment card. Colours come from the theme (`--mhmtemzilo-*`, block-theme presets).
+ * The picker styles are pulled in with Sass (not a second JS import of checkout/style.scss): two entries importing
+ * the same module would make webpack move the checkout stylesheet into a shared chunk and break its asset path.
+ */
+@use '../../checkout/style' as picker;
+
+$accent: var(
+	--mhmtemzilo-accent,
+	var(--wp--preset--color--primary, var(--wp--preset--color--contrast, currentcolor))
+);
+$on-accent: var(--mhmtemzilo-on-accent, var(--wp--preset--color--base, #fff));
+$border: var(
+	--mhmtemzilo-border,
+	color-mix(in srgb, currentcolor 28%, transparent)
+);
+$alert: var(--mhmtemzilo-alert, var(--wp--preset--color--vivid-red, #cc1818));
+$radius: var(--mhmtemzilo-radius, 6px);
+
+.mhmtemzilo-manage {
+	button.mhmtemzilo-appointment__btn {
+		background: transparent;
+		font: inherit;
+		font-size: 0.9em;
+		cursor: pointer;
+
+		&:disabled {
+			cursor: not-allowed;
+			opacity: 0.5;
+		}
+	}
+
+	.mhmtemzilo-manage__primary:not(:disabled) {
+		border-color: $accent;
+		background: $accent;
+		color: $on-accent;
+	}
+
+	.mhmtemzilo-appointment__actions {
+		margin: 0.4em 0 0;
+	}
+
+	.mhmtemzilo-manage__picker {
+		margin: 1em 0 0;
+		padding: 16px;
+		background: transparent;
+	}
+
+	.mhmtemzilo-picker__times {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+.mhmtemzilo-manage__dialog {
+	margin: 0.6em 0 0;
+	padding: 18px 20px;
+	border: 2px solid $accent;
+	border-radius: calc(#{$radius} + 4px);
+	background: var(--mhmtemzilo-surface, var(--wp--preset--color--base, Canvas));
+
+	p {
+		margin: 0 0 0.6em;
+	}
+
+	&:focus-visible,
+	button:focus-visible {
+		outline: 2px solid $accent;
+		outline-offset: 2px;
+	}
+}
+
+.mhmtemzilo-manage__dialog-title {
+	margin: 0 0 0.5em;
+	font-size: 1.15em;
+}
+
+.mhmtemzilo-manage__live {
+	margin-top: 0.6em;
+	font-weight: 600;
+
+	&:empty {
+		display: none;
+	}
+
+	&.is-error {
+		color: $alert;
+	}
+}
+
+@media (max-width: 480px) {
+	.mhmtemzilo-manage .mhmtemzilo-picker__times {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.mhmtemzilo-manage .mhmtemzilo-appointment__actions {
+		flex-direction: column;
+		align-items: stretch;
+	}
+}

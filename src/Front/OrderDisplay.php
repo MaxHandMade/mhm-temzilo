@@ -9,11 +9,16 @@ namespace MhmTemzilo\Front;
 
 use MhmTemzilo\Admin\Menu;
 use MhmTemzilo\Checkout\CheckoutFlow;
+use MhmTemzilo\Checkout\BlockRegistration;
+use MhmTemzilo\Notify\Emails;
 use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Notify\Ics;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
+use MhmTemzilo\SelfService\Decision;
+use MhmTemzilo\SelfService\Policy;
+use MhmTemzilo\SelfService\Token;
 use MhmTemzilo\Support\Download;
 
 defined( 'ABSPATH' ) || exit;
@@ -35,6 +40,16 @@ final class OrderDisplay {
 	public const QUERY_VAR  = 'mhmappt_ics';
 	public const KEY_VAR    = 'mhmappt_key';
 	public const METABOX_ID = 'mhmtemzilo_appointment';
+
+	/**
+	 * Misafir yönetim belirteci sorgu değişkeni (`?mhmappt_auth=`, spec §3.2.6).
+	 */
+	public const AUTH_VAR = 'mhmappt_auth';
+
+	/**
+	 * Yönet parçasının betik/stil tutamacı (`build/front/manage.js`).
+	 */
+	public const MANAGE_HANDLE = 'mhmtemzilo-manage';
 
 	/**
 	 * Kartın stil tutamacı (yalnız satır içi CSS taşır; dosyası yok).
@@ -64,6 +79,10 @@ final class OrderDisplay {
 		. '.mhmtemzilo-appointment__btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--mhmtemzilo-border,color-mix(in srgb,currentcolor 30%,transparent));border-radius:var(--mhmtemzilo-radius,6px);color:inherit;font-size:.9em;text-decoration:none}'
 		. '.mhmtemzilo-appointment__btn:hover,.mhmtemzilo-appointment__btn:focus-visible{border-color:var(--mhmtemzilo-accent,var(--wp--preset--color--primary,currentcolor));text-decoration:underline}'
 		. '.mhmtemzilo-appointment__policy{margin:0;color:var(--mhmtemzilo-muted,color-mix(in srgb,currentcolor 72%,transparent));font-size:.9em;line-height:1.55}'
+		. '.mhmtemzilo-manage{box-sizing:border-box;margin:-.5em 0 2em;padding:18px 20px;border:1px solid var(--mhmtemzilo-border-soft,color-mix(in srgb,currentcolor 14%,transparent));border-radius:var(--mhmtemzilo-radius,10px);background:color-mix(in srgb,currentcolor 4%,transparent)}'
+		. '.mhmtemzilo-manage p{margin:0 0 .6em}'
+		. '.mhmtemzilo-manage__notice{font-weight:600}'
+		. '.mhmtemzilo-manage__for{font-weight:600}'
 		. '@media (max-width:480px){.mhmtemzilo-appointment__card{padding:16px;gap:14px}.mhmtemzilo-appointment__date{flex-basis:64px}}';
 
 	/**
@@ -91,6 +110,8 @@ final class OrderDisplay {
 		add_filter( 'woocommerce_order_item_get_formatted_meta_data', array( self::class, 'showLabel' ), 10, 2 );
 		add_filter( 'woocommerce_order_item_display_meta_key', array( self::class, 'labelKey' ), 10, 2 );
 		add_action( 'add_meta_boxes', array( self::class, 'addMetabox' ), 10, 2 );
+		add_action( 'send_headers', array( self::class, 'noReferrer' ) );
+		add_filter( 'woocommerce_order_email_verification_required', array( self::class, 'verificationRequired' ), 10, 3 );
 	}
 
 	// ---------------------------------------------------------------------------------------------------------
@@ -145,6 +166,220 @@ final class OrderDisplay {
 			'',
 			MHMTEMZILO_DIR . '/templates/'
 		);
+		self::renderManage( $order, $rows );
+	}
+
+	// ---------------------------------------------------------------------------------------------------------
+	// Müşteri "yönet" parçası (1.3.0, spec §3.2.5).
+	// ---------------------------------------------------------------------------------------------------------
+
+	/**
+	 * Kart şablonundan sonra "yönet" parçasını basar (kapalıyken ya da eylem yokken hiçbir şey: kart 1.2.1 ile bayt eşit).
+	 *
+	 * @param \WC_Order         $o    Sipariş.
+	 * @param list<Reservation> $rows Kartta gösterilen satırlar (kart sırasıyla).
+	 */
+	public static function renderManage( \WC_Order $o, array $rows ): void {
+		$items = self::manageItems( $o, $rows );
+		if ( ! $items ) {
+			return;
+		}
+		if ( array_filter( $items, static fn( array $i ): bool => 'contact' !== $i['state'] ) ) {
+			self::enqueueManage();
+		}
+		wc_get_template(
+			'front/appointment-manage.php',
+			array(
+				'items'       => $items,
+				'order'       => $o,
+				'contact_url' => BlockRegistration::contact_url(),
+			),
+			'',
+			MHMTEMZILO_DIR . '/templates/'
+		);
+	}
+
+	/**
+	 * Her satırın yönet durumu: `manage` (düğmeler) | `link` ("Send me a link") | `contact` (mağazayla iletişim).
+	 * Kararı yalnız `Policy::decide`, yetkiyi üye oturumu ya da geçerli belirteç verir.
+	 *
+	 * @param \WC_Order         $o    Sipariş.
+	 * @param list<Reservation> $rows Satırlar.
+	 * @return list<array<string,mixed>>
+	 */
+	private static function manageItems( \WC_Order $o, array $rows ): array {
+		$customer = (int) $o->get_customer_id();
+		$guest    = 0 === $customer;
+		$auth     = self::authVar();
+		$valid    = $guest && '' !== $auth && Token::verify( $auth, $o );
+		$member   = ! $guest && get_current_user_id() === $customer;
+		$can_link = null;
+		$items    = array();
+		foreach ( $rows as $index => $r ) {
+			if ( 'confirmed' !== $r->status ) {
+				continue;
+			}
+			$decisions = array(
+				Policy::CANCEL     => Policy::decide( $r, Policy::CANCEL, $o ),
+				Policy::RESCHEDULE => Policy::decide( $r, Policy::RESCHEDULE, $o ),
+			);
+			$allowed   = array_keys( array_filter( $decisions, static fn( Decision $d ): bool => $d->allowed ) );
+			$when      = self::cardData( $r, $o );
+			$item      = array(
+				'id'       => $r->id,
+				'index'    => $index,
+				'state'    => 'contact',
+				'multi'    => count( $rows ) > 1,
+				'when'     => $when['date'] . ', ' . $when['time'],
+				'actions'  => $allowed,
+				'expired'  => $guest && '' !== $auth && ! $valid,
+				'deadline' => '',
+			);
+			if ( ! $allowed ) {
+				// Yalnız "kapalı" gerekçeleri sessizdir; kesim/sınır/ürün değişimi mağazaya yönlendirir.
+				$quiet = array( 'disabled', 'not_confirmed', 'no_order' );
+				if ( array_diff( array_map( static fn( Decision $d ): string => $d->reason, $decisions ), $quiet ) ) {
+					$items[] = $item;
+				}
+				continue;
+			}
+			if ( ! ( $guest ? true : $member ) ) {
+				continue; // Üye siparişi, oturum yok: ne düğme ne bağlantı isteği.
+			}
+			$deadlines        = array_map( static fn( string $a ): \DateTimeImmutable => $decisions[ $a ]->deadline ?? $r->startsAt, $allowed );
+			$earliest         = min( array_map( static fn( \DateTimeImmutable $d ): int => $d->getTimestamp(), $deadlines ) );
+			$product          = wc_get_product( $r->variationId ? $r->variationId : $r->productId );
+			$bp               = $product instanceof \WC_Product ? BookableProduct::from( $product ) : null;
+			$item            += array(
+				'sequence' => $r->sequence,
+				'service'  => $when['service'],
+				'timezone' => $when['timezone'],
+				'policy'   => null !== $bp ? trim( $bp->policyText ) : '',
+				'days'     => null !== $bp ? self::manageDays( $bp->horizonDays ) : array(),
+				'current'  => $when['date'] . ', ' . $when['time'],
+			);
+			$item['deadline'] = self::deadlineText( $earliest );
+			if ( isset( $decisions[ Policy::CANCEL ]->deadline ) && $decisions[ Policy::CANCEL ]->allowed ) {
+				$item['cancelDeadline'] = self::deadlineText( $decisions[ Policy::CANCEL ]->deadline->getTimestamp() );
+			}
+			if ( $guest ? $valid : $member ) {
+				$item['state'] = 'manage';
+				$item['auth']  = $valid ? $auth : '';
+			} else {
+				$can_link ??= Emails::isEnabled( 'Temzilo_Customer_Manage_Link' );
+				if ( ! $can_link ) {
+					$item['state']   = 'contact';
+					$item['actions'] = array();
+				} else {
+					$item['state'] = 'link';
+					$item['key']   = (string) $o->get_order_key();
+				}
+			}
+			$items[] = $item;
+		}
+		return $items;
+	}
+
+	/**
+	 * Saat seçicinin gün listesi: bugünden ufka kadar (site saati, en çok 61 gün).
+	 *
+	 * @param int $horizon Ürün ufku (gün).
+	 * @return list<string>
+	 */
+	private static function manageDays( int $horizon ): array {
+		$out = array();
+		$day = new \DateTimeImmutable( 'today', wp_timezone() );
+		for ( $i = 0; $i <= min( 61, max( 1, $horizon ) ); $i++ ) {
+			$out[] = $day->modify( '+' . $i . ' days' )->format( 'Y-m-d' );
+		}
+		return $out;
+	}
+
+	/**
+	 * Kesim anı, site biçiminde ("November 16, 2026, 10:00").
+	 *
+	 * @param int $ts Zaman damgası.
+	 */
+	private static function deadlineText( int $ts ): string {
+		return wp_date( (string) get_option( 'date_format', 'F j, Y' ), $ts ) . ', ' . wp_date( (string) get_option( 'time_format', 'H:i' ), $ts );
+	}
+
+	/**
+	 * İstekteki belirteç ('' = yok).
+	 */
+	private static function authVar(): string {
+		$v = get_query_var( self::AUTH_VAR );
+		return is_string( $v ) ? $v : '';
+	}
+
+	/**
+	 * Betik + stil: yalnız kartta eylem varken (`wp-api-fetch` bağımlılığı asset dosyasından, yoksa yedek liste).
+	 */
+	private static function enqueueManage(): void {
+		if ( ! wp_script_is( self::MANAGE_HANDLE, 'registered' ) ) {
+			$asset = MHMTEMZILO_DIR . '/build/front/manage.asset.php';
+			$meta  = is_readable( $asset ) ? require $asset : array();
+			$deps  = is_array( $meta ) && isset( $meta['dependencies'] ) && is_array( $meta['dependencies'] ) ? $meta['dependencies'] : array();
+			$deps  = array_values( array_unique( array_merge( $deps, array( 'wp-element', 'wp-i18n', 'wp-api-fetch' ) ) ) );
+			$ver   = is_array( $meta ) && isset( $meta['version'] ) ? (string) $meta['version'] : MHMTEMZILO_VERSION;
+			wp_register_script( self::MANAGE_HANDLE, MHMTEMZILO_URL . 'build/front/manage.js', $deps, $ver, true );
+			wp_set_script_translations( self::MANAGE_HANDLE, 'mhm-temzilo', MHMTEMZILO_DIR . '/languages' );
+			if ( is_readable( MHMTEMZILO_DIR . '/build/front/style-manage.css' ) ) {
+				wp_register_style( self::MANAGE_HANDLE, MHMTEMZILO_URL . 'build/front/style-manage.css', array( self::STYLE_HANDLE ), $ver );
+				wp_style_add_data( self::MANAGE_HANDLE, 'rtl', 'replace' );
+			}
+		}
+		wp_enqueue_script( self::MANAGE_HANDLE );
+		if ( wp_style_is( self::MANAGE_HANDLE, 'registered' ) ) {
+			wp_enqueue_style( self::MANAGE_HANDLE );
+		}
+	}
+
+	/**
+	 * `send_headers`: belirteçli istekte `Referrer-Policy: no-referrer` (anahtar ve belirteç dış kaynaklara sızmaz).
+	 * Kanca `WP` nesnesini argüman alır; `query_vars` `parse_request`ten sonra doludur.
+	 *
+	 * @param mixed $wp `WP` nesnesi.
+	 */
+	public static function noReferrer( $wp = null ): void {
+		if ( self::sendsNoReferrer( $wp ) && ! headers_sent() ) {
+			header( 'Referrer-Policy: no-referrer' );
+		}
+	}
+
+	/**
+	 * İstek belirteç taşıyor mu.
+	 *
+	 * @param mixed $wp `WP` nesnesi.
+	 */
+	public static function sendsNoReferrer( $wp ): bool {
+		if ( ! $wp instanceof \WP ) {
+			return false;
+		}
+		$v = $wp->query_vars[ self::AUTH_VAR ] ?? '';
+		return is_string( $v ) && '' !== $v;
+	}
+
+	/**
+	 * `woocommerce_order_email_verification_required` (K-23, spec §3.2.6 "Belirteçli dönüş"): yalnız dört koşul birlikte
+	 * tutunca `false`: misafir siparişi + bu siparişin geçerli belirteci + `key` sorgu değişkeni = sipariş anahtarı + `order-received`
+	 * bağlamı. Başka her durumda gelen değer aynen.
+	 *
+	 * @param mixed $required Gelen değer.
+	 * @param mixed $order    Sipariş.
+	 * @param mixed $context  Bağlam.
+	 * @return mixed
+	 */
+	public static function verificationRequired( $required, $order = null, $context = '' ) {
+		if ( 'order-received' !== $context || ! $order instanceof \WC_Order || 0 !== (int) $order->get_customer_id() ) {
+			return $required;
+		}
+		$auth = self::authVar();
+		$key  = isset( $_GET['key'] ) && is_string( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- yetki belirteç + anahtar eşleşmesiyle; salt okuma.
+		if ( '' === $auth || '' === $key || ! Token::verify( $auth, $order ) || ! hash_equals( (string) $order->get_order_key(), $key ) ) {
+			return $required;
+		}
+		return false;
 	}
 
 	/**
@@ -228,6 +463,7 @@ final class OrderDisplay {
 			'time'       => $row['time'],
 			'timezone'   => $row['timezone'],
 			'location'   => $row['location'],
+			'sequence'   => $r->sequence,
 			'month'      => mb_strtoupper( (string) wp_date( 'M', $start ) ),
 			'day'        => (string) wp_date( 'j', $start ),
 			'weekday'    => (string) wp_date( 'l', $start ),
@@ -349,6 +585,7 @@ final class OrderDisplay {
 		}
 		$vars[] = self::QUERY_VAR;
 		$vars[] = self::KEY_VAR;
+		$vars[] = self::AUTH_VAR;
 		return $vars;
 	}
 
