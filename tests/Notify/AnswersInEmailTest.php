@@ -185,6 +185,52 @@ class AnswersInEmailTest extends TemziloTestCase {
 		$this->assertStringNotContainsString( 'answers', strtolower( $with ) );
 	}
 
+	/**
+	 * 1.2.1 şablon kopyasını (tests/fixtures; ZIP'e girmez) verilen değişkenlerle çalıştırır.
+	 *
+	 * @param string              $file Kopya dosyası.
+	 * @param array<string,mixed> $args Şablon değişkenleri.
+	 */
+	private static function render_fixture( string $file, array $args ): string {
+		ob_start();
+		( static function ( string $__file, array $__args ): void {
+			extract( $__args, EXTR_SKIP ); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- test: şablon değişkenleri.
+			include $__file;
+		} )( MHMTEMZILO_DIR . '/tests/fixtures/templates-1.2.1/' . $file, $args );
+		return (string) ob_get_clean();
+	}
+
+	/** 1.2.1'e bayt eşitlik: cevapsız satırda HTML ve düz şablon çıktısı değişmez (boşluk sızıntısı dahil). */
+	public function test_templates_without_answers_are_byte_identical_to_1_2_1(): void {
+		$id   = $this->manual( null );
+		$row  = Format::row( ReservationRepository::find( $id ) );
+		$rows = array( $row, $row );
+		foreach ( array( true, false ) as $admin ) {
+			foreach ( array( '', 'https://example.test/order/1' ) as $url ) {
+				foreach ( array( true, false ) as $ics ) {
+					$args = array(
+						'bookings'      => $rows,
+						'sent_to_admin' => $admin,
+						'order_number'  => '1',
+						'order_url'     => $url,
+						'has_ics'       => $ics,
+					);
+					$tpl  = MHMTEMZILO_DIR . '/templates/';
+					$this->assertSame(
+						self::render_fixture( 'booking-details.html.php.txt', $args ),
+						wc_get_template_html( 'emails/mhmtemzilo-booking-details.php', $args, '', $tpl ),
+						'HTML'
+					);
+					$this->assertSame(
+						self::render_fixture( 'booking-details.plain.php.txt', $args ),
+						wc_get_template_html( 'emails/plain/mhmtemzilo-booking-details.php', $args, '', $tpl ),
+						'plain'
+					);
+				}
+			}
+		}
+	}
+
 	public function test_answers_render_after_product_questions_deleted(): void {
 		// Ürünün hiç sorusu yok (silinmiş); kayıtlı cevaplar kendi etiketleriyle görünür: hata yok, boş satır yok.
 		$id = $this->manual( self::answers() );
