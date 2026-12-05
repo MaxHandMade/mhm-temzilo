@@ -49,7 +49,16 @@ final class Format {
 	 * @param Reservation $r Rezervasyon.
 	 */
 	public static function when( Reservation $r ): string {
-		$ts = $r->startsAt->getTimestamp();
+		return self::whenAt( $r->startsAt );
+	}
+
+	/**
+	 * Verilen an için kısa an (`when()` ile aynı biçim).
+	 *
+	 * @param \DateTimeImmutable $at An.
+	 */
+	public static function whenAt( \DateTimeImmutable $at ): string {
+		$ts = $at->getTimestamp();
 		return self::date( $ts ) . ' ' . self::time( $ts );
 	}
 

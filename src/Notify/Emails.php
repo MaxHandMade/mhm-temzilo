@@ -35,12 +35,14 @@ final class Emails {
 
 	/** WC e-posta anahtarları → sınıflar. */
 	public const CLASSES = array(
-		'Temzilo_Customer_Confirmed'   => Email\CustomerConfirmed::class,
-		'Temzilo_Customer_Rescheduled' => Email\CustomerRescheduled::class,
-		'Temzilo_Customer_Cancelled'   => Email\CustomerCancelled::class,
-		'Temzilo_Customer_Reminder'    => Email\CustomerReminder::class,
-		'Temzilo_Admin_New'            => Email\AdminNew::class,
-		'Temzilo_Admin_Conflict'       => Email\AdminConflict::class,
+		'Temzilo_Customer_Confirmed'    => Email\CustomerConfirmed::class,
+		'Temzilo_Customer_Rescheduled'  => Email\CustomerRescheduled::class,
+		'Temzilo_Customer_Cancelled'    => Email\CustomerCancelled::class,
+		'Temzilo_Customer_Reminder'     => Email\CustomerReminder::class,
+		'Temzilo_Admin_New'             => Email\AdminNew::class,
+		'Temzilo_Admin_Conflict'        => Email\AdminConflict::class,
+		'Temzilo_Admin_Customer_Change' => Email\AdminCustomerChange::class,
+		'Temzilo_Customer_Manage_Link'  => Email\CustomerManageLink::class,
 	);
 
 	/** Sipariş posta kilidi bekleme süresi (sn). */
@@ -95,7 +97,7 @@ final class Emails {
 			} elseif ( 'confirmed' === $to ) {
 				self::confirmed( $r, $notify );
 			} elseif ( $notify && ( 'cancelled' === $to || ( 'expired' === $to && self::isBankDeadline( $r, $reason ) ) ) ) {
-				self::cancelled( $r );
+				self::cancelled( $r, $reason );
 			}
 		} catch ( \Throwable $e ) {
 			self::log( 'status', $r->id, $e ); // E-posta hatası ödeme/durum akışını asla düşürmez.
@@ -118,6 +120,64 @@ final class Emails {
 			return;
 		}
 		self::safeSend( 'Temzilo_Customer_Rescheduled', array( $r ), self::orderOf( $r ) );
+	}
+
+	/**
+	 * Müşteri kendi randevusunu iptal etti ya da taşıdı: yöneticiye bildirim (COMMIT sonrası; hata akışı düşürmez).
+	 *
+	 * @param Reservation             $r      Satır (taşımada yeni saatiyle).
+	 * @param string                  $action `cancel` | `reschedule`.
+	 * @param \DateTimeImmutable|null $from   Taşımada eski başlangıç.
+	 */
+	public static function customerChanged( Reservation $r, string $action, ?\DateTimeImmutable $from ): void {
+		try {
+			$email = function_exists( 'WC' ) ? ( WC()->mailer()->get_emails()['Temzilo_Admin_Customer_Change'] ?? null ) : null;
+			if ( $email instanceof Email\AdminCustomerChange ) {
+				$email->action = $action;
+				$email->from   = $from;
+				$email->trigger( array( $r ), self::orderOf( $r ), $action );
+			}
+		} catch ( \Throwable $e ) {
+			self::log( 'customer_changed', $r->id, $e );
+		}
+	}
+
+	/**
+	 * Müşteriye yönetim bağlantısı e-postası (siparişin fatura adresine).
+	 *
+	 * @param \WC_Order $o   Sipariş.
+	 * @param string    $url Bağlantı (belirteç içerir; saklanmaz, günlüğe yazılmaz).
+	 * @return bool Gönderildi mi (e-posta kapalıysa false).
+	 */
+	public static function manageLink( \WC_Order $o, string $url ): bool {
+		if ( ! self::isEnabled( 'Temzilo_Customer_Manage_Link' ) ) {
+			return false;
+		}
+		try {
+			$email = WC()->mailer()->get_emails()['Temzilo_Customer_Manage_Link'];
+			$rows  = ReservationRepository::forOrder( $o->get_id(), true );
+			if ( ! $email instanceof Email\CustomerManageLink || ! $rows ) {
+				return false;
+			}
+			$email->manageUrl = $url;
+			return $email->trigger( $rows, $o );
+		} catch ( \Throwable $e ) {
+			self::log( 'manage_link', $o->get_id(), $e );
+			return false;
+		}
+	}
+
+	/**
+	 * E-posta WC ayarlarında açık mı.
+	 *
+	 * @param string $key `CLASSES` anahtarı.
+	 */
+	public static function isEnabled( string $key ): bool {
+		if ( ! function_exists( 'WC' ) ) {
+			return false;
+		}
+		$email = WC()->mailer()->get_emails()[ $key ] ?? null;
+		return $email instanceof \WC_Email && $email->is_enabled();
 	}
 
 	/**
@@ -259,14 +319,15 @@ final class Emails {
 	/**
 	 * Müşteri iptal: siparişin aynı duruma geçmiş, henüz bildirilmemiş satırları tek e-postada.
 	 *
-	 * @param Reservation $r Geçen satır.
+	 * @param Reservation $r      Geçen satır.
+	 * @param string      $reason Olay nedeni; `customer` iken yalnız tetikleyen satır (kardeşler kendi olaylarıyla ayrı e-posta alır).
 	 */
-	private static function cancelled( Reservation $r ): void {
+	private static function cancelled( Reservation $r, string $reason = '' ): void {
 		if ( ! ReservationRepository::customerNotify( $r->id ) ) {
 			return; // Elle eklenirken "e-posta gönderme" seçildi: müşteri bu randevudan hiç haberdar edilmedi.
 		}
 		$candidates = array( $r );
-		if ( null !== $r->orderId ) {
+		if ( null !== $r->orderId && 'customer' !== $reason ) {
 			foreach ( ReservationRepository::forOrder( $r->orderId ) as $row ) {
 				if ( $row->id !== $r->id && $row->status === $r->status && ( 'cancelled' === $row->status || 'awaiting_transfer' === $row->paymentState ) ) {
 					$candidates[] = $row;
@@ -284,7 +345,7 @@ final class Emails {
 				$rows[] = $locked;
 			}
 		}
-		self::safeSend( 'Temzilo_Customer_Cancelled', $rows, self::orderOf( $r ), 'expired' === $r->status ? 'bank_expired' : 'cancelled' );
+		self::safeSend( 'Temzilo_Customer_Cancelled', $rows, self::orderOf( $r ), 'expired' === $r->status ? 'bank_expired' : ( 'customer' === $reason ? 'customer' : 'cancelled' ) );
 	}
 
 	/**

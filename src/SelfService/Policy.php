@@ -36,6 +36,21 @@ final class Policy {
 	}
 
 	/**
+	 * Müşteri e-postasındaki "View or change" bağlantısı için: kendi kendine hizmet açık ve iptal ya da taşıma izinli mi.
+	 * Kapalıyken `decide()` hiç çağrılmaz (e-posta çiziminde süzgeç/okuma yükü olmasın).
+	 *
+	 * @param Reservation    $r Rezervasyon.
+	 * @param \WC_Order|null $o Sipariş.
+	 */
+	public static function canManage( Reservation $r, ?\WC_Order $o ): bool {
+		$bp = self::product( $r );
+		if ( ! ( null !== $bp ? self::enabledFor( $bp ) : Rules::load()->selfServiceOn ) ) {
+			return false;
+		}
+		return self::decide( $r, self::CANCEL, $o )->allowed || self::decide( $r, self::RESCHEDULE, $o )->allowed;
+	}
+
+	/**
 	 * Eylem için karar verir.
 	 *
 	 * @param Reservation    $r      Rezervasyon.

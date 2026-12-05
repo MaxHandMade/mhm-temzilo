@@ -30,13 +30,18 @@ foreach ( $bookings as $mhmtemzilo_booking ) {
 	echo "\n";
 }
 
+$mhmtemzilo_can_manage = ! $sent_to_admin && in_array( true, array_column( $bookings, 'can_manage' ), true );
 if ( '' !== $order_url ) {
 	echo esc_html(
 		$sent_to_admin
 			/* translators: %s: order number. */
 			? sprintf( __( 'Open order #%s in the dashboard', 'mhm-temzilo' ), $order_number )
 			/* translators: %s: order number. */
-			: sprintf( __( 'View order #%s', 'mhm-temzilo' ), $order_number )
+			: ( $mhmtemzilo_can_manage
+			/* translators: %s: order number. */
+			? sprintf( __( 'View or change your booking #%s', 'mhm-temzilo' ), $order_number )
+			/* translators: %s: order number. */
+			: sprintf( __( 'View order #%s', 'mhm-temzilo' ), $order_number ) )
 	) . ': ' . esc_url_raw( $order_url ) . "\n\n";
 }
 
