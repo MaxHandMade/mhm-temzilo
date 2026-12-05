@@ -352,25 +352,18 @@ echo '<div id=\"mhm-temzilo-x\">';
 		mkdir( $tree . '/src', 0777, true );
 		$files = array(
 			'bin/audit-control-classes.php' => (string) file_get_contents( $this->root() . '/bin/audit-control-classes.php' ),
-			'src/Probe.php'                 => "<?php
-echo 1;
-",
-			'mhm-temzilo.php'               => "<?php
-",
-			'uninstall.php'                 => "<?php
-",
+			'src/Probe.php'                 => '<?php echo 1;',
+			'mhm-temzilo.php'               => '<?php',
+			'uninstall.php'                 => '<?php',
 		);
 		foreach ( $files as $rel => $body ) {
 			file_put_contents( $tree . '/' . $rel, $body );
 			$this->cleanup[] = $tree . '/' . $rel;
 		}
 		array_push( $this->cleanup_dirs, $tree, $tree . '/bin', $tree . '/src' );
-		$out = array();
-		$code = 0;
-		exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $tree . '/bin/audit-control-classes.php' ) . ' 2>&1', $out, $code );
-		$text = implode( "
-", $out );
-		$this->assertSame( 0, $code, $text );
+		$run  = $this->gate_at( $tree . '/bin/audit-control-classes.php' );
+		$text = $run['out'];
+		$this->assertSame( 0, $run['code'], $text );
 		$this->assertStringNotContainsString( 'Fatal', $text );
 		$this->assertStringNotContainsString( 'UnexpectedValueException', $text );
 	}
@@ -459,14 +452,25 @@ echo 1;
 	 * @return array{code:int,out:string}
 	 */
 	private function gate( string $script, array $args = array() ): array {
-		$cmd = escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $this->root() . '/bin/' . $script );
+		return $this->gate_at( $this->root() . '/bin/' . $script, $args );
+	}
+
+	/**
+	 * Kapı betiğini mutlak yoldan çalıştırır (başka bir ağaçtaki kopya için).
+	 *
+	 * @param string            $path Betik yolu.
+	 * @param array<int,string> $args Bağımsız değişkenler.
+	 * @return array{code:int,out:string}
+	 */
+	private function gate_at( string $path, array $args = array() ): array {
+		$cmd = escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $path );
 		foreach ( $args as $a ) {
 			$cmd .= ' ' . escapeshellarg( $a );
 		}
 		exec( $cmd . ' 2>&1', $lines, $code ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- kapı betiği alt süreçte koşar.
 		return array(
 			'code' => $code,
-			'out'  => implode( "\n", $lines ),
+			'out'  => implode( PHP_EOL, $lines ),
 		);
 	}
 }

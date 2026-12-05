@@ -7,7 +7,7 @@ Requires PHP: 8.1
 Requires Plugins: woocommerce
 WC requires at least: 11.2
 WC tested up to: 11.3
-Stable tag: 1.2.1
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,6 +28,10 @@ never booked by more customers than the product allows (one by default).
 * Appointment card on the thank-you page and in My account, with a calendar file (.ics) and a Google Calendar link.
 * Emails: booking confirmed, reminder before the appointment, time changed, booking cancelled. Each email carries a
   calendar file.
+* Change or cancel by yourself (when the shop allows it): from the order page or from a secure link in the email, the
+  customer can move a confirmed appointment to another free time or cancel it, within the shop's rules.
+* Short questions at checkout (for example "Any allergies?" or "Which room?"). The answers are saved with the booking and
+  shown on the appointment card and in the emails.
 
 = For the shop =
 
@@ -40,6 +44,12 @@ never booked by more customers than the product allows (one by default).
   latest booking, break between appointments, payment hold times, reminder time).
 * Per-product settings on the product's Temzilo tab: slot length, minimum and maximum number of slots, per-slot or fixed
   pricing, location, policy text.
+* Customer self-service rules: let customers change the time or cancel on their own, set how many hours before the
+  appointment this stops and how many changes one booking may have, and override the rules per product. Off by default;
+  you turn it on in the settings. You get an email when a customer changes or cancels.
+* Booking questions per product: up to 10 simple questions (short text, long text, choice, checkbox), each optional or
+  required. Answers appear in the shop and customer emails, the appointment detail, the order box, the appointment card
+  and the CSV export.
 * Capacity per product: how many customers can book the same time, from 1 to 50 (default 1). With more than one seat the
   time picker shows the seats left and the Appointments list shows booked and total seats. Lowering the capacity never
   cancels existing bookings.
@@ -52,7 +62,8 @@ MHM Temzilo works with any payment method that supports the WooCommerce Checkout
   customer can retry from the order-pay page. Card orders are never cancelled automatically.
 * Bank transfer: the time is held until the transfer deadline; when it passes, the order is cancelled and the time opens
   again.
-* Pay on site (cash on delivery) and free orders: the appointment is confirmed at once.
+* Pay on site (cash on delivery) and free orders: the appointment is confirmed at once. Orders with a zero total (for
+  example a 100 % coupon) show the payment state "Free" instead of "Paid".
 * Late payments are handled safely: if the time is still free it is booked again, otherwise the shop gets a conflict email.
 
 = Privacy =
@@ -60,6 +71,9 @@ MHM Temzilo works with any payment method that supports the WooCommerce Checkout
 * WordPress personal data export and erasure include appointments and their history.
 * Personal details of past appointments are anonymised after a retention period you choose (default 24 months).
 * Deleting the plugin keeps your data unless you turn on "Delete all Temzilo data when the plugin is deleted".
+* Booking answers are personal data: they are stored on the order and with the booking, are included in the WordPress
+  export, and are erased or anonymised together with the booking (including after the retention period). Please do not
+  ask for sensitive data such as health information.
 * Deleting all Temzilo data also removes booking answers stored on orders; the booking line on the order (date and time) stays as order history. Delete the plugin while WooCommerce is active so the answers are removed through WooCommerce.
 
 == Requirements ==
@@ -76,6 +90,26 @@ MHM Temzilo works with any payment method that supports the WooCommerce Checkout
 3. Fine-tune working hours and booking rules in Temzilo → Working hours.
 4. To make another product bookable, tick "Bookable product" on its Temzilo tab and set the slot length. Set its capacity there if more than one customer can book the same time.
 5. Make sure the checkout page uses the Checkout block.
+
+== Frequently Asked Questions ==
+
+= Does Temzilo work with coupons? =
+
+Yes. Percentage coupons and fixed-amount-per-product coupons are applied by WooCommerce on top of the slot price; the
+total follows the number of chosen times. A 100 % coupon makes the order free: the appointment is confirmed at once and
+the payment state shows "Free".
+
+= Can customers change or cancel their appointment? =
+
+Only if you allow it. Turn on customer changes in Temzilo → Settings, then set the cut-off (hours before the
+appointment) and the number of changes allowed. Customers then see the buttons on their order page and in a secure link
+in their emails. Rules can be overridden per product.
+
+= I customised the email templates. Will the booking answers show up? =
+
+Not until you copy the new template. Overridden templates keep working as they are, but the answers are printed by the
+updated `mhmtemzilo-booking-details.php` (HTML and plain text) in `templates/emails/`. Copy it to your theme's
+`woocommerce/emails/` folder again and re-apply your changes.
 
 == Screenshots ==
 
@@ -120,6 +154,15 @@ To build the plugin from source, from a clean checkout run:
 
 == Changelog ==
 
+= 1.3.0 - 2026-12-05 =
+* New: customers can change the time or cancel a confirmed appointment from their order page or from a secure link in an email. Off by default; you set the cut-off hours and the number of changes under Temzilo → Settings, and can override them per product. The shop is told by email.
+* New: booking questions. Add up to 10 questions to a product (text, long text, choice, checkbox). Answers are saved with the booking and shown in the shop and customer emails, the appointment detail, the order box, the appointment card and the CSV export.
+* New: booking answers are covered by the WordPress personal data export, erasure and the retention period, and are removed when "Delete all Temzilo data when the plugin is deleted" is on.
+* Changed: orders with a zero total show the payment state "Free" instead of "Paid".
+* Changed: Turkish and Dutch translations follow the WordPress glossaries more closely; all bundled translations cover the new texts.
+* Changed: updated build tooling (no change for the shop).
+* Note: email templates overridden in a theme keep working but do not show the answers until you copy the new `mhmtemzilo-booking-details.php`.
+
 = 1.2.1 - 2026-11-30 =
 * New: first release on WordPress.org.
 * New: French (fr_FR), Portuguese (Brazil, pt_BR), Italian (it_IT), Dutch (nl_NL) and Polish (pl_PL) translations bundled next to Turkish, German and Spanish.
@@ -135,6 +178,9 @@ To build the plugin from source, from a clean checkout run:
 Earlier versions were distributed privately under a different name. Version 1.2.0 and later install fresh: they do not read their data.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Adds one database column (answers); no data is moved.
 
 = 1.2.1 =
 First WordPress.org release of MHM Temzilo, with five more bundled translations.
