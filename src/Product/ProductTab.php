@@ -7,6 +7,7 @@
 
 namespace MhmTemzilo\Product;
 
+use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Reservation\Capacity;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Schedule\Rules;
@@ -28,6 +29,7 @@ final class ProductTab {
 		add_action( 'woocommerce_product_data_panels', array( self::class, 'render_panel' ) );
 		// WC kendi betiklerini `admin_enqueue_scripts` 10'da kaydeder; satır içi betik onların ardından (20) eklenir.
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_open_script' ), 20 );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_questions_script' ), 20 );
 		add_action( 'woocommerce_process_product_meta', array( self::class, 'save' ) );
 	}
 
@@ -157,7 +159,49 @@ final class ProductTab {
 			)
 		);
 		self::render_customer_changes( $rules );
+		self::render_questions();
 		echo '</div>';
+	}
+
+	/**
+	 * "Questions for the customer" (1.3.0): düzenleyici React bağlama düğümü; başlangıç verisi `data-` özniteliğinde (satır içi betik yok).
+	 * Şema göçü bitmeden (`columnsReady()` false) cevaplar yazılamaz: düzenleyici yerine uyarı çıkar.
+	 */
+	private static function render_questions(): void {
+		global $post;
+		echo '<div class="options_group">';
+		echo '<p class="form-field"><strong>' . esc_html__( 'Questions for the customer', 'mhm-temzilo' ) . '</strong></p>';
+		if ( ! Schema::columnsReady() ) {
+			echo '<p class="form-field"><span class="description">' . esc_html__( 'Questions are available after the database update finishes. Open any WordPress admin screen to let it run.', 'mhm-temzilo' ) . '</span></p></div>';
+			return;
+		}
+		$list = $post instanceof \WP_Post ? Questions::sanitize( get_post_meta( $post->ID, Questions::META, true ) ) : array();
+		echo '<div id="mhmtemzilo-questions-root" data-questions="' . esc_attr( (string) wp_json_encode( $list, JSON_UNESCAPED_UNICODE ) ) . '"></div>';
+		echo '</div>';
+	}
+
+	/**
+	 * Soru düzenleyicisinin betiği: yalnız ürün düzenleme ekranında, kayıtlı dosya olarak (satır içi veri yok).
+	 *
+	 * @param string $hook Ekran kancası.
+	 */
+	public static function enqueue_questions_script( $hook ): void {
+		if ( ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) || ! Schema::columnsReady() ) {
+			return;
+		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( null === $screen || 'product' !== $screen->post_type ) {
+			return;
+		}
+		$handle = 'mhmtemzilo-product-questions';
+		$asset  = MHMTEMZILO_DIR . '/build/admin/product-questions.asset.php';
+		$meta   = is_readable( $asset ) ? require $asset : array();
+		$deps   = is_array( $meta ) && isset( $meta['dependencies'] ) && is_array( $meta['dependencies'] ) ? $meta['dependencies'] : array();
+		$deps   = array_values( array_unique( array_merge( $deps, array( 'wp-element', 'wp-i18n' ) ) ) );
+		$ver    = is_array( $meta ) && isset( $meta['version'] ) ? (string) $meta['version'] : MHMTEMZILO_VERSION;
+		wp_register_script( $handle, MHMTEMZILO_URL . 'build/admin/product-questions.js', $deps, $ver, true );
+		wp_set_script_translations( $handle, 'mhm-temzilo', MHMTEMZILO_DIR . '/languages' );
+		wp_enqueue_script( $handle );
 	}
 
 	/**
@@ -327,6 +371,21 @@ final class ProductTab {
 			}
 		}
 
+		// Sorular: alan yoksa (JS kapalı) ya da şema göçü bitmediyse meta dokunulmaz. Ham JSON metni `sanitize_text_field`'dan GEÇMEZ; alan alan temizlenir.
+		if ( isset( $_POST['_mhmappt_questions_json'] ) && Schema::columnsReady() ) {
+			$decoded = Questions::toList( wp_unslash( $_POST['_mhmappt_questions_json'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON; Questions::normalize() her alanı temizler.
+			if ( null === $decoded ) {
+				$errors[] = __( 'Temzilo: the questions could not be read. Nothing was saved.', 'mhm-temzilo' );
+			} else {
+				$valid = Questions::validateForSave( $decoded );
+				if ( is_wp_error( $valid ) ) {
+					$errors[] = $valid->get_error_message();
+				} else {
+					$extra['questions'] = Questions::sanitize( $decoded );
+				}
+			}
+		}
+
 		if ( $errors ) {
 			if ( class_exists( 'WC_Admin_Meta_Boxes' ) ) {
 				foreach ( $errors as $e ) {
@@ -376,7 +435,7 @@ final class ProductTab {
 	 * Temzilo metalarını yazar (kaydetmez; değerler önceden doğrulanmış olmalı).
 	 *
 	 * `$v`: duration?:int (yoksa meta dokunulmaz), capacity?:int (yoksa meta dokunulmaz; 1–50'ye sıkıştırılır), min:int, max:int, pricing:'fixed'|'per_slot', location:string, lead:string, horizon:string,
-	 * policy:string, self_service?:''|'yes'|'no', cancel_cutoff?:string, reschedule_cutoff?:string (üçü yoksa meta dokunulmaz), sold_individually?:bool (verilmezse yalnız `fixed` iken true yapılır).
+	 * policy:string, questions?:list (yoksa meta dokunulmaz), self_service?:''|'yes'|'no', cancel_cutoff?:string, reschedule_cutoff?:string (üçü yoksa meta dokunulmaz), sold_individually?:bool (verilmezse yalnız `fixed` iken true yapılır).
 	 *
 	 * @param \WC_Product         $product Ürün.
 	 * @param array<string,mixed> $v       Değerler.
@@ -412,6 +471,9 @@ final class ProductTab {
 		$product->update_meta_data( '_mhmappt_lead_hours', '' === $lead ? '' : (string) (int) $lead );
 		$product->update_meta_data( '_mhmappt_horizon_days', '' === $horizon ? '' : (string) (int) $horizon );
 		$product->update_meta_data( '_mhmappt_policy', (string) $v['policy'] );
+		if ( array_key_exists( 'questions', $v ) ) {
+			$product->update_meta_data( Questions::META, Questions::encode( (array) $v['questions'] ) );
+		}
 		// Kendi kendine hizmet geçersiz kılmaları: anahtar verilmezse (sihirbaz) mevcut meta korunur; boş = genel kural.
 		if ( array_key_exists( 'self_service', $v ) ) {
 			$ss = (string) $v['self_service'];
@@ -436,7 +498,7 @@ final class ProductTab {
 	 */
 	private static function snapshot( \WC_Product $product ): array {
 		$out = array( 'sold_individually' => $product->get_sold_individually() ? '1' : '0' );
-		foreach ( array( 'enabled', 'duration', 'capacity', 'min_slots', 'max_slots', 'pricing', 'location', 'lead_hours', 'horizon_days', 'policy', 'self_service', 'cancel_cutoff_hours', 'reschedule_cutoff_hours' ) as $k ) {
+		foreach ( array( 'enabled', 'duration', 'capacity', 'min_slots', 'max_slots', 'pricing', 'location', 'lead_hours', 'horizon_days', 'policy', 'self_service', 'cancel_cutoff_hours', 'reschedule_cutoff_hours', 'questions' ) as $k ) {
 			$out[ $k ] = (string) $product->get_meta( '_mhmappt_' . $k );
 		}
 		return $out;

@@ -23,6 +23,7 @@ One row per hook. `Since` is the first plugin version that fires the hook.
 | `mhmtemzilo_lock_timeout` | filter | `int $seconds` | `int` | Seconds to wait for a booking lock (default `10`; clamped to 0-60). | 1.0.0 |
 | `mhmtemzilo_self_service_allowed` | filter | `bool $allowed`, `\MhmTemzilo\Reservation\Reservation $reservation`, `string $action`, `string $reason` | `bool` | When a customer's cancel or reschedule request is checked. `$action` is `cancel` or `reschedule`; `$reason` is empty when the request is allowed, otherwise a short code. Returning `false` refuses the request; returning `true` never allows a request the built-in rules refused (only confirmed appointments can pass). | 1.3.0 |
 | `mhmtemzilo_customer_changed` | action | `int $reservation_id`, `string $action`, `array $data` | none | After commit, when a customer cancelled or moved their own appointment from the order page. `$action` is `cancel` or `reschedule`. For `reschedule`, `$data` holds `from` and `to` (ISO 8601 times); for `cancel` it is empty. Informational only: it does not change what the customer may do. | 1.3.0 |
+| `mhmtemzilo_product_questions` | filter | `array $questions`, `int $productId` | `array` | The list of questions a service asks the customer (up to 10; the parent product's list for variations). The returned list is sanitized again: invalid entries, duplicate ids and everything past the tenth are dropped. It cannot add questions the validation would reject. | 1.3.0 |
 
 ### `mhmtemzilo_after_booking_saved` context values
 

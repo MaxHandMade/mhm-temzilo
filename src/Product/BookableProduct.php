@@ -34,6 +34,8 @@ final class BookableProduct {
 	 * @param ?bool  $selfService Ürün geçersiz kılması (null = genel kural).
 	 * @param int    $cancelCutoffHours     İptal son süresi (saat; çözümlenmiş).
 	 * @param int    $rescheduleCutoffHours Erteleme son süresi (saat; çözümlenmiş).
+	 * @param array  $questions Müşteriye sorulacak sorular (ebeveynin listesi; bkz. Questions).
+	 * @phpstan-param list<array<string,mixed>> $questions
 	 */
 	private function __construct(
 		public readonly int $productId,
@@ -48,7 +50,8 @@ final class BookableProduct {
 		public readonly string $policyText,
 		public readonly ?bool $selfService,
 		public readonly int $cancelCutoffHours,
-		public readonly int $rescheduleCutoffHours
+		public readonly int $rescheduleCutoffHours,
+		public readonly array $questions
 	) {}
 
 	/**
@@ -108,7 +111,8 @@ final class BookableProduct {
 			$policy,
 			$self,
 			$cancel_h,
-			$resched_h
+			$resched_h,
+			Questions::forProduct( $owner->get_id() )
 		);
 	}
 
