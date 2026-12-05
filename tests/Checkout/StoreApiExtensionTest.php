@@ -80,6 +80,7 @@ class StoreApiExtensionTest extends TemziloTestCase {
 				'duration'   => 30,
 				'product_id' => $pid,
 				'policy'     => '24 saat öncesine kadar ücretsiz değiştirebilirsin.',
+				'questions'  => array(), // 1.3.0 (spec §3.3.3 adım 1): sorusuz üründe boş liste.
 			),
 			(array) $by_id[ $pid ]['mhmtemzilo']
 		);

@@ -9,6 +9,7 @@ namespace MhmTemzilo\Tests\Db;
 
 use MhmTemzilo\Db\PendingSchemaNotice;
 use MhmTemzilo\Db\Schema;
+use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Tests\Support\CheckoutFixtures;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
 
@@ -58,6 +59,83 @@ class SchemaColumnsReadyTest extends TemziloTestCase {
 		$r = $this->checkout( array( '2026-11-17T07:00:00Z' ) );
 		$this->assertSame( 200, $r->get_status(), (string) wp_json_encode( $r->get_data() ) );
 		$this->assertSame( 1, self::rows( 'reservations' ) );
+
+		// Koruma gerçekten sınanır: cevap TAŞIYAN alma v4 tabloda (sütun yok) başarılı olur ve cevap yazmaz.
+		$ids = ReservationRepository::claim( self::claim_req( '2026-11-17T08:00:00Z', self::answers() ) );
+		$this->assertCount( 1, $ids );
+		$this->assertSame( 2, self::rows( 'reservations' ) );
+		$row = ReservationRepository::find( $ids[0] );
+		$this->assertNotNull( $row );
+		$this->assertNull( $row->answers );
+	}
+
+	public function test_claim_with_answers_column_stores_answers(): void {
+		$this->assertTrue( Schema::columnsReady() );
+		$ids = ReservationRepository::claim( self::claim_req( '2026-11-17T08:00:00Z', self::answers() ) );
+		$row = ReservationRepository::find( $ids[0] );
+		$this->assertNotNull( $row );
+		$this->assertSame( self::answers(), $row->answers );
+	}
+
+	public function test_normalize_drops_non_array_answers(): void {
+		$ids = ReservationRepository::claim( self::claim_req( '2026-11-17T08:00:00Z', 'not-an-array' ) );
+		$row = ReservationRepository::find( $ids[0] );
+		$this->assertNotNull( $row );
+		$this->assertNull( $row->answers );
+		$this->assertNull( self::raw_answers( $ids[0] ) );
+	}
+
+	public function test_broken_answers_json_reads_as_null(): void {
+		global $wpdb;
+		$ids = ReservationRepository::claim( self::claim_req( '2026-11-17T08:00:00Z', self::answers() ) );
+		$wpdb->update( Schema::table( 'reservations' ), array( 'answers' => '[{"id":' ), array( 'id' => $ids[0] ) );
+		$row = ReservationRepository::find( $ids[0] );
+		$this->assertNotNull( $row );
+		$this->assertNull( $row->answers );
+	}
+
+	/**
+	 * Örnek anlık kopya.
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	private static function answers(): array {
+		return array(
+			array(
+				'id'    => 'pets',
+				'label' => 'Evde evcil hayvan var',
+				'type'  => 'checkbox',
+				'value' => true,
+			),
+		);
+	}
+
+	/**
+	 * Doğrudan depo alma isteği.
+	 *
+	 * @param string $iso     Dilim.
+	 * @param mixed  $answers Cevaplar.
+	 * @return array<string,mixed>
+	 */
+	private static function claim_req( string $iso, $answers ): array {
+		return array(
+			'product_id' => 1,
+			'slots'      => array( new \DateTimeImmutable( $iso ) ),
+			'duration'   => 30,
+			'status'     => 'confirmed',
+			'answers'    => $answers,
+		);
+	}
+
+	/**
+	 * Ham `answers` sütunu.
+	 *
+	 * @param int $id Rezervasyon.
+	 */
+	private static function raw_answers( int $id ): ?string {
+		global $wpdb;
+		$v = $wpdb->get_var( $wpdb->prepare( 'SELECT answers FROM %i WHERE id = %d', Schema::table( 'reservations' ), $id ) );
+		return null === $v ? null : (string) $v;
 	}
 
 	public function test_pending_notice_renders_only_when_not_ready(): void {

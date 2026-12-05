@@ -105,7 +105,8 @@ final class ReservationRepository {
 	 * @param array<string,mixed> $req product_id, product_name, variation_id, order_id, order_item_id,
 	 *                                 slots (list<\DateTimeImmutable>), duration, buffer, status (held|confirmed),
 	 *                                 payment_state, hold_expires_at, customer {name,email,phone}, location, notify (vars. true),
-	 *                                 session_hash, ip_hash (32 hex ya da null).
+	 *                                 session_hash, ip_hash (32 hex ya da null), answers (cevap kopyası ya da null;
+	 *                                 yalnız `Schema::columnsReady()` iken yazılır).
 	 * @return list<int> Yeni rezervasyon kimlikleri, dilim başlangıcına göre artan.
 	 * @throws SlotTakenException Bir birim dolu; hiçbir satır yazılmadı.
 	 * @throws LockBusyException Oturum/IP/sipariş kilidi alınamadı (→ 409 mhmtemzilo_busy).
@@ -372,6 +373,7 @@ final class ReservationRepository {
 				}
 				if ( self::reusable( $active, $req ) ) {
 					self::refreshLocked( $orderId, $active, $req['status'], $req['hold_expires_at'] );
+					self::writeAnswers( $active, $req['answers'] );
 					return array(
 						'ids'    => array_map( static fn( Reservation $r ): int => $r->id, $active ),
 						'reused' => true,
@@ -1382,6 +1384,45 @@ final class ReservationRepository {
 	}
 
 	/**
+	 * İşlem içinde, yeniden kullanım dalı (#7): satırın cevap kopyası istekten farklıysa güncellenir. Müşteri kart hatasından
+	 * sonra cevabını düzeltip aynı saatlerle yeniden gönderince sipariş metası ile randevu satırı aynı kalır. Şema göçü
+	 * bitmediyse (`columnsReady()` false) hiçbir şey yapmaz.
+	 *
+	 * @param list<Reservation>           $active  Kilitli etkin satırlar.
+	 * @param array<array-key,mixed>|null $answers İstekteki kopya (null = yok).
+	 */
+	private static function writeAnswers( array $active, ?array $answers ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		global $wpdb;
+		if ( ! Schema::columnsReady() ) {
+			return;
+		}
+		$want = self::encodeAnswers( $answers );
+		foreach ( $active as $r ) {
+			if ( self::encodeAnswers( $r->answers ) === $want ) {
+				continue;
+			}
+			self::guard(
+				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
+					Schema::table( 'reservations' ),
+					array( 'answers' => $want ),
+					array( 'id' => $r->id ),
+					array( '%s' ),
+					array( '%d' )
+				)
+			);
+		}
+	}
+
+	/**
+	 * Cevap kopyasının sütun biçimi: `AnswerValidator::encode` ile aynı bayrak (JSON_UNESCAPED_UNICODE); boşsa NULL.
+	 *
+	 * @param array<array-key,mixed>|null $answers Kopya.
+	 */
+	private static function encodeAnswers( ?array $answers ): ?string {
+		return $answers ? (string) wp_json_encode( $answers, JSON_UNESCAPED_UNICODE ) : null;
+	}
+
+	/**
 	 * İşlem içinde kilitli satırların tutma bitişini yazar.
 	 *
 	 * @param list<Reservation>  $rows      Kilitli satırlar.
@@ -1550,6 +1591,8 @@ final class ReservationRepository {
 		$units    = array(); // Birim + sahibi rezervasyon + koltuk.
 		$all      = array();
 		$customer = $req['customer'];
+		// Şema v5 sütunu yalnız göç bittiyse yazılır; aksi hâlde 1.2.1 sütun kümesi (spec §3.0.1).
+		$answers = Schema::columnsReady() ? array( 'answers' => self::encodeAnswers( $req['answers'] ) ) : array();
 		foreach ( $req['slots'] as $i => $slot ) {
 			self::guard(
 				$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
@@ -1578,8 +1621,11 @@ final class ReservationRepository {
 						'session_hash'     => $req['session_hash'],
 						'ip_hash'          => $req['ip_hash'],
 						'capacity'         => $plan[ $i ]['capacity'],
-					),
-					array( '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%d' )
+					) + $answers,
+					array_merge(
+						array( '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%d' ),
+						$answers ? array( '%s' ) : array()
+					)
 				)
 			);
 			$id    = (int) $wpdb->insert_id;

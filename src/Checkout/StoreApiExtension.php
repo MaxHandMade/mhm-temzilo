@@ -1,6 +1,7 @@
 <?php
 /**
- * Store API şema uzantıları: ödeme isteğindeki `mhmtemzilo.slots`, sepet öğesi randevu bilgisi, adet güncelleme geri çağrısı.
+ * Store API şema uzantıları: ödeme isteğindeki `mhmtemzilo.slots` ve `answers`, sepet öğesi randevu bilgisi ve soruları, adet
+ * güncelleme geri çağrısı.
  *
  * @package MhmTemzilo
  */
@@ -10,6 +11,7 @@ namespace MhmTemzilo\Checkout;
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 use Automattic\WooCommerce\StoreApi\Schemas\V1\CartItemSchema;
 use Automattic\WooCommerce\StoreApi\Schemas\V1\CheckoutSchema;
+use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\LockBusyException;
 use MhmTemzilo\Reservation\ReservationRepository;
@@ -77,12 +79,20 @@ final class StoreApiExtension {
 	 */
 	public static function checkoutSchema(): array {
 		return array(
-			'slots' => array(
+			'slots'   => array(
 				'description' => __( 'Chosen appointment start times (ISO-8601, UTC).', 'mhm-temzilo' ),
 				'type'        => array( 'array', 'null' ),
 				'context'     => array( 'view', 'edit' ),
 				'items'       => array( 'type' => 'string' ),
 				'maxItems'    => SlotValidator::MAX_SLOTS,
+			),
+			// 🔴 Tür sırası: `rest_is_boolean` "1"/"true" dizgelerini de kabul eder; dizge önce gelmezse dizge cevap
+			// boolean'a dönerdi (spec §7.2-9).
+			'answers' => array(
+				'description'          => __( 'Answers to the service questions, keyed by question id.', 'mhm-temzilo' ),
+				'type'                 => array( 'object', 'null' ),
+				'context'              => array( 'view', 'edit' ),
+				'additionalProperties' => array( 'type' => array( 'string', 'boolean' ) ),
 			),
 		);
 	}
@@ -105,6 +115,24 @@ final class StoreApiExtension {
 			'duration'   => array( 'type' => 'integer' ) + $ro,
 			'product_id' => array( 'type' => 'integer' ) + $ro,
 			'policy'     => array( 'type' => 'string' ) + $ro,
+			'questions'  => array(
+				'type'  => 'array',
+				'items' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'id'       => array( 'type' => 'string' ),
+						'type'     => array( 'type' => 'string' ),
+						'label'    => array( 'type' => 'string' ),
+						'required' => array( 'type' => 'boolean' ),
+						'help'     => array( 'type' => 'string' ),
+						'options'  => array(
+							'type'  => 'array',
+							'items' => array( 'type' => 'string' ),
+						),
+						'max'      => array( 'type' => 'integer' ),
+					),
+				),
+			) + $ro,
 		);
 	}
 
@@ -112,7 +140,7 @@ final class StoreApiExtension {
 	 * Sepet öğesi verisi.
 	 *
 	 * @param array<string,mixed> $cartItem Sepet satırı.
-	 * @return array{bookable:bool,min:int,max:int,pricing:string,duration:int,product_id:int,policy:string}
+	 * @return array{bookable:bool,min:int,max:int,pricing:string,duration:int,product_id:int,policy:string,questions:list<array<string,mixed>>}
 	 */
 	public static function cartItemData( array $cartItem ): array { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- sözleşme.
 		$product = $cartItem['data'] ?? null; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- sözleşme.
@@ -126,6 +154,7 @@ final class StoreApiExtension {
 				'duration'   => 0,
 				'product_id' => 0,
 				'policy'     => '',
+				'questions'  => array(),
 			);
 		}
 		return array(
@@ -136,7 +165,34 @@ final class StoreApiExtension {
 			'duration'   => $bp->durationMin,
 			'product_id' => $bp->productId,
 			'policy'     => $bp->policyText,
+			'questions'  => self::questions( $bp ),
 		);
+	}
+
+	/**
+	 * Seçicinin çizeceği soru tanımları (kişisel veri yok). Şema göçü bitmeden (`columnsReady()` false) cevap
+	 * saklanamaz: özellik kapalıdır, liste boş (spec §3.0.1).
+	 *
+	 * @param BookableProduct $bp Ürün görünümü.
+	 * @return list<array{id:string,type:string,label:string,required:bool,help:string,options:list<string>,max:int}>
+	 */
+	private static function questions( BookableProduct $bp ): array {
+		if ( ! Schema::columnsReady() ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $bp->questions as $q ) {
+			$out[] = array(
+				'id'       => (string) $q['id'],
+				'type'     => (string) $q['type'],
+				'label'    => (string) $q['label'],
+				'required' => (bool) $q['required'],
+				'help'     => (string) $q['help'],
+				'options'  => array_values( array_map( 'strval', (array) ( $q['options'] ?? array() ) ) ),
+				'max'      => (int) ( $q['max'] ?? 0 ),
+			);
+		}
+		return $out;
 	}
 
 	/**

@@ -16,3 +16,4 @@ after_booking_saved	action	nötr:her kayıttan sonra COMMIT'te genel olay, hiçb
 self_service_allowed	filter	nötr:yalnız daraltır, confirmed dışını açamaz
 customer_changed	action	nötr:COMMIT sonrası bilgi olayı, yetenek açmaz
 product_questions	filter	nötr:soru listesini değiştirir, yetenek açmaz
+validate_answers	filter	nötr:yalnız ek doğrulama hatası döndürür
