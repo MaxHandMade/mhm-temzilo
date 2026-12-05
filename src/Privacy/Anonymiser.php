@@ -28,7 +28,7 @@ final class Anonymiser {
 	public const MARKER = ReservationRepository::ANONYMISED;
 
 	/** Değerleri iğneyle (ad/e-posta/telefon) EŞLEŞTİRİLMEYEN işlevsel anahtarlar ("Can" adı "cancelled" değerini silmesin). */
-	private const FUNCTIONAL_KEYS = array( 'from', 'to', 'reason', 'notify', 'order_id', 'sequence', 'until', 'hours', 'counted', 'type', 'status' );
+	private const FUNCTIONAL_KEYS = array( 'from', 'to', 'reason', 'notify', 'order_id', 'sequence', 'until', 'hours', 'counted', 'type', 'status', 'by' );
 
 	/** Tek sorguda işlenen en çok kimlik. */
 	private const CHUNK = 200;

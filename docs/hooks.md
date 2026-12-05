@@ -21,6 +21,7 @@ One row per hook. `Since` is the first plugin version that fires the hook.
 | `mhmtemzilo_card_hold_minutes` | filter | `int $minutes` | `int` | Minutes a card payment holds its time (minimum 15). | 1.0.0 |
 | `mhmtemzilo_transfer_methods` | filter | `list<string> $gateway_ids` | `list<string>` | Payment gateway ids treated as bank-transfer style (on-hold with a deadline). | 1.0.0 |
 | `mhmtemzilo_lock_timeout` | filter | `int $seconds` | `int` | Seconds to wait for a booking lock (default `10`; clamped to 0-60). | 1.0.0 |
+| `mhmtemzilo_self_service_allowed` | filter | `bool $allowed`, `\MhmTemzilo\Reservation\Reservation $reservation`, `string $action`, `string $reason` | `bool` | When a customer's cancel or reschedule request is checked. `$action` is `cancel` or `reschedule`; `$reason` is empty when the request is allowed, otherwise a short code. Returning `false` refuses the request; returning `true` never allows a request the built-in rules refused (only confirmed appointments can pass). | 1.3.0 |
 
 ### `mhmtemzilo_after_booking_saved` context values
 

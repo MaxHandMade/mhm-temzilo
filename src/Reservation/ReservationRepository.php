@@ -446,15 +446,16 @@ final class ReservationRepository {
 	 * @param bool               $countChange    Değişiklik sayılsın mı.
 	 * @param bool               $notify         Müşteriye bildirilsin mi (olaya geçer).
 	 * @param int|null           $expectSequence Beklenen `sequence` (null = denetleme); tutmazsa no-op.
+	 * @param string             $by             Kim taşıdı: admin|customer (olaya `by` olarak yazılır).
 	 * @return bool Uygulandı mı (false = bayat karar, hiçbir şey yazılmadı).
 	 * @throws SlotTakenException Yeni saat dolu.
 	 * @throws \LogicException Rezervasyon yok ya da etkin değil.
 	 */
-	public static function reschedule( int $id, \DateTimeImmutable $newStartUtc, bool $countChange, bool $notify, ?int $expectSequence = null ): bool {
+	public static function reschedule( int $id, \DateTimeImmutable $newStartUtc, bool $countChange, bool $notify, ?int $expectSequence = null, string $by = 'admin' ): bool {
 		$new_start = $newStartUtc->setTimezone( new \DateTimeZone( 'UTC' ) );
 		$buffer    = Rules::load()->bufferMin;
 		return self::transact(
-			static function () use ( $id, $new_start, $countChange, $notify, $expectSequence, $buffer ): bool {
+			static function () use ( $id, $new_start, $countChange, $notify, $expectSequence, $buffer, $by ): bool {
 				global $wpdb;
 				$r = self::lockById( $id );
 				if ( null === $r || ( ! $r->isActive() && 'conflict' !== $r->status ) ) {
@@ -498,6 +499,7 @@ final class ReservationRepository {
 						'from'    => $r->startsAt->format( 'c' ),
 						'to'      => $new_start->format( 'c' ),
 						'counted' => $countChange,
+						'by'      => $by,
 					)
 				);
 				if ( $conflict ) {

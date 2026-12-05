@@ -8,6 +8,8 @@
  *  - `quota`: Temzilo'nun kötüye kullanım önleme sınırı. Müşteri başına ödenmemiş bekleyen tutma (hold) sayısını
  *    sınırlar (güvenlik), her sürümde aynıdır, hiçbir yerde yükseltmeye bağlanmaz (Karar R2). Yalnız aşağıdaki
  *    kimlikler ve dosyalar muaftır; başka bir dosyada ya da başka bir `quota` kimliğinde kapı yine başarısız olur.
+ *  - `limit_reached`: `SelfService\Policy` ret kodu; müşterinin kendi randevusunu en çok kaç kez taşıyabileceğini söyleyen
+ *    yönetici ayarı (`maxCustomerReschedules`). Her sürümde aynıdır, yükseltmeye bağlanmaz. Yalnız o dosyada muaftır.
  *
  * @package MhmTemzilo
  */
@@ -35,6 +37,7 @@ $exemptions = array(
 	'src/Checkout/CheckoutFlow.php'               => array( 'HoldQuotaException', 'mhmtemzilo_hold_quota' ),
 	'src-react/checkout/api.js'                   => array( 'mhmtemzilo_hold_quota' ),
 	'src-react/checkout/Picker.js'                => array( 'mhmtemzilo_hold_quota' ),
+	'src/SelfService/Policy.php'                   => array( 'limit_reached' ),
 );
 
 $files = array();
