@@ -285,11 +285,16 @@ function PickerBody( { item, ext, setExtensionData } ) {
 		} );
 		return out;
 	}, [ answers, questions ] );
+	const hadQuestionsRef = useRef( false );
 	const answersSig = JSON.stringify( answersPayload( questions, values ) );
 	useEffect( () => {
+		// Never had questions: no call. Had some and the list emptied: send {} so stale answers do not stay.
 		if ( questions.length ) {
-			setterRef.current( NAMESPACE, 'answers', JSON.parse( answersSig ) );
+			hadQuestionsRef.current = true;
+		} else if ( ! hadQuestionsRef.current ) {
+			return;
 		}
+		setterRef.current( NAMESPACE, 'answers', JSON.parse( answersSig ) );
 	}, [ questions, answersSig ] );
 	// One validation error per invalid question (`mhmtemzilo-answer-<id>`); a changed message is set again, an
 	// unchanged one is left alone so a shown error is not hidden again.
@@ -897,17 +902,17 @@ function PickerBody( { item, ext, setExtensionData } ) {
 					<p className="mhmtemzilo-picker__policy">{ ext.policy }</p>
 				) : null }
 			</div>
+			{ showError ? (
+				<p className="mhmtemzilo-picker__error" role="alert">
+					{ validationError.message }
+				</p>
+			) : null }
 			<Questions
 				questions={ questions }
 				values={ values }
 				errors={ shownQuestionErrors }
 				onChange={ changeAnswer }
 			/>
-			{ showError ? (
-				<p className="mhmtemzilo-picker__error" role="alert">
-					{ validationError.message }
-				</p>
-			) : null }
 		</section>
 	);
 }

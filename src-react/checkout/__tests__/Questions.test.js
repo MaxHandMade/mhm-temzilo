@@ -339,6 +339,55 @@ describe( 'Questions in the picker', () => {
 		);
 	} );
 
+	test( 'list_emptying_sends_empty_answers_and_clears_question_keys', async () => {
+		mockApi();
+		const setExtensionData = jest.fn();
+		const props = { checkoutExtensionData: { setExtensionData } };
+		const { rerender } = render(
+			<Picker cart={ cart( { questions: QUESTIONS } ) } { ...props } />
+		);
+		await ready();
+		fireEvent.click(
+			screen.getByRole( 'checkbox', { name: 'There are pets at home' } )
+		);
+		await waitFor( () =>
+			expect( lastAnswers( setExtensionData ) ).toEqual( { pets: true } )
+		);
+		expect(
+			select( VALIDATION ).getValidationError( 'mhmtemzilo-answer-rooms' )
+		).toBeDefined();
+		rerender( <Picker cart={ cart( { questions: [] } ) } { ...props } /> );
+		await waitFor( () =>
+			expect( lastAnswers( setExtensionData ) ).toEqual( {} )
+		);
+		expect(
+			select( VALIDATION ).getValidationError( 'mhmtemzilo-answer-rooms' )
+		).toBeUndefined();
+		expect(
+			screen.queryByRole( 'group', { name: 'A few questions' } )
+		).toBeNull();
+	} );
+
+	test( 'time_error_precedes_the_questions_section', async () => {
+		setup( { questions: QUESTIONS } );
+		await ready();
+		act( () => {
+			dispatch( VALIDATION ).setValidationErrors( {
+				'mhmtemzilo-slots': { message: 'Pick a time.', hidden: false },
+			} );
+		} );
+		const error = await screen.findByText( 'Pick a time.' );
+		const fieldset = screen.getByRole( 'group', {
+			name: 'A few questions',
+		} );
+		expect(
+			// eslint-disable-next-line no-bitwise
+			error.compareDocumentPosition( fieldset ) &
+				window.Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect( fieldset.nextElementSibling ).toBeNull();
+	} );
+
 	test( 'no_questions_means_no_section_no_answers_call_and_same_dom', async () => {
 		const plain = setup( {} );
 		await ready();
