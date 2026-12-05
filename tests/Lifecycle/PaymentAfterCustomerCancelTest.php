@@ -51,4 +51,15 @@ class PaymentAfterCustomerCancelTest extends TemziloTestCase {
 		\MhmTemzilo\Lifecycle\PaymentListener::onPaid( $oid );
 		$this->assertSame( array(), $this->conflicts, 'ödenmiş randevunun müşteri iptali çakışma sayılmaz' );
 	}
+
+	public function test_late_payment_note_does_not_blame_an_administrator(): void {
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'held', 'awaiting_transfer', '+24 hours', array( '2026-11-18T07:00:00Z' ) );
+		$this->order( $oid )->update_status( 'on-hold' );
+		ReservationRepository::release( $ids[0], 'cancelled', array( 'reason' => 'customer' ) );
+		$this->order( $oid )->update_status( 'processing' );
+		$notes = implode( "\n", $this->notes( $oid ) );
+		$this->assertStringContainsString( 'payment arrived for a booking that was cancelled before the payment arrived', $notes );
+		$this->assertStringNotContainsString( 'by an administrator', $notes );
+		$this->assertSame( 'admin_cancelled_paid', $this->conflicts[0][2], 'neden kodu aynı' );
+	}
 }

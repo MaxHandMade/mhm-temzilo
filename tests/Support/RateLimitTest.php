@@ -109,4 +109,22 @@ class RateLimitTest extends TemziloTestCase {
 		$this->assertSame( 429, rest_do_request( $req )->get_status() );
 		$wp_rest_server = null; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 	}
+
+	public function test_long_windows_change_key_only_at_boundary(): void {
+		foreach ( array(
+			600  => '06:10:00',
+			3600 => '07:00:00',
+		) as $window => $boundary ) {
+			$subj = 'subj-w' . $window;
+			Clock::freeze( new \DateTimeImmutable( '2026-11-16T06:00:00Z' ) ); // Pencere başı (6 sa = 600 ve 3600'ün katı).
+			$this->assertTrue( RateLimit::hit( 'unit', $subj, 1, $window ), "{$window}: ilk" );
+			$last = ( new \DateTimeImmutable( '2026-11-16T' . $boundary . 'Z' ) )->modify( '-1 second' );
+			Clock::freeze( $last );
+			$this->assertFalse( RateLimit::hit( 'unit', $subj, 1, $window ), "{$window}: sınırdan 1 sn önce aynı pencere" );
+			$this->assertFalse( RateLimit::peek( 'unit', $subj, 1, $window ) );
+			Clock::freeze( new \DateTimeImmutable( '2026-11-16T' . $boundary . 'Z' ) );
+			$this->assertTrue( RateLimit::peek( 'unit', $subj, 1, $window ), "{$window}: sınırda yeni anahtar" );
+			$this->assertTrue( RateLimit::hit( 'unit', $subj, 1, $window ) );
+		}
+	}
 }

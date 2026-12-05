@@ -352,13 +352,24 @@ final class PaymentListener {
 	 * @param int $id Rezervasyon.
 	 */
 	private static function cancelledWhileUnpaid( int $id ): bool {
+		$last = self::lastCancel( $id );
+		return null !== $last && in_array( $last['reason'] ?? null, array( 'admin', 'customer' ), true ) && 'held' === ( $last['from'] ?? null );
+	}
+
+	/**
+	 * Son `cancelled` geçişinin olay verisi (yoksa null).
+	 *
+	 * @param int $id Rezervasyon.
+	 * @return array<string,mixed>|null
+	 */
+	private static function lastCancel( int $id ): ?array {
 		$last = null;
 		foreach ( EventLog::for( $id ) as $e ) {
 			if ( 'status' === $e['type'] && 'cancelled' === ( $e['data']['to'] ?? null ) ) {
-				$last = $e['data'];
+				$last = (array) $e['data'];
 			}
 		}
-		return null !== $last && in_array( $last['reason'] ?? null, array( 'admin', 'customer' ), true ) && 'held' === ( $last['from'] ?? null );
+		return $last;
 	}
 
 	/**
@@ -370,15 +381,23 @@ final class PaymentListener {
 	 * @return list<int> Yeni işaretlenenler.
 	 */
 	private static function flagAdminCancelled( int $orderId, array $rows ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		$ids = array();
+		$ids      = array();
+		$by_admin = true;
 		foreach ( $rows as $r ) {
 			$marked = ReservationRepository::recordOnce( $r->id, 'admin_cancelled_paid', array( 'order_id' => $orderId ), array( 'expect_status' => array( 'cancelled' ) ), array() );
 			if ( null !== $marked ) {
-				$ids[] = $r->id;
+				$ids[]    = $r->id;
+				$by_admin = $by_admin && 'admin' === ( self::lastCancel( $r->id )['reason'] ?? null );
 			}
 		}
 		if ( $ids ) {
-			self::note( $orderId, __( 'MHM Temzilo: payment arrived for a booking that was cancelled by an administrator before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually.', 'mhm-temzilo' ) );
+			// Müşteri iptalinde (ya da karışık) "yönetici" denmez; çakışma neden kodu aynı kalır.
+			self::note(
+				$orderId,
+				$by_admin
+					? __( 'MHM Temzilo: payment arrived for a booking that was cancelled by an administrator before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually.', 'mhm-temzilo' )
+					: __( 'MHM Temzilo: payment arrived for a booking that was cancelled before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually.', 'mhm-temzilo' )
+			);
 		}
 		return $ids;
 	}

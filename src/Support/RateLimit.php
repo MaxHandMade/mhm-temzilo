@@ -28,7 +28,8 @@ final class RateLimit {
 	 */
 	public static function hit( string $bucket, string $subject, int $limit, int $window ): bool {
 		$key = self::key( $bucket, $subject, $window );
-		$ttl = 2 * $window;
+		// Anahtar pencere sınırında değişir; 2 pencere ömrü eski anahtarın sınırda erken silinmesini önler (0/negatif pencereye karşı en az 2 sn).
+		$ttl = 2 * max( 1, $window );
 
 		if ( wp_using_ext_object_cache() ) {
 			wp_cache_add( $key, 0, self::CACHE_GROUP, $ttl );
@@ -43,6 +44,9 @@ final class RateLimit {
 
 	/**
 	 * Sayacı artırmadan sınırın içinde olup olmadığına bakar.
+	 *
+	 * Sınır: sayaç `$limit`'e EŞİTKEN hâlâ true döner (`hit` ile aynı `<=`); yani `peek` "bir sonraki `hit` geçer mi" değil,
+	 * "şu ana kadar sınır aşıldı mı" sorusunu yanıtlar. Sayaç tam `$limit`'teyken `peek` true der ama sonraki `hit` false döner.
 	 *
 	 * @param string $bucket  Kova adı.
 	 * @param string $subject Özne.
