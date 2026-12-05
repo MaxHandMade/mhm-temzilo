@@ -446,8 +446,11 @@ final class ReservationRepository {
 	 * @param bool               $countChange    Değişiklik sayılsın mı.
 	 * @param bool               $notify         Müşteriye bildirilsin mi (olaya geçer).
 	 * @param int|null           $expectSequence Beklenen `sequence` (null = denetleme); tutmazsa no-op.
-	 * @param string             $by             Kim taşıdı: admin|customer (olaya `by` olarak yazılır).
+	 * @param string             $by             Kim taşıdı: admin|customer (olaya `by` olarak yazılır). `customer` iken kilit altında:
+	 *                                           durum `confirmed` değilse false; aynı siparişin başka etkin satırı yeni başlangıçtaysa
+	 *                                           SameOrderStartException. `admin` yolu denetimsiz (1.2.1 davranışı).
 	 * @return bool Uygulandı mı (false = bayat karar, hiçbir şey yazılmadı).
+	 * @throws SameOrderStartException Müşteri taşıması: kardeş randevu aynı başlangıçta.
 	 * @throws SlotTakenException Yeni saat dolu.
 	 * @throws \LogicException Rezervasyon yok ya da etkin değil.
 	 */
@@ -458,11 +461,18 @@ final class ReservationRepository {
 			static function () use ( $id, $new_start, $countChange, $notify, $expectSequence, $buffer, $by ): bool {
 				global $wpdb;
 				$r = self::lockById( $id );
+				// Müşteri yalnız onaylı randevuyu taşır; başka durum bayat karardır (yönetici yolu değişmez).
+				if ( 'customer' === $by && null !== $r && 'confirmed' !== $r->status ) {
+					return false;
+				}
 				if ( null === $r || ( ! $r->isActive() && 'conflict' !== $r->status ) ) {
 					throw new \LogicException( 'mhmtemzilo_reservation_not_active' );
 				}
 				if ( null !== $expectSequence && $expectSequence !== $r->sequence ) {
 					return false;
+				}
+				if ( 'customer' === $by && self::siblingStartsAt( $r, $new_start ) ) {
+					throw new SameOrderStartException();
 				}
 				$conflict = 'conflict' === $r->status;
 				$duration = (int) ( ( $r->endsAt->getTimestamp() - $r->startsAt->getTimestamp() ) / 60 );
@@ -524,6 +534,22 @@ final class ReservationRepository {
 			static fn(): array => array( $new_start ),
 			array( self::resourceLock( Units::RESOURCE_ID ) )
 		);
+	}
+
+	/**
+	 * Aynı siparişin DİĞER etkin satırlarından biri `$start`'ta başlıyor mu? Düz okuma (satır kilidi yok): başlangıç yazan her
+	 * yol kaynak kilidini alır; çağıran kaynak kilidini tutarken kardeşlerin başlangıçları değişemez (spec §3.2.4 adım 5).
+	 *
+	 * @param Reservation        $r     Taşınan rezervasyon.
+	 * @param \DateTimeImmutable $start Yeni başlangıç (UTC).
+	 */
+	private static function siblingStartsAt( Reservation $r, \DateTimeImmutable $start ): bool {
+		global $wpdb;
+		if ( null === $r->orderId ) {
+			return false;
+		}
+		$n = (int) self::scalar( $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE order_id = %d AND id <> %d AND FIND_IN_SET(status, %s) AND starts_at = %s', Schema::table( 'reservations' ), $r->orderId, $r->id, implode( ',', self::ACTIVE ), $start->format( self::FMT ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; taze okuma gerekir (önbellek kardeş başlangıcını bozar).
+		return $n > 0;
 	}
 
 	/**

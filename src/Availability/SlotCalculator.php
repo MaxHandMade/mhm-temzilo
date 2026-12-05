@@ -158,7 +158,7 @@ final class SlotCalculator {
 
 	/**
 	 * Taşımada kaplanacak süre (dk) — `ReservationRepository::reschedule()` formülü: tutulan birim sayısı × `Rules::STEP`
-	 * (ara 0; ara eski birimlerde korunur); birimi yoksa süre + güncel ara.
+	 * (ara 0; ara eski birimlerde korunur); birimi yoksa süre (+ güncel ara yalnız `conflict` satırda).
 	 *
 	 * @param Reservation $r Rezervasyon.
 	 */
@@ -168,7 +168,8 @@ final class SlotCalculator {
 		if ( $held > 0 ) {
 			return $held * Rules::STEP;
 		}
-		return (int) ( ( $r->endsAt->getTimestamp() - $r->startsAt->getTimestamp() ) / 60 ) + Rules::load()->bufferMin;
+		// `reschedule()` güncel arayı yalnız `conflict` satıra ekler; diğer birimsiz satırlar yalnız süreyi alır.
+		return (int) ( ( $r->endsAt->getTimestamp() - $r->startsAt->getTimestamp() ) / 60 ) + ( 'conflict' === $r->status ? Rules::load()->bufferMin : 0 );
 	}
 
 	/**

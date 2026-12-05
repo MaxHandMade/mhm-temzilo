@@ -329,7 +329,7 @@ final class PaymentListener {
 		// Yönetici ÖDEMEDEN ÖNCE iptal ettiği randevunun siparişi sonradan ödendi (Task 13 I1): saat yeniden ALINMAZ,
 		// sessizce de yutulmaz → not + çakışma e-postası. Satır başına bir kez. Ödenmiş randevunun yönetici iptali
 		// sonraki "ödendi" olaylarında (completed, payment_complete yinelemesi, sync) çakışma SAYILMAZ (Task 13 N1).
-		$admin_cancelled = array_values( array_filter( $by( 'cancelled' ), static fn( Reservation $r ): bool => ! in_array( $r->paymentState, array( 'paid', 'free' ), true ) && self::cancelledByAdminWhileUnpaid( $r->id ) ) );
+		$admin_cancelled = array_values( array_filter( $by( 'cancelled' ), static fn( Reservation $r ): bool => ! in_array( $r->paymentState, array( 'paid', 'free' ), true ) && self::cancelledWhileUnpaid( $r->id ) ) );
 		$adm_ids         = $admin_cancelled ? self::flagAdminCancelled( $orderId, $admin_cancelled ) : array();
 
 		// Aynı siparişte iki tür birden: tek birleşik çakışma (tek e-posta).
@@ -346,18 +346,19 @@ final class PaymentListener {
 	}
 
 	/**
-	 * Son `cancelled` geçişi yöneticinin (`reason=admin`, Admin\RestController) ödenmemiş tutmayı (`from=held`) iptali mi?
+	 * Son `cancelled` geçişi yöneticinin (`reason=admin`) ya da müşterinin (`reason=customer`) ödenmemiş tutmayı (`from=held`)
+	 * iptali mi? (`free` ödenmiş sayılır: süzgeç çağıranda.)
 	 *
 	 * @param int $id Rezervasyon.
 	 */
-	private static function cancelledByAdminWhileUnpaid( int $id ): bool {
+	private static function cancelledWhileUnpaid( int $id ): bool {
 		$last = null;
 		foreach ( EventLog::for( $id ) as $e ) {
 			if ( 'status' === $e['type'] && 'cancelled' === ( $e['data']['to'] ?? null ) ) {
 				$last = $e['data'];
 			}
 		}
-		return null !== $last && 'admin' === ( $last['reason'] ?? null ) && 'held' === ( $last['from'] ?? null );
+		return null !== $last && in_array( $last['reason'] ?? null, array( 'admin', 'customer' ), true ) && 'held' === ( $last['from'] ?? null );
 	}
 
 	/**
