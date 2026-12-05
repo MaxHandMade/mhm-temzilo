@@ -71,7 +71,7 @@ final class Questions {
 	 */
 	public static function validateForSave( array $items ): true|\WP_Error { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- yöntem adları sözleşmeyle camelCase.
 		if ( ! array_is_list( $items ) || count( $items ) > self::MAX ) {
-			return new \WP_Error( 'mhmtemzilo_questions_count', __( 'Temzilo: a service can ask up to 10 questions.', 'mhm-temzilo' ) );
+			return new \WP_Error( 'mhmtemzilo_questions_count', __( 'Temzilo: a service can ask up to 10 questions. Nothing was saved.', 'mhm-temzilo' ) );
 		}
 		$seen  = array();
 		$total = 0;
@@ -173,7 +173,7 @@ final class Questions {
 			'id'       => $id,
 			'type'     => $type,
 			'label'    => $label,
-			'required' => ! empty( $q['required'] ),
+			'required' => self::strictBool( $q['required'] ?? false ),
 			'help'     => $help,
 		);
 		if ( isset( self::TEXT_LIMITS[ $type ] ) ) {
@@ -197,6 +197,15 @@ final class Questions {
 			$out['options'] = $options;
 		}
 		return $out;
+	}
+
+	/**
+	 * Yalnız gerçek doğru değerler true sayılır ("false", "no", boş metin false'tur).
+	 *
+	 * @param mixed $v Ham değer.
+	 */
+	private static function strictBool( mixed $v ): bool { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- yöntem adları sözleşmeyle camelCase.
+		return true === $v || 1 === $v || '1' === $v;
 	}
 
 	/**

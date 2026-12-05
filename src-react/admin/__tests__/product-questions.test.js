@@ -143,6 +143,24 @@ describe( 'product question editor', () => {
 		expect( hidden( container )[ 0 ].max ).toBeUndefined();
 	} );
 
+	test( 'type change clamps max into the new range, else resets to the default', () => {
+		const { container } = render(
+			<Editor initial={ [ q( 'a', { type: 'textarea', max: 1500 } ) ] } />
+		);
+		fireEvent.change( screen.getByLabelText( 'Type' ), {
+			target: { value: 'text' },
+		} );
+		expect( screen.getByLabelText( 'Max characters' ) ).toHaveValue( 500 );
+		expect( hidden( container )[ 0 ].max ).toBe( 500 );
+		fireEvent.change( screen.getByLabelText( 'Max characters' ), {
+			target: { value: '800' },
+		} );
+		fireEvent.change( screen.getByLabelText( 'Type' ), {
+			target: { value: 'textarea' },
+		} );
+		expect( hidden( container )[ 0 ].max ).toBe( 800 );
+	} );
+
 	test( 'required and help text are written', () => {
 		const { container } = render( <Editor initial={ [ q( 'a' ) ] } /> );
 		fireEvent.click( screen.getByLabelText( 'Required' ) );

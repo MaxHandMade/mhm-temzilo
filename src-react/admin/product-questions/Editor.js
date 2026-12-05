@@ -105,6 +105,19 @@ const serialise = ( rows ) => {
 	} );
 };
 
+/**
+ * Type change: keep `max` only when it fits the new type's range; otherwise fall back to that type's default.
+ *
+ * @param {Object} r    Row.
+ * @param {string} type New type.
+ * @return {Object} Row changes.
+ */
+const changeType = ( r, type ) => {
+	const n = parseInt( r.max, 10 );
+	const fits = CEILING[ type ] && n >= 1 && n <= CEILING[ type ];
+	return { type, max: fits ? r.max : '' };
+};
+
 const row = {
 	display: 'flex',
 	flexWrap: 'wrap',
@@ -192,7 +205,7 @@ export default function Editor( { initial } ) {
 								id={ `${ id }-type` }
 								value={ r.type }
 								onChange={ ( e ) =>
-									patch( i, { type: e.target.value } )
+									patch( i, changeType( r, e.target.value ) )
 								}
 							>
 								{ TYPES().map( ( t ) => (

@@ -147,6 +147,30 @@ class QuestionsMetaTest extends TemziloTestCase {
 		$this->assertSame( '', (string) get_post_meta( $id, Questions::META, true ) );
 	}
 
+	public function test_case_variant_duplicate_ids_rejected_on_save(): void {
+		$r = Questions::validateForSave( array( $this->q( 'Rooms' ), $this->q( 'rooms' ) ) );
+		$this->assertInstanceOf( \WP_Error::class, $r );
+		$id = $this->product();
+		$this->save_with( $id, array( '_mhmappt_questions_json' => wp_json_encode( array( $this->q( 'Rooms' ), $this->q( 'rooms' ) ) ) ) );
+		$this->assertSame( '', (string) get_post_meta( $id, Questions::META, true ) );
+	}
+
+	public function test_required_is_strict_boolean_through_the_filter_path(): void {
+		$id = $this->product();
+		add_filter(
+			'mhmtemzilo_product_questions',
+			fn() => array(
+				$this->q( 'a', array( 'required' => 'false' ) ),
+				$this->q( 'b', array( 'required' => 'no' ) ),
+				$this->q( 'c', array( 'required' => '' ) ),
+				$this->q( 'd', array( 'required' => true ) ),
+				$this->q( 'e', array( 'required' => 1 ) ),
+				$this->q( 'f', array( 'required' => '1' ) ),
+			)
+		);
+		$this->assertSame( array( false, false, false, true, true, true ), array_column( Questions::forProduct( $id ), 'required' ) );
+	}
+
 	public function test_validate_rejects_bad_fields_and_accepts_good(): void {
 		$this->assertTrue( Questions::validateForSave( array( $this->q( 'a' ) ) ) );
 		$this->assertInstanceOf( \WP_Error::class, Questions::validateForSave( array( $this->q( 'a', array( 'label' => str_repeat( 'x', 191 ) ) ) ) ) );
