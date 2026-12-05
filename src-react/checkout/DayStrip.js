@@ -49,6 +49,7 @@ export default function DayStrip( {
 	onPick,
 	picksByDay = {},
 	multi = false,
+	uncounted = false,
 } ) {
 	const ref = useRef( null );
 
@@ -81,9 +82,8 @@ export default function DayStrip( {
 			>
 				{ days.map( ( d ) => {
 					const parts = dayParts( d.date );
-					// A day without a count (manage screen: counts are not known up front) is open when `open`.
-					const counted = Number.isInteger( d.free );
-					const available = d.open && ( ! counted || d.free > 0 );
+					// `uncounted` (manage screen: per-day counts are not known up front): an open day is available, no count shown.
+					const available = d.open && ( uncounted || d.free > 0 );
 					const picked = picksByDay[ d.date ] || 0;
 					if ( ! available ) {
 						const label = d.open
@@ -111,10 +111,10 @@ export default function DayStrip( {
 							</button>
 						);
 					}
-					const badge =
-						multi && picked > 0
-							? chosenBadge( picked )
-							: counted && freeBadge( d.free );
+					let badge = uncounted ? null : freeBadge( d.free );
+					if ( multi && picked > 0 ) {
+						badge = chosenBadge( picked );
+					}
 					const active = activeDay === d.date;
 					return (
 						<button
@@ -147,7 +147,7 @@ export default function DayStrip( {
 								className="mhmtemzilo-picker__badge"
 								aria-hidden="true"
 							>
-								{ badge || null }
+								{ badge }
 							</span>
 						</button>
 					);

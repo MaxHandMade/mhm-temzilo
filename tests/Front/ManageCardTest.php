@@ -82,6 +82,8 @@ class ManageCardTest extends TemziloTestCase {
 		[ $oid ] = $this->guest_booking();
 		$html    = $this->page( $oid );
 		$this->assertStringContainsString( 'mhmtemzilo-appointment__card', $html );
+		$css = implode( ' ', (array) wp_styles()->get_data( OrderDisplay::STYLE_HANDLE, 'after' ) );
+		$this->assertStringNotContainsString( 'mhmtemzilo-manage', $css, 'kart CSS değişmedi: yönet kuralları ayrı stil dosyasında' );
 		$this->assertStringEndsWith( "</section>\n", $html, '1.2.1 ile bayt eşit: karttan sonra hiçbir şey' );
 		$this->assertStringNotContainsString( 'mhmtemzilo-manage', $html );
 		$this->assertStringNotContainsString( 'noscript', $html );
@@ -99,6 +101,7 @@ class ManageCardTest extends TemziloTestCase {
 		$this->assertStringContainsString( 'data-sequence="', $html );
 		$this->assertStringContainsString( 'data-nonce="' . wp_create_nonce( 'wp_rest' ) . '"', $html );
 		$this->assertStringNotContainsString( 'data-auth="', $html, 'üyede belirteç yok' );
+		$this->assertStringNotContainsString( 'data-key=', $html, 'üyede sipariş anahtarı hiç yok' );
 		$this->assertStringContainsString( '<noscript>', $html );
 		$this->assertStringContainsString( self::CONTACT, $html );
 	}
@@ -122,6 +125,7 @@ class ManageCardTest extends TemziloTestCase {
 		$this->assertStringContainsString( 'data-auth="' . $token . '"', $html );
 		$this->assertStringContainsString( 'data-actions="[&quot;cancel&quot;,&quot;reschedule&quot;]"', $html );
 		$this->assertStringNotContainsString( 'data-nonce=', $html, 'misafirde nonce yok' );
+		$this->assertStringContainsString( 'data-key="' . esc_attr( $this->order( $oid )->get_order_key() ) . '"', $html, 'oturum ortasında dolarsa yeni bağlantı istenebilsin' );
 		$this->assertTrue( wp_script_is( 'mhmtemzilo-manage', 'enqueued' ) );
 	}
 
@@ -251,7 +255,10 @@ class ManageCardTest extends TemziloTestCase {
 		wp_deregister_script( 'mhmtemzilo-manage' );
 		Clock::freeze( new \DateTimeImmutable( '2026-11-16T08:00:00Z' ) );
 		$this->page( $oid );
-		$this->assertFalse( wp_script_is( 'mhmtemzilo-manage', 'registered' ), 'eylem yok: kayıt bile yok' );
+		$this->assertFalse( wp_script_is( 'mhmtemzilo-manage', 'enqueued' ), 'eylem yok: betik kuyrukta değil' );
+		if ( is_readable( MHMTEMZILO_DIR . '/build/front/style-manage.css' ) ) {
+			$this->assertTrue( wp_style_is( 'mhmtemzilo-manage', 'enqueued' ), 'contact durumu da biçimlenir: stil kuyrukta' );
+		}
 	}
 
 	public function test_template_overridable(): void {

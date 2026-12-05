@@ -79,6 +79,89 @@ describe( 'manage screen', () => {
 		expect( screen.queryByRole( 'dialog' ) ).toBeNull();
 	} );
 
+	it( 'is a real modal: fixed overlay on <body>, background inert, backdrop click closes, focus returns to the opener', () => {
+		const { container } = mount();
+		const opener = screen.getByRole( 'button', {
+			name: 'Cancel appointment',
+		} );
+		fireEvent.click( opener );
+		const overlay = document.body.querySelector(
+			'.mhmtemzilo-manage__overlay'
+		);
+		expect( overlay ).not.toBeNull();
+		expect( overlay.parentElement.parentElement ).toBe( document.body );
+		expect( container ).toHaveAttribute( 'inert' );
+		// A click inside the dialog does not close it.
+		fireEvent.mouseDown( screen.getByRole( 'dialog' ) );
+		expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
+		fireEvent.mouseDown( overlay );
+		expect( screen.queryByRole( 'dialog' ) ).toBeNull();
+		expect( container ).not.toHaveAttribute( 'inert' );
+		expect(
+			document.body.querySelector( '.mhmtemzilo-manage__overlay' )
+		).toBeNull();
+		expect( opener ).toHaveFocus();
+
+		// "Keep appointment" and Escape return focus as well.
+		fireEvent.click( opener );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Keep appointment' } )
+		);
+		expect( opener ).toHaveFocus();
+		fireEvent.click( opener );
+		fireEvent.keyDown( screen.getByRole( 'dialog' ), { key: 'Escape' } );
+		expect( opener ).toHaveFocus();
+	} );
+
+	it( 'returns focus to "Change time" when the picker closes', async () => {
+		apiFetch.mockResolvedValue( { slots } );
+		mount();
+		const opener = screen.getByRole( 'button', { name: 'Change time' } );
+		fireEvent.click( opener );
+		await screen.findByRole( 'button', { name: '10:00' } );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Keep current time' } )
+		);
+		expect(
+			screen.getByRole( 'button', { name: 'Change time' } )
+		).toHaveFocus();
+	} );
+
+	it( 'explains a stale booking', async () => {
+		apiFetch.mockRejectedValue( {
+			code: 'mhmtemzilo_stale',
+			message: 'server text',
+			data: { status: 409 },
+		} );
+		mount();
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Cancel appointment' } )
+		);
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Yes, cancel' } )
+		);
+		await waitFor( () =>
+			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
+				'This booking changed in the meantime. Please reload the page.'
+			)
+		);
+	} );
+
+	it( 'a guest with a token whose link expires mid-session can ask for a new link', async () => {
+		apiFetch.mockRejectedValue( {
+			code: 'mhmtemzilo_not_found',
+			message: 'x',
+			data: { status: 404 },
+		} );
+		mount( { auth: 'tok', orderKey: 'wc_order_abc' } );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Change time' } )
+		);
+		expect(
+			await screen.findByRole( 'button', { name: 'Send me a new link' } )
+		).toBeInTheDocument();
+	} );
+
 	it( 'sends expect_sequence on cancel and announces the result politely', async () => {
 		apiFetch.mockResolvedValue( {
 			message: 'Your appointment has been cancelled.',

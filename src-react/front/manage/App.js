@@ -39,6 +39,12 @@ function errorText( error ) {
 	if ( 404 === error?.data?.status ) {
 		return EXPIRED();
 	}
+	if ( 'mhmtemzilo_stale' === error?.code ) {
+		return __(
+			'This booking changed in the meantime. Please reload the page.',
+			'mhm-temzilo'
+		);
+	}
 	if ( error?.message ) {
 		return error.message;
 	}
@@ -71,6 +77,9 @@ export default function App( {
 	const [ slotsError, setSlotsError ] = useState( false );
 	const [ reload, setReload ] = useState( 0 );
 	const moveBtn = useRef( null );
+	const cancelBtn = useRef( null );
+	// Which opener gets focus back when the picker / dialog closes (the opener may have re-rendered meanwhile).
+	const focusBack = useRef( null );
 	const liveRef = useRef( null );
 
 	const days = ( booking.days || [] ).map( ( date ) => ( {
@@ -202,13 +211,27 @@ export default function App( {
 			.finally( () => setBusy( false ) );
 	}
 
+	function openCancel() {
+		setFailure( '' );
+		focusBack.current = cancelBtn;
+		setPhase( 'cancel' );
+	}
+
 	function openMove() {
+		focusBack.current = moveBtn;
 		setFailure( '' );
 		setLive( '' );
 		setPicked( null );
 		setDay( ( prev ) => prev || days[ 0 ]?.date || '' );
 		setPhase( 'move' );
 	}
+
+	useEffect( () => {
+		if ( 'move' !== phase && 'cancel' !== phase && focusBack.current ) {
+			focusBack.current.current?.focus();
+			focusBack.current = null;
+		}
+	}, [ phase ] );
 
 	const titleId = `mhmtemzilo-cancel-title-${ booking.id }`;
 	const canCancel = actions.includes( 'cancel' );
@@ -263,13 +286,13 @@ export default function App( {
 				</>
 			) : null }
 
-			{ 'manage' === mode && 'idle' === phase && actions.length ? (
+			{ 'manage' === mode && 'move' !== phase && actions.length ? (
 				<div className="mhmtemzilo-appointment__actions">
 					{ canMove ? (
 						<button
 							ref={ moveBtn }
 							type="button"
-							className="mhmtemzilo-appointment__btn"
+							className="mhmtemzilo-appointment__btn mhmtemzilo-manage__primary"
 							onClick={ openMove }
 						>
 							{ __( 'Change time', 'mhm-temzilo' ) }
@@ -277,35 +300,10 @@ export default function App( {
 					) : null }
 					{ canCancel ? (
 						<button
+							ref={ cancelBtn }
 							type="button"
 							className="mhmtemzilo-appointment__btn"
-							onClick={ () => {
-								setFailure( '' );
-								setPhase( 'cancel' );
-							} }
-						>
-							{ __( 'Cancel appointment', 'mhm-temzilo' ) }
-						</button>
-					) : null }
-				</div>
-			) : null }
-
-			{ 'manage' === mode && 'done' === phase && actions.length ? (
-				<div className="mhmtemzilo-appointment__actions">
-					{ canMove ? (
-						<button
-							type="button"
-							className="mhmtemzilo-appointment__btn"
-							onClick={ openMove }
-						>
-							{ __( 'Change time', 'mhm-temzilo' ) }
-						</button>
-					) : null }
-					{ canCancel ? (
-						<button
-							type="button"
-							className="mhmtemzilo-appointment__btn"
-							onClick={ () => setPhase( 'cancel' ) }
+							onClick={ openCancel }
 						>
 							{ __( 'Cancel appointment', 'mhm-temzilo' ) }
 						</button>
@@ -319,6 +317,7 @@ export default function App( {
 						{ __( 'Pick a new time', 'mhm-temzilo' ) }
 					</h3>
 					<DayStrip
+						uncounted
 						days={ days }
 						activeDay={ day }
 						onPick={ ( d ) => {
@@ -428,7 +427,7 @@ export default function App( {
 						</button>
 						<button
 							type="button"
-							className="mhmtemzilo-appointment__btn mhmtemzilo-manage__primary"
+							className="mhmtemzilo-appointment__btn mhmtemzilo-manage__danger"
 							disabled={ busy }
 							onClick={ onCancel }
 						>

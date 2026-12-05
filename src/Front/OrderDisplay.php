@@ -79,10 +79,6 @@ final class OrderDisplay {
 		. '.mhmtemzilo-appointment__btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--mhmtemzilo-border,color-mix(in srgb,currentcolor 30%,transparent));border-radius:var(--mhmtemzilo-radius,6px);color:inherit;font-size:.9em;text-decoration:none}'
 		. '.mhmtemzilo-appointment__btn:hover,.mhmtemzilo-appointment__btn:focus-visible{border-color:var(--mhmtemzilo-accent,var(--wp--preset--color--primary,currentcolor));text-decoration:underline}'
 		. '.mhmtemzilo-appointment__policy{margin:0;color:var(--mhmtemzilo-muted,color-mix(in srgb,currentcolor 72%,transparent));font-size:.9em;line-height:1.55}'
-		. '.mhmtemzilo-manage{box-sizing:border-box;margin:-.5em 0 2em;padding:18px 20px;border:1px solid var(--mhmtemzilo-border-soft,color-mix(in srgb,currentcolor 14%,transparent));border-radius:var(--mhmtemzilo-radius,10px);background:color-mix(in srgb,currentcolor 4%,transparent)}'
-		. '.mhmtemzilo-manage p{margin:0 0 .6em}'
-		. '.mhmtemzilo-manage__notice{font-weight:600}'
-		. '.mhmtemzilo-manage__for{font-weight:600}'
 		. '@media (max-width:480px){.mhmtemzilo-appointment__card{padding:16px;gap:14px}.mhmtemzilo-appointment__date{flex-basis:64px}}';
 
 	/**
@@ -179,14 +175,12 @@ final class OrderDisplay {
 	 * @param \WC_Order         $o    Sipariş.
 	 * @param list<Reservation> $rows Kartta gösterilen satırlar (kart sırasıyla).
 	 */
-	public static function renderManage( \WC_Order $o, array $rows ): void {
+	public static function renderManage( \WC_Order $o, array $rows ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$items = self::manageItems( $o, $rows );
 		if ( ! $items ) {
 			return;
 		}
-		if ( array_filter( $items, static fn( array $i ): bool => 'contact' !== $i['state'] ) ) {
-			self::enqueueManage();
-		}
+		self::enqueueManage( (bool) array_filter( $items, static fn( array $i ): bool => 'contact' !== $i['state'] ) );
 		wc_get_template(
 			'front/appointment-manage.php',
 			array(
@@ -207,7 +201,7 @@ final class OrderDisplay {
 	 * @param list<Reservation> $rows Satırlar.
 	 * @return list<array<string,mixed>>
 	 */
-	private static function manageItems( \WC_Order $o, array $rows ): array {
+	private static function manageItems( \WC_Order $o, array $rows ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$customer = (int) $o->get_customer_id();
 		$guest    = 0 === $customer;
 		$auth     = self::authVar();
@@ -265,6 +259,10 @@ final class OrderDisplay {
 			if ( $guest ? $valid : $member ) {
 				$item['state'] = 'manage';
 				$item['auth']  = $valid ? $auth : '';
+				if ( $guest ) {
+					// Belirteç oturum ortasında dolarsa 404 sonrası "yeni bağlantı" istenebilsin (anahtar zaten adreste).
+					$item['key'] = (string) $o->get_order_key();
+				}
 			} else {
 				$can_link ??= Emails::isEnabled( 'Temzilo_Customer_Manage_Link' );
 				if ( ! $can_link ) {
@@ -287,9 +285,10 @@ final class OrderDisplay {
 	 * @return list<string>
 	 */
 	private static function manageDays( int $horizon ): array {
-		$out = array();
-		$day = new \DateTimeImmutable( 'today', wp_timezone() );
-		for ( $i = 0; $i <= min( 61, max( 1, $horizon ) ); $i++ ) {
+		$out  = array();
+		$day  = new \DateTimeImmutable( 'today', wp_timezone() );
+		$last = min( 61, max( 1, $horizon ) );
+		for ( $i = 0; $i <= $last; $i++ ) {
 			$out[] = $day->modify( '+' . $i . ' days' )->format( 'Y-m-d' );
 		}
 		return $out;
@@ -313,9 +312,12 @@ final class OrderDisplay {
 	}
 
 	/**
-	 * Betik + stil: yalnız kartta eylem varken (`wp-api-fetch` bağımlılığı asset dosyasından, yoksa yedek liste).
+	 * Yönet parçasının stili (parça basılırken; contact durumu JS'siz de biçimlenir) ve betiği (yalnız eylem varken;
+	 * `wp-api-fetch` bağımlılığı asset dosyasından, yoksa yedek liste).
+	 *
+	 * @param bool $script Betik de kuyruğa alınsın mı.
 	 */
-	private static function enqueueManage(): void {
+	private static function enqueueManage( bool $script ): void {
 		if ( ! wp_script_is( self::MANAGE_HANDLE, 'registered' ) ) {
 			$asset = MHMTEMZILO_DIR . '/build/front/manage.asset.php';
 			$meta  = is_readable( $asset ) ? require $asset : array();
@@ -329,7 +331,9 @@ final class OrderDisplay {
 				wp_style_add_data( self::MANAGE_HANDLE, 'rtl', 'replace' );
 			}
 		}
-		wp_enqueue_script( self::MANAGE_HANDLE );
+		if ( $script ) {
+			wp_enqueue_script( self::MANAGE_HANDLE );
+		}
 		if ( wp_style_is( self::MANAGE_HANDLE, 'registered' ) ) {
 			wp_enqueue_style( self::MANAGE_HANDLE );
 		}

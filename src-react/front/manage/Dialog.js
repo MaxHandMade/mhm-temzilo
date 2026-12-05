@@ -1,27 +1,37 @@
 /**
- * Confirmation dialog: `role="dialog"`, focus trap, Escape closes, focus returns to the opener.
+ * Modal confirmation dialog: a fixed overlay with a dimmed backdrop portalled to <body>, `role="dialog"` +
+ * `aria-modal`, focus trap, Escape / backdrop click close, the rest of the page is made `inert` while it is open.
+ * Returning focus to the opener is the caller's job (the opener may re-render).
  */
-import { useEffect, useRef } from '@wordpress/element';
+import { createPortal, useEffect, useRef, useState } from '@wordpress/element';
 
 const FOCUSABLE =
 	'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default function Dialog( { titleId, onClose, children } ) {
+	const [ host ] = useState( () => {
+		const el = document.createElement( 'div' );
+		el.className = 'mhmtemzilo-manage__overlay-host';
+		return el;
+	} );
 	const ref = useRef( null );
 
+	// Mount the host, make everything else inert, focus the first control.
 	useEffect( () => {
-		const doc = ref.current?.ownerDocument || document;
-		const opener = doc.activeElement;
+		document.body.appendChild( host );
+		const inerted = [ ...document.body.children ].filter(
+			( el ) => el !== host && ! el.hasAttribute( 'inert' )
+		);
+		inerted.forEach( ( el ) => el.setAttribute( 'inert', '' ) );
 		const first = ref.current?.querySelector( FOCUSABLE );
 		if ( first ) {
 			first.focus();
 		}
 		return () => {
-			if ( opener && 'function' === typeof opener.focus ) {
-				opener.focus();
-			}
+			inerted.forEach( ( el ) => el.removeAttribute( 'inert' ) );
+			host.remove();
 		};
-	}, [] );
+	}, [ host ] );
 
 	const onKeyDown = ( event ) => {
 		if ( 'Escape' === event.key ) {
@@ -36,34 +46,39 @@ export default function Dialog( { titleId, onClose, children } ) {
 		if ( ! items.length ) {
 			return;
 		}
+		const active = host.ownerDocument.activeElement;
 		const firstItem = items[ 0 ];
 		const lastItem = items[ items.length - 1 ];
-		if (
-			event.shiftKey &&
-			ref.current.ownerDocument.activeElement === firstItem
-		) {
+		if ( event.shiftKey && active === firstItem ) {
 			event.preventDefault();
 			lastItem.focus();
-		} else if (
-			! event.shiftKey &&
-			ref.current.ownerDocument.activeElement === lastItem
-		) {
+		} else if ( ! event.shiftKey && active === lastItem ) {
 			event.preventDefault();
 			firstItem.focus();
 		}
 	};
 
-	return (
-		// eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+	return createPortal(
+		// eslint-disable-next-line jsx-a11y/no-static-element-interactions
 		<div
-			ref={ ref }
-			className="mhmtemzilo-manage__dialog"
-			role="dialog"
-			aria-modal="true"
-			aria-labelledby={ titleId }
+			className="mhmtemzilo-manage__overlay"
+			onMouseDown={ ( event ) => {
+				if ( event.target === event.currentTarget ) {
+					onClose();
+				}
+			} }
 			onKeyDown={ onKeyDown }
 		>
-			{ children }
-		</div>
+			<div
+				ref={ ref }
+				className="mhmtemzilo-manage__dialog"
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby={ titleId }
+			>
+				{ children }
+			</div>
+		</div>,
+		host
 	);
 }
