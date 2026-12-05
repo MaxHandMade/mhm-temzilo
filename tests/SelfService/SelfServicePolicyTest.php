@@ -194,15 +194,15 @@ class SelfServicePolicyTest extends TemziloTestCase {
 		$this->assertTrue( Policy::decide( ReservationRepository::find( $r->id ), Policy::RESCHEDULE, $o )->allowed );
 		ReservationRepository::reschedule( $r->id, self::utc( '2026-12-22 10:00:00' ), true, false, null, 'customer' );
 		$this->assertSame( 1, Policy::customerChanges( $r->id ) );
-		$this->assertSame( 'limit_reached', Policy::decide( ReservationRepository::find( $r->id ), Policy::RESCHEDULE, $o )->reason );
+		$this->assertSame( 'changes_used', Policy::decide( ReservationRepository::find( $r->id ), Policy::RESCHEDULE, $o )->reason );
 		$this->assertTrue( Policy::decide( ReservationRepository::find( $r->id ), Policy::CANCEL, $o )->allowed );
 	}
 
-	public function test_max_zero_is_limit_reached(): void {
+	public function test_max_zero_is_changes_used(): void {
 		$this->on( array( 'maxCustomerReschedules' => 0 ) );
 		Clock::freeze( self::utc( '2026-12-01 00:00:00' ) );
 		$r = $this->reservation( $this->product()->get_id() );
-		$this->assertSame( 'limit_reached', Policy::decide( $r, Policy::RESCHEDULE, $this->order() )->reason );
+		$this->assertSame( 'changes_used', Policy::decide( $r, Policy::RESCHEDULE, $this->order() )->reason );
 	}
 
 	public function test_product_unavailable_and_changed_keep_cancel(): void {

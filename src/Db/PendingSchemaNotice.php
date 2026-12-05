@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * `GatewayNotice` deseni: yalnız mağaza yöneticisine, yalnız `Schema::columnsReady()` false iken.
  */
-final class PendingUpgradeNotice {
+final class PendingSchemaNotice {
 
 	/**
 	 * Kancalar.

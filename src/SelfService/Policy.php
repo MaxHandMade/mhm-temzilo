@@ -131,7 +131,7 @@ final class Policy {
 			return Decision::deny( 'past_cutoff', $deadline );
 		}
 		if ( self::customerChanges( $r->id ) >= $rules->maxCustomerReschedules ) {
-			return Decision::deny( 'limit_reached', $deadline );
+			return Decision::deny( 'changes_used', $deadline );
 		}
 		if ( null === $bp ) {
 			return Decision::deny( 'product_unavailable', $deadline );

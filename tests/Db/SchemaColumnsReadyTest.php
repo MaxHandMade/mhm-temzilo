@@ -7,7 +7,7 @@
 
 namespace MhmTemzilo\Tests\Db;
 
-use MhmTemzilo\Db\PendingUpgradeNotice;
+use MhmTemzilo\Db\PendingSchemaNotice;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Tests\Support\CheckoutFixtures;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
@@ -66,20 +66,20 @@ class SchemaColumnsReadyTest extends TemziloTestCase {
 		update_option( 'mhmappt_db_version', '5' );
 		Schema::flushColumnsReady();
 		ob_start();
-		PendingUpgradeNotice::render();
+		PendingSchemaNotice::render();
 		$this->assertSame( '', (string) ob_get_clean(), 'hazırken uyarı yok' );
 
 		update_option( 'mhmappt_db_version', '4' );
 		Schema::flushColumnsReady();
 		ob_start();
-		PendingUpgradeNotice::render();
+		PendingSchemaNotice::render();
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'Database update pending', $html );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
 		ob_start();
-		PendingUpgradeNotice::render();
+		PendingSchemaNotice::render();
 		$this->assertSame( '', (string) ob_get_clean(), 'yönetici olmayana gösterilmez' );
-		$this->assertSame( 10, has_action( 'admin_notices', array( PendingUpgradeNotice::class, 'render' ) ) );
+		$this->assertSame( 10, has_action( 'admin_notices', array( PendingSchemaNotice::class, 'render' ) ) );
 	}
 }
