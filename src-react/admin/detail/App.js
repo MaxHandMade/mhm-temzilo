@@ -79,6 +79,13 @@ function eventText( event, timeZone ) {
 						__( 'Created: %s', 'mhm-temzilo' ),
 						to
 					);
+			if ( d.reason === 'customer' ) {
+				return sprintf(
+					/* translators: %s: status change, e.g. "Confirmed → Cancelled". */
+					__( '%s (by the customer)', 'mhm-temzilo' ),
+					text
+				);
+			}
 			return d.reason === 'admin'
 				? sprintf(
 						/* translators: %s: status change, e.g. "Confirmed → Cancelled". */
@@ -90,7 +97,7 @@ function eventText( event, timeZone ) {
 		case 'rescheduled': {
 			const from = dateTime( d.from, timeZone );
 			const to = dateTime( d.to, timeZone );
-			return d.counted
+			const changed = d.counted
 				? sprintf(
 						/* translators: 1: old time, 2: new time. */
 						__( 'Time changed: %1$s → %2$s', 'mhm-temzilo' ),
@@ -106,6 +113,13 @@ function eventText( event, timeZone ) {
 						from,
 						to
 					);
+			return d.by === 'customer'
+				? sprintf(
+						/* translators: %s: time change, e.g. "Time changed: 10:00 → 11:00". */
+						__( '%s (by the customer)', 'mhm-temzilo' ),
+						changed
+					)
+				: changed;
 		}
 		case 'hold_extended':
 			return sprintf(

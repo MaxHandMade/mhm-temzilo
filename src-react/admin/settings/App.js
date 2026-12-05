@@ -19,6 +19,30 @@ import BookableProducts from './BookableProducts';
 import { errorMessage, getRules, pageData, saveRules } from '../shared/api';
 
 const POLICY_MAX = 5000;
+const HOURS_MAX = 720;
+const RESCHEDULES_MAX = 10;
+
+// "Customer changes" kartı alanları (1.3.0); sunucu yanıtında yoksa anahtar hiç eklenmez, yükte de gönderilmez.
+const CHANGE_KEYS = [
+	'selfServiceOn',
+	'selfCancelOn',
+	'cancelCutoffHours',
+	'rescheduleCutoffHours',
+	'maxCustomerReschedules',
+];
+const changesFrom = ( r ) => {
+	const out = {};
+	CHANGE_KEYS.forEach( ( k ) => {
+		if ( r[ k ] !== undefined ) {
+			out[ k ] = r[ k ];
+		}
+	} );
+	return out;
+};
+const wholeIn = ( value, max ) => {
+	const v = String( value ).trim();
+	return /^\d+$/.test( v ) && Number( v ) <= max;
+};
 
 export default function App() {
 	const data = pageData();
@@ -36,6 +60,7 @@ export default function App() {
 					policyText: r.policyText || '',
 					retentionMonths: r.retentionMonths,
 					deleteDataOnUninstall: !! r.deleteDataOnUninstall,
+					...changesFrom( r ),
 				} ),
 			( e ) => alive && setLoadError( errorMessage( e ) )
 		);
@@ -63,11 +88,38 @@ export default function App() {
 			} );
 			return;
 		}
+		const changes = {};
+		if ( values.cancelCutoffHours !== undefined ) {
+			if (
+				! wholeIn( values.cancelCutoffHours, HOURS_MAX ) ||
+				! wholeIn( values.rescheduleCutoffHours, HOURS_MAX ) ||
+				! wholeIn( values.maxCustomerReschedules, RESCHEDULES_MAX )
+			) {
+				setNotice( {
+					tone: 'danger',
+					text: __(
+						'Hours must be a whole number from 0 to 720, and changes per booking from 0 to 10.',
+						'mhm-temzilo'
+					),
+				} );
+				return;
+			}
+			changes.selfServiceOn = !! values.selfServiceOn;
+			changes.selfCancelOn = !! values.selfCancelOn;
+			changes.cancelCutoffHours = Number( values.cancelCutoffHours );
+			changes.rescheduleCutoffHours = Number(
+				values.rescheduleCutoffHours
+			);
+			changes.maxCustomerReschedules = Number(
+				values.maxCustomerReschedules
+			);
+		}
 		setSaving( true );
 		saveRules( {
 			policyText: values.policyText,
 			retentionMonths: Number( months ),
 			deleteDataOnUninstall: !! values.deleteDataOnUninstall,
+			...changes,
 		} )
 			.then(
 				( r ) => {
@@ -75,6 +127,7 @@ export default function App() {
 						policyText: r.policyText || '',
 						retentionMonths: r.retentionMonths,
 						deleteDataOnUninstall: !! r.deleteDataOnUninstall,
+						...changesFrom( r ),
 					} );
 					setNotice( {
 						tone: 'success',
@@ -152,6 +205,180 @@ export default function App() {
 						) }
 					</span>
 				</p>
+			</Widget>
+
+			<Widget
+				level={ 2 }
+				title={ __( 'Customer changes', 'mhm-temzilo' ) }
+			>
+				<p className="mhmtemzilo-check">
+					<input
+						id="mhmtemzilo-selfservice"
+						type="checkbox"
+						checked={ !! values.selfServiceOn }
+						aria-describedby="mhmtemzilo-selfservice-help"
+						onChange={ ( e ) =>
+							set( 'selfServiceOn', e.target.checked )
+						}
+					/>
+					<label htmlFor="mhmtemzilo-selfservice">
+						{ __(
+							'Let customers change or cancel their booking online',
+							'mhm-temzilo'
+						) }
+					</label>
+				</p>
+				<p
+					id="mhmtemzilo-selfservice-help"
+					className="mhmtemzilo-rule__help"
+				>
+					{ __(
+						'Customers get a private link in their emails and on the order page. A service can override this on its Temzilo tab.',
+						'mhm-temzilo'
+					) }
+				</p>
+				{ values.selfServiceOn && (
+					<>
+						{ ! data.manageLinkEmailEnabled && (
+							<Notice tone="warning">
+								{ __(
+									'The email “Link to change or cancel a booking” is switched off, so customers cannot get their link.',
+									'mhm-temzilo'
+								) }{ ' ' }
+								<a href={ data.emailSettingsUrl || '' }>
+									{ __( 'Email settings', 'mhm-temzilo' ) }
+								</a>
+							</Notice>
+						) }
+						<p className="mhmtemzilo-check">
+							<input
+								id="mhmtemzilo-selfcancel"
+								type="checkbox"
+								checked={ !! values.selfCancelOn }
+								onChange={ ( e ) =>
+									set( 'selfCancelOn', e.target.checked )
+								}
+							/>
+							<label htmlFor="mhmtemzilo-selfcancel">
+								{ __(
+									'Allow cancelling online',
+									'mhm-temzilo'
+								) }
+							</label>
+						</p>
+						<div className="mhmtemzilo-rule">
+							<label
+								className="mhmtemzilo-rule__label"
+								htmlFor="mhmtemzilo-cancel-cutoff"
+							>
+								{ __(
+									'Cancel up to hours before the appointment',
+									'mhm-temzilo'
+								) }
+							</label>
+							<div className="mhmtemzilo-rule__control">
+								<input
+									id="mhmtemzilo-cancel-cutoff"
+									type="number"
+									inputMode="numeric"
+									min="0"
+									max={ HOURS_MAX }
+									aria-describedby="mhmtemzilo-cutoff-help"
+									value={ values.cancelCutoffHours }
+									onChange={ ( e ) =>
+										set(
+											'cancelCutoffHours',
+											e.target.value
+										)
+									}
+								/>
+								<span className="mhmtemzilo-muted">
+									{ __( 'hours', 'mhm-temzilo' ) }
+								</span>
+							</div>
+						</div>
+						<div className="mhmtemzilo-rule">
+							<label
+								className="mhmtemzilo-rule__label"
+								htmlFor="mhmtemzilo-reschedule-cutoff"
+							>
+								{ __(
+									'Change time up to hours before the appointment',
+									'mhm-temzilo'
+								) }
+							</label>
+							<div className="mhmtemzilo-rule__control">
+								<input
+									id="mhmtemzilo-reschedule-cutoff"
+									type="number"
+									inputMode="numeric"
+									min="0"
+									max={ HOURS_MAX }
+									aria-describedby="mhmtemzilo-cutoff-help"
+									value={ values.rescheduleCutoffHours }
+									onChange={ ( e ) =>
+										set(
+											'rescheduleCutoffHours',
+											e.target.value
+										)
+									}
+								/>
+								<span className="mhmtemzilo-muted">
+									{ __( 'hours', 'mhm-temzilo' ) }
+								</span>
+							</div>
+							<p
+								id="mhmtemzilo-cutoff-help"
+								className="mhmtemzilo-rule__help"
+							>
+								{ __(
+									'For example, with 24 hours a customer can still change a 10:00 appointment until 10:00 the day before. 0 means any time before it starts.',
+									'mhm-temzilo'
+								) }
+							</p>
+						</div>
+						<div className="mhmtemzilo-rule">
+							<label
+								className="mhmtemzilo-rule__label"
+								htmlFor="mhmtemzilo-max-resched"
+							>
+								{ __( 'Changes per booking', 'mhm-temzilo' ) }
+							</label>
+							<div className="mhmtemzilo-rule__control">
+								<input
+									id="mhmtemzilo-max-resched"
+									type="number"
+									inputMode="numeric"
+									min="0"
+									max={ RESCHEDULES_MAX }
+									aria-describedby="mhmtemzilo-max-resched-help"
+									value={ values.maxCustomerReschedules }
+									onChange={ ( e ) =>
+										set(
+											'maxCustomerReschedules',
+											e.target.value
+										)
+									}
+								/>
+							</div>
+							<p
+								id="mhmtemzilo-max-resched-help"
+								className="mhmtemzilo-rule__help"
+							>
+								{ __(
+									'0 = customers can only cancel',
+									'mhm-temzilo'
+								) }
+							</p>
+						</div>
+						<p className="mhmtemzilo-muted">
+							{ __(
+								'Cancelling here does not refund the order. Refund in WooCommerce if needed.',
+								'mhm-temzilo'
+							) }
+						</p>
+					</>
+				) }
 			</Widget>
 
 			<Widget level={ 2 } title={ __( 'Personal data', 'mhm-temzilo' ) }>

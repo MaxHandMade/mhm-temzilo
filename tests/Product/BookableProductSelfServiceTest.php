@@ -145,4 +145,49 @@ class BookableProductSelfServiceTest extends TemziloTestCase {
 		$this->assertSame( '', $q->get_meta( '_mhmappt_reschedule_cutoff_hours' ) );
 		wp_set_current_user( 0 );
 	}
+
+	public function test_panel_renders_customer_changes_fields_with_general_values(): void {
+		global $post;
+		require_once WC_ABSPATH . 'includes/admin/wc-meta-box-functions.php';
+		Rules::save(
+			array(
+				'selfServiceOn'         => true,
+				'cancelCutoffHours'     => 36,
+				'rescheduleCutoffHours' => 6,
+			)
+		);
+		$p = new \WC_Product_Simple();
+		$p->set_name( 'Z' );
+		$p->set_regular_price( '10' );
+		$p->update_meta_data( '_mhmappt_enabled', 'yes' );
+		$p->update_meta_data( '_mhmappt_self_service', 'no' );
+		$p->save();
+		$post = get_post( $p->get_id() ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- WC alan yardımcısı $post okur.
+		ob_start();
+		ProductTab::render_panel();
+		$html = (string) ob_get_clean();
+		$this->assertMatchesRegularExpression( '/<select[^>]*id="_mhmappt_self_service"/', $html );
+		$this->assertStringContainsString( 'Use the general setting (on)', $html );
+		$this->assertStringContainsString( 'Allowed for this service', $html );
+		$this->assertMatchesRegularExpression( '/<option value="no"\s+selected=\'selected\'>Not allowed for this service/', $html );
+		$this->assertMatchesRegularExpression( '/id="_mhmappt_cancel_cutoff_hours"[^>]*placeholder="36"|placeholder="36"[^>]*id="_mhmappt_cancel_cutoff_hours"/', $html );
+		$this->assertMatchesRegularExpression( '/id="_mhmappt_reschedule_cutoff_hours"[^>]*placeholder="6"|placeholder="6"[^>]*id="_mhmappt_reschedule_cutoff_hours"/', $html );
+		$this->assertStringContainsString( 'Leave empty to use the general setting.', $html );
+	}
+
+	public function test_panel_labels_general_setting_off(): void {
+		global $post;
+		require_once WC_ABSPATH . 'includes/admin/wc-meta-box-functions.php';
+		Rules::save( array( 'selfServiceOn' => false ) );
+		$p = new \WC_Product_Simple();
+		$p->set_name( 'Q' );
+		$p->set_regular_price( '10' );
+		$p->update_meta_data( '_mhmappt_enabled', 'yes' );
+		$p->save();
+		$post = get_post( $p->get_id() ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		ob_start();
+		ProductTab::render_panel();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( 'Use the general setting (off)', $html );
+	}
 }

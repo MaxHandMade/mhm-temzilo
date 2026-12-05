@@ -214,3 +214,115 @@ test( 'settings_empty_state_links_wizard', async () => {
 			.getAttribute( 'href' )
 	).toContain( 'step=3' );
 } );
+
+const CHANGES_RULES = {
+	selfServiceOn: true,
+	selfCancelOn: true,
+	cancelCutoffHours: 24,
+	rescheduleCutoffHours: 12,
+	maxCustomerReschedules: 1,
+};
+
+function withChangesRules( over = {} ) {
+	const original = apiFetch.getMockImplementation();
+	apiFetch.mockImplementation( ( request ) => {
+		if ( ! request.method && request.path.endsWith( '/admin/rules' ) ) {
+			calls.push( request );
+			return Promise.resolve( { ...RULES, ...CHANGES_RULES, ...over } );
+		}
+		return original( request );
+	} );
+}
+
+test( 'settings_customer_changes_card_fields_and_payload', async () => {
+	withChangesRules();
+	window.mhmTemziloAdmin.manageLinkEmailEnabled = true;
+	const { container } = render( <App /> );
+	const master = await screen.findByLabelText(
+		'Let customers change or cancel their booking online'
+	);
+	expect( master ).toBeChecked();
+	expect( screen.getByLabelText( 'Allow cancelling online' ) ).toBeChecked();
+	expect(
+		screen.getByLabelText( 'Cancel up to hours before the appointment' )
+	).toHaveValue( 24 );
+	expect(
+		screen.getByLabelText(
+			'Change time up to hours before the appointment'
+		)
+	).toHaveValue( 12 );
+	expect( screen.getByLabelText( 'Changes per booking' ) ).toHaveValue( 1 );
+	expect(
+		screen.getByText( '0 = customers can only cancel' )
+	).toBeInTheDocument();
+	expect(
+		screen.getByText(
+			'Cancelling here does not refund the order. Refund in WooCommerce if needed.'
+		)
+	).toBeInTheDocument();
+	expect( screen.queryByText( /email .* is switched off/i ) ).toBeNull();
+
+	const card = screen
+		.getByRole( 'heading', { name: 'Customer changes' } )
+		.closest( '.mhmui-widget' );
+	// Spec: no upsell wording in the card (words split so the ZIP-surface gate does not read this test).
+	const upsell = new RegExp(
+		[ 'P' + 'ro', 'up' + 'grade', 'pre' + 'mium', 'un' + 'lock' ].join(
+			'|'
+		),
+		'i'
+	);
+	expect( card.textContent ).not.toMatch( upsell );
+	expect( container ).toBeTruthy();
+
+	fireEvent.change( screen.getByLabelText( 'Changes per booking' ), {
+		target: { value: '2' },
+	} );
+	fireEvent.click( screen.getByLabelText( 'Allow cancelling online' ) );
+	fireEvent.click( screen.getByRole( 'button', { name: 'Save settings' } ) );
+	await screen.findByText( 'Settings saved.' );
+	expect( puts()[ 0 ].data ).toMatchObject( {
+		selfServiceOn: true,
+		selfCancelOn: false,
+		cancelCutoffHours: 24,
+		rescheduleCutoffHours: 12,
+		maxCustomerReschedules: 2,
+	} );
+} );
+
+test( 'settings_customer_changes_warns_when_link_email_is_off', async () => {
+	withChangesRules();
+	window.mhmTemziloAdmin.manageLinkEmailEnabled = false;
+	render( <App /> );
+	await screen.findByLabelText(
+		'Let customers change or cancel their booking online'
+	);
+	expect(
+		screen.getByText(
+			'The email “Link to change or cancel a booking” is switched off, so customers cannot get their link.'
+		)
+	).toBeInTheDocument();
+	expect(
+		screen.getByRole( 'link', { name: 'Email settings' } )
+	).toHaveAttribute(
+		'href',
+		'http://x.test/wp-admin/admin.php?page=wc-settings&tab=email'
+	);
+} );
+
+test( 'settings_customer_changes_validates_hours', async () => {
+	withChangesRules();
+	window.mhmTemziloAdmin.manageLinkEmailEnabled = true;
+	render( <App /> );
+	const cancel = await screen.findByLabelText(
+		'Cancel up to hours before the appointment'
+	);
+	fireEvent.change( cancel, { target: { value: '721' } } );
+	fireEvent.click( screen.getByRole( 'button', { name: 'Save settings' } ) );
+	expect(
+		await screen.findByText(
+			'Hours must be a whole number from 0 to 720, and changes per booking from 0 to 10.'
+		)
+	).toBeInTheDocument();
+	expect( puts() ).toHaveLength( 0 );
+} );

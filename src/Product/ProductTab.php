@@ -156,6 +156,57 @@ final class ProductTab {
 				'placeholder' => __( 'Leave empty to use the general policy.', 'mhm-temzilo' ),
 			)
 		);
+		self::render_customer_changes( $rules );
+		echo '</div>';
+	}
+
+	/**
+	 * "Customer changes" alanları (1.3.0): çevrimiçi değişiklik üç durumlu seçim + iki süre; boş = genel kural.
+	 * Alan adları `save()` ile aynıdır; yer tutucu genel kuralın değerini gösterir.
+	 *
+	 * @param Rules $rules Genel kurallar.
+	 */
+	private static function render_customer_changes( Rules $rules ): void {
+		echo '<div class="options_group">';
+		echo '<p class="form-field"><strong>' . esc_html__( 'Customer changes', 'mhm-temzilo' ) . '</strong></p>';
+		woocommerce_wp_select(
+			array(
+				'id'      => '_mhmappt_self_service',
+				'label'   => __( 'Online changes', 'mhm-temzilo' ),
+				'options' => array(
+					''    => $rules->selfServiceOn
+						? __( 'Use the general setting (on)', 'mhm-temzilo' )
+						: __( 'Use the general setting (off)', 'mhm-temzilo' ),
+					'yes' => __( 'Allowed for this service', 'mhm-temzilo' ),
+					'no'  => __( 'Not allowed for this service', 'mhm-temzilo' ),
+				),
+			)
+		);
+		woocommerce_wp_text_input(
+			array(
+				'id'                => '_mhmappt_cancel_cutoff_hours',
+				'label'             => __( 'Cancel up to (hours)', 'mhm-temzilo' ),
+				'type'              => 'number',
+				'custom_attributes' => array(
+					'min' => 0,
+					'max' => 720,
+				),
+				'placeholder'       => (string) $rules->cancelCutoffHours,
+			)
+		);
+		woocommerce_wp_text_input(
+			array(
+				'id'                => '_mhmappt_reschedule_cutoff_hours',
+				'label'             => __( 'Change time up to (hours)', 'mhm-temzilo' ),
+				'type'              => 'number',
+				'custom_attributes' => array(
+					'min' => 0,
+					'max' => 720,
+				),
+				'placeholder'       => (string) $rules->rescheduleCutoffHours,
+				'description'       => __( 'Leave empty to use the general setting.', 'mhm-temzilo' ),
+			)
+		);
 		echo '</div>';
 	}
 
