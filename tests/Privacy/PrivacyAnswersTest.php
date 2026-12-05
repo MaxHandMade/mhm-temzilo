@@ -409,6 +409,51 @@ class PrivacyAnswersTest extends TemziloTestCase {
 	}
 
 	/**
+	 * Bekleyen devam işi sayısı.
+	 */
+	private function pending_more(): int {
+		return count(
+			as_get_scheduled_actions(
+				array(
+					'hook'     => Retention::HOOK_MORE,
+					'group'    => 'mhmappt',
+					'status'   => \ActionScheduler_Store::STATUS_PENDING,
+					'per_page' => 5,
+				),
+				'ids'
+			)
+		);
+	}
+
+	/**
+	 * Her satır yazımı kalıcı olarak başarısızken tur sınırı aşılsa da devam işi kurulmaz (5 dakikada bir sonsuz döngü yok).
+	 */
+	public function test_no_continuation_job_when_every_write_fails(): void {
+		$this->make_bookings( 2001, 'eski@example.test', self::OLD );
+		$break = static function ( $query ) {
+			return str_contains( (string) $query, 'SET customer_name' ) ? 'SELECT * FROM mhmappt_no_such_table' : $query;
+		};
+		add_filter( 'query', $break );
+		try {
+			$this->assertSame( 0, Retention::run() );
+		} finally {
+			remove_filter( 'query', $break );
+		}
+		$this->assertSame( 0, $this->pending_more(), 'ilerleme yokken devam işi yok' );
+	}
+
+	/**
+	 * Tersi (1.2.1 davranışı): ilerleme varken tur sınırı aşılırsa devam işi kurulur.
+	 */
+	public function test_continuation_job_is_scheduled_when_progress_was_made_and_cap_hit(): void {
+		$this->make_bookings( 2001, 'eski@example.test', self::OLD );
+
+		$this->assertSame( 2000, Retention::run() );
+
+		$this->assertSame( 1, $this->pending_more() );
+	}
+
+	/**
 	 * Her iki depolamada çalışır.
 	 *
 	 * @dataProvider storage_modes

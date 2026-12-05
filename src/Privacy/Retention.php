@@ -83,7 +83,9 @@ final class Retention {
 
 		// Tur sınırına varıldıysa kalan olabilir: kısa gecikmeyle devam. Yalnız BEKLEYEN devam işine bakılır:
 		// `as_has_scheduled_action` koşan (RUNNING) işi de sayar; devam işi kendi içinden zinciri sürdüremezdi.
-		if ( ( $rows['capped'] || $orders['capped'] ) && self::ready() && ! self::pendingMore() ) {
+		// Süregelen kalıcı hatada (ilerleme yok) devam işi kurulmaz: sonraki günlük koşu yeniden dener (1.2.1 davranışı).
+		$progress = $rows['count'] + $orders['count'] > 0;
+		if ( ( $rows['capped'] || $orders['capped'] ) && $progress && self::ready() && ! self::pendingMore() ) {
 			as_schedule_single_action( time() + 300, self::HOOK_MORE, array(), self::GROUP );
 		}
 		return $rows['count'] + $orders['count'];
