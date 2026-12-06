@@ -2910,13 +2910,6 @@ msgstr "MHM Temzilo – Citas de servicios para WooCommerce"
 msgid "Answers"
 msgstr "Respuestas"
 
-#: src/Admin/Csv.php:143
-#: src/Notify/Format.php:138
-#: build/admin/appointments.js:1
-#: build/admin/detail.js:1
-msgid "Free"
-msgstr "Libre"
-
 #. translators: %s: question label.
 #: src/Checkout/AnswerValidator.php:49
 #, php-format
@@ -3462,3 +3455,11 @@ msgstr "Sí, cancelar"
 #: build/admin/settings.js:4
 msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
 msgstr "El correo «Enlace para gestionar la cita» está desactivado. A los invitados que pidieron sin cuenta se les pedirá que se pongan en contacto contigo."
+
+#: src/Admin/Csv.php:143
+#: src/Notify/Format.php:138
+#: build/admin/appointments.js:1
+#: build/admin/detail.js:1
+msgctxt "payment state"
+msgid "Free"
+msgstr "Gratis"

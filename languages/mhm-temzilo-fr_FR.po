@@ -2910,13 +2910,6 @@ msgstr "Vous pouvez choisir au maximum %d créneaux ; retirez-en un pour en ajo
 msgid "Answers"
 msgstr "Réponses"
 
-#: src/Admin/Csv.php:143
-#: src/Notify/Format.php:138
-#: build/admin/appointments.js:1
-#: build/admin/detail.js:1
-msgid "Free"
-msgstr "Libre"
-
 #. translators: %s: question label.
 #: src/Checkout/AnswerValidator.php:49
 #, php-format
@@ -3462,3 +3455,11 @@ msgstr "Oui, annuler"
 #: build/admin/settings.js:4
 msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
 msgstr "L’e-mail « Lien de gestion du rendez-vous » est désactivé. Les invités qui ont commandé sans compte devront vous contacter."
+
+#: src/Admin/Csv.php:143
+#: src/Notify/Format.php:138
+#: build/admin/appointments.js:1
+#: build/admin/detail.js:1
+msgctxt "payment state"
+msgid "Free"
+msgstr "Gratuit"

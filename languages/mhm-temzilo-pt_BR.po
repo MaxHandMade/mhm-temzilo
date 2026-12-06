@@ -2910,13 +2910,6 @@ msgstr "Você pode escolher no máximo %d horários; remova um para adicionar ou
 msgid "Answers"
 msgstr "Respostas"
 
-#: src/Admin/Csv.php:143
-#: src/Notify/Format.php:138
-#: build/admin/appointments.js:1
-#: build/admin/detail.js:1
-msgid "Free"
-msgstr "Livre"
-
 #. translators: %s: question label.
 #: src/Checkout/AnswerValidator.php:49
 #, php-format
@@ -3462,3 +3455,11 @@ msgstr "Sim, cancelar"
 #: build/admin/settings.js:4
 msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
 msgstr "O e-mail \"Link para gerenciar o agendamento\" está desativado. Os visitantes que pediram sem conta serão orientados a entrar em contato com você."
+
+#: src/Admin/Csv.php:143
+#: src/Notify/Format.php:138
+#: build/admin/appointments.js:1
+#: build/admin/detail.js:1
+msgctxt "payment state"
+msgid "Free"
+msgstr "Grátis"

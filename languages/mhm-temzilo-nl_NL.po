@@ -2910,13 +2910,6 @@ msgstr "Je kunt maximaal %d tijdsloten kiezen; verwijder er een om een ander toe
 msgid "Answers"
 msgstr "Antwoorden"
 
-#: src/Admin/Csv.php:143
-#: src/Notify/Format.php:138
-#: build/admin/appointments.js:1
-#: build/admin/detail.js:1
-msgid "Free"
-msgstr "Vrij"
-
 #. translators: %s: question label.
 #: src/Checkout/AnswerValidator.php:49
 #, php-format
@@ -3462,3 +3455,11 @@ msgstr "Ja, annuleren"
 #: build/admin/settings.js:4
 msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
 msgstr "De e-mail \"Link om de afspraak te beheren\" staat uit. Gasten die zonder account hebben besteld, wordt gevraagd contact met je op te nemen."
+
+#: src/Admin/Csv.php:143
+#: src/Notify/Format.php:138
+#: build/admin/appointments.js:1
+#: build/admin/detail.js:1
+msgctxt "payment state"
+msgid "Free"
+msgstr "Gratis"

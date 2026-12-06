@@ -2927,13 +2927,6 @@ msgstr "Maksymalna liczba terminów do wybrania: %d. Usuń jeden, aby dodać inn
 msgid "Answers"
 msgstr "Odpowiedzi"
 
-#: src/Admin/Csv.php:143
-#: src/Notify/Format.php:138
-#: build/admin/appointments.js:1
-#: build/admin/detail.js:1
-msgid "Free"
-msgstr "Wolne"
-
 #. translators: %s: question label.
 #: src/Checkout/AnswerValidator.php:49
 #, php-format
@@ -3479,3 +3472,11 @@ msgstr "Tak, anuluj"
 #: build/admin/settings.js:4
 msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
 msgstr "Wiadomość „Link do zarządzania wizytą” jest wyłączona. Goście, którzy złożyli zamówienie bez konta, zostaną poproszeni o kontakt z Tobą."
+
+#: src/Admin/Csv.php:143
+#: src/Notify/Format.php:138
+#: build/admin/appointments.js:1
+#: build/admin/detail.js:1
+msgctxt "payment state"
+msgid "Free"
+msgstr "Bezpłatne"

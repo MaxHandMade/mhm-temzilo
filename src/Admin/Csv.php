@@ -140,7 +140,7 @@ final class Csv {
 		$labels = array(
 			'pending'           => __( 'Pending', 'mhm-temzilo' ),
 			'paid'              => __( 'Paid', 'mhm-temzilo' ),
-			'free'              => __( 'Free', 'mhm-temzilo' ),
+			'free'              => _x( 'Free', 'payment state', 'mhm-temzilo' ),
 			'on_site'           => __( 'Pay on site', 'mhm-temzilo' ),
 			'awaiting_transfer' => __( 'Awaiting transfer', 'mhm-temzilo' ),
 			'refunded'          => __( 'Refunded', 'mhm-temzilo' ),

@@ -2910,13 +2910,6 @@ msgstr "MHM Temzilo – WooCommerce için Hizmet Randevuları"
 msgid "Answers"
 msgstr "Yanıtlar"
 
-#: src/Admin/Csv.php:143
-#: src/Notify/Format.php:138
-#: build/admin/appointments.js:1
-#: build/admin/detail.js:1
-msgid "Free"
-msgstr "Boş"
-
 #. translators: %s: question label.
 #: src/Checkout/AnswerValidator.php:49
 #, php-format
@@ -3462,3 +3455,11 @@ msgstr "Evet, iptal et"
 #: build/admin/settings.js:4
 msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
 msgstr "\"Randevu yönetim bağlantısı\" e-postası kapalı. Hesapsız sipariş veren misafirlerden seninle iletişime geçmeleri istenecek."
+
+#: src/Admin/Csv.php:143
+#: src/Notify/Format.php:138
+#: build/admin/appointments.js:1
+#: build/admin/detail.js:1
+msgctxt "payment state"
+msgid "Free"
+msgstr "Ücretsiz"

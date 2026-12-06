@@ -2910,13 +2910,6 @@ msgstr "MHM Temzilo – Servicetermine für WooCommerce"
 msgid "Answers"
 msgstr "Antworten"
 
-#: src/Admin/Csv.php:143
-#: src/Notify/Format.php:138
-#: build/admin/appointments.js:1
-#: build/admin/detail.js:1
-msgid "Free"
-msgstr "Frei"
-
 #. translators: %s: question label.
 #: src/Checkout/AnswerValidator.php:49
 #, php-format
@@ -3462,3 +3455,11 @@ msgstr "Ja, stornieren"
 #: build/admin/settings.js:4
 msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
 msgstr "Die E-Mail „Link zur Terminverwaltung“ ist ausgeschaltet. Gäste, die ohne Konto bestellt haben, werden gebeten, dich zu kontaktieren."
+
+#: src/Admin/Csv.php:143
+#: src/Notify/Format.php:138
+#: build/admin/appointments.js:1
+#: build/admin/detail.js:1
+msgctxt "payment state"
+msgid "Free"
+msgstr "Kostenlos"
