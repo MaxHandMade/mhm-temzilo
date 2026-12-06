@@ -240,22 +240,28 @@ export default function App( {
 		'done' !== phase && ( 'link' === mode || actions.length );
 	let sentence;
 	if ( canCancel && ! canMove && 'link' !== mode ) {
-		/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
-		sentence = __(
-			'You can cancel this appointment until %s.',
-			'mhm-temzilo'
+		sentence = sprintf(
+			/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
+			__( 'You can cancel this appointment until %s.', 'mhm-temzilo' ),
+			booking.deadline
 		);
 	} else if ( canMove && ! canCancel && 'link' !== mode ) {
-		/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
-		sentence = __(
-			'You can change the time of this appointment until %s.',
-			'mhm-temzilo'
+		sentence = sprintf(
+			/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
+			__(
+				'You can change the time of this appointment until %s.',
+				'mhm-temzilo'
+			),
+			booking.deadline
 		);
 	} else {
-		/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
-		sentence = __(
-			'You can change or cancel this appointment until %s.',
-			'mhm-temzilo'
+		sentence = sprintf(
+			/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
+			__(
+				'You can change or cancel this appointment until %s.',
+				'mhm-temzilo'
+			),
+			booking.deadline
 		);
 	}
 	const pickedLabel = picked
@@ -270,9 +276,7 @@ export default function App( {
 			{ expired && 'link' === mode ? (
 				<p className="mhmtemzilo-manage__notice">{ EXPIRED() }</p>
 			) : null }
-			{ showSentence ? (
-				<p>{ sprintf( sentence, booking.deadline ) }</p>
-			) : null }
+			{ showSentence ? <p>{ sentence }</p> : null }
 
 			{ 'link' === mode && 'done' !== phase ? (
 				<>
@@ -466,9 +470,7 @@ export default function App( {
 
 			<div
 				ref={ liveRef }
-				className={ `mhmtemzilo-manage__live${
-					failure ? ' is-error' : ''
-				}` }
+				className={ `mhmtemzilo-manage__live${ failure ? ' is-error' : '' }` }
 				aria-live="polite"
 				role="status"
 			>

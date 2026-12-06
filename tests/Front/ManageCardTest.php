@@ -106,6 +106,17 @@ class ManageCardTest extends TemziloTestCase {
 		$this->assertStringContainsString( self::CONTACT, $html );
 	}
 
+	public function test_fallback_sentence_follows_allowed_actions(): void {
+		$u       = self::factory()->user->create();
+		[ $oid ] = $this->member_booking( $u );
+		wp_set_current_user( $u );
+		Rules::save( array( 'selfCancelOn' => false ) );
+		$html = $this->manage_html( $oid );
+		$this->assertStringContainsString( 'data-actions="[&quot;reschedule&quot;]"', $html );
+		$this->assertStringContainsString( 'You can change the time of this appointment until November 16, 2026, 10:00.', $html );
+		$this->assertStringNotContainsString( 'change or cancel', $html );
+	}
+
 	public function test_guest_without_auth_shows_send_link(): void {
 		[ $oid ] = $this->guest_booking();
 		$html    = $this->manage_html( $oid );

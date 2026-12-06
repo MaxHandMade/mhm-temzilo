@@ -1115,7 +1115,7 @@ msgstr "%s, sin horas libres"
 #: build/admin/appointments.js:2
 #: build/admin/detail.js:4
 #: build/checkout/index.js:15
-#: build/front/manage.js:8
+#: build/front/manage.js:9
 msgid "Loading free times…"
 msgstr "Cargando horas libres…"
 
@@ -1334,7 +1334,7 @@ msgstr "Abrir"
 #: build/admin/appointments.js:9
 #: build/admin/detail.js:16
 #: build/admin/detail.js:17
-#: build/front/manage.js:8
+#: build/front/manage.js:9
 msgid "Change time"
 msgstr "Cambiar hora"
 
@@ -1350,7 +1350,7 @@ msgstr "¿Cancelar esta cita? La hora vuelve a quedar libre; el pedido no se mod
 
 #: build/admin/appointments.js:9
 #: build/admin/detail.js:20
-#: build/front/manage.js:8
+#: build/front/manage.js:9
 msgid "Cancel appointment"
 msgstr "Cancelar cita"
 
@@ -3163,7 +3163,7 @@ msgstr "Demasiadas solicitudes. Inténtalo de nuevo más tarde."
 
 #: src/SelfService/RestController.php:534
 #: templates/front/appointment-manage.php:18
-#: build/front/manage.js:11
+#: build/front/manage.js:12
 msgid "Changes are no longer possible online. Please contact the shop."
 msgstr "Ya no es posible hacer cambios en línea. Ponte en contacto con la tienda."
 
@@ -3202,19 +3202,19 @@ msgid "The link works for 30 minutes and only once."
 msgstr "El enlace funciona durante 30 minutos y solo una vez."
 
 #: templates/front/appointment-manage.php:28
-#: templates/front/appointment-manage.php:84
-#: build/front/manage.js:11
+#: templates/front/appointment-manage.php:94
+#: build/front/manage.js:12
 msgid "Contact the shop"
 msgstr "Contactar con la tienda"
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:76
-#: build/front/manage.js:8
+#: templates/front/appointment-manage.php:85
+#: build/front/manage.js:9
 #, php-format,js-format
 msgid "You can change or cancel this appointment until %s."
 msgstr "Puedes cambiar o cancelar esta cita hasta %s."
 
-#: templates/front/appointment-manage.php:91
+#: templates/front/appointment-manage.php:101
 msgid "Your answers"
 msgstr "Tus respuestas"
 
@@ -3390,61 +3390,61 @@ msgstr "Esta cita cambió mientras tanto. Recarga la página."
 msgid "Something went wrong. Please try again."
 msgstr "Algo salió mal. Inténtalo de nuevo."
 
-#: build/front/manage.js:8
+#: build/front/manage.js:9
 msgid "To change or cancel, we will email a secure link to the address on this order."
 msgstr "Para cambiar o cancelar, te enviaremos por correo electrónico un enlace seguro a la dirección de este pedido."
 
-#: build/front/manage.js:8
+#: build/front/manage.js:9
 msgid "Send me a new link"
 msgstr "Enviarme un enlace nuevo"
 
-#: build/front/manage.js:8
+#: build/front/manage.js:9
 msgid "Send me a link"
 msgstr "Enviarme un enlace"
 
-#: build/front/manage.js:8
+#: build/front/manage.js:9
 msgid "Pick a new time"
 msgstr "Elegir una hora nueva"
 
 #. translators: %s: the appointment's current date and time.
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 #, js-format
 msgid "Your current time (%s) is not listed."
 msgstr "Tu hora actual (%s) no aparece en la lista."
 
 #. translators: %s: the chosen date and time, e.g. "Thu 18 Dec, 11:00".
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 #, js-format
 msgid "Move to %s"
 msgstr "Mover a %s"
 
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Move to…"
 msgstr "Mover a…"
 
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Keep current time"
 msgstr "Mantener la hora actual"
 
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Cancel this appointment?"
 msgstr "¿Cancelar esta cita?"
 
 #. translators: %s: date and time.
-#: build/front/manage.js:11
+#: build/front/manage.js:12
 #, js-format
 msgid "You can cancel online until %s."
 msgstr "Puedes cancelar en línea hasta %s."
 
-#: build/front/manage.js:11
+#: build/front/manage.js:12
 msgid "Cancelling does not refund your payment automatically. Please contact the shop about any refund."
 msgstr "Cancelar no reembolsa tu pago automáticamente. Ponte en contacto con la tienda para cualquier reembolso."
 
-#: build/front/manage.js:11
+#: build/front/manage.js:12
 msgid "Keep appointment"
 msgstr "Mantener la cita"
 
-#: build/front/manage.js:11
+#: build/front/manage.js:12
 msgid "Yes, cancel"
 msgstr "Sí, cancelar"
 
@@ -3465,12 +3465,15 @@ msgid "After this, the name, email, phone and booking answers of past appointmen
 msgstr "Pasado este tiempo, el nombre, el correo electrónico, el teléfono y las respuestas de reserva de las citas pasadas se eliminan. El registro de la cita (fecha, servicio, estado) se conserva para las estadísticas."
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: build/front/manage.js:8
-#, js-format
+#: templates/front/appointment-manage.php:79
+#: build/front/manage.js:7
+#, js-format,php-format
 msgid "You can cancel this appointment until %s."
 msgstr "Puedes cancelar esta cita hasta %s."
 
+#. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
+#: templates/front/appointment-manage.php:82
 #: build/front/manage.js:8
-#, js-format
+#, js-format,php-format
 msgid "You can change the time of this appointment until %s."
 msgstr "Puedes cambiar la hora de esta cita hasta %s."

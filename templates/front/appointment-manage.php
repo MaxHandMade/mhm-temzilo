@@ -72,8 +72,18 @@ $mhmtemzilo_contact_text = __( 'Changes are no longer possible online. Please co
 		<?php endif; ?>
 		<p>
 			<?php
-			/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
-			echo esc_html( sprintf( __( 'You can change or cancel this appointment until %s.', 'mhm-temzilo' ), $mhmtemzilo_i['deadline'] ) );
+			$mhmtemzilo_can_cancel = in_array( 'cancel', (array) $mhmtemzilo_i['actions'], true );
+			$mhmtemzilo_can_move   = in_array( 'reschedule', (array) $mhmtemzilo_i['actions'], true );
+			if ( $mhmtemzilo_can_cancel && ! $mhmtemzilo_can_move ) {
+				/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
+				echo esc_html( sprintf( __( 'You can cancel this appointment until %s.', 'mhm-temzilo' ), $mhmtemzilo_i['deadline'] ) );
+			} elseif ( $mhmtemzilo_can_move && ! $mhmtemzilo_can_cancel ) {
+				/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
+				echo esc_html( sprintf( __( 'You can change the time of this appointment until %s.', 'mhm-temzilo' ), $mhmtemzilo_i['deadline'] ) );
+			} else {
+				/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
+				echo esc_html( sprintf( __( 'You can change or cancel this appointment until %s.', 'mhm-temzilo' ), $mhmtemzilo_i['deadline'] ) );
+			}
 			?>
 		</p>
 	</div>
