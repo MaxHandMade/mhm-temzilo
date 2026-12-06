@@ -271,4 +271,33 @@ class SelfServiceRescheduleTest extends TemziloTestCase {
 		$res = $this->move( $ids[0], '2026-11-17T08:00:00Z', '' );
 		$this->assertSame( 200, $res->get_status(), (string) wp_json_encode( $res->get_data() ) );
 	}
+
+	/**
+	 * COMMIT sonrası kancada üçüncü taraf `LogicException` fırlatırsa 409 `stale`e ÇEVRİLMEZ. `rest_do_request` yakalanmamış
+	 * istisnayı sarmaz: istisna olduğu gibi yayılır (üretimde WP 500 verir).
+	 */
+	public function test_unrelated_logic_exception_is_not_mapped_to_stale_for_reschedule(): void {
+		[ $oid, $ids ] = $this->guest_booking();
+		$id            = $ids[0];
+		$auth          = $this->token( $oid );
+		$seq           = $this->seq( $id );
+		add_action(
+			'mhmtemzilo_reservation_rescheduled',
+			static function () {
+				throw new \LogicException( 'x' );
+			}
+		);
+		$this->expectException( \LogicException::class );
+		$this->expectExceptionMessage( 'x' );
+		$this->manage(
+			'POST',
+			$id,
+			'reschedule',
+			array(
+				'start'           => '2026-11-17T07:30:00Z',
+				'expect_sequence' => $seq,
+				'auth'            => $auth,
+			)
+		);
+	}
 }

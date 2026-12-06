@@ -171,4 +171,32 @@ class SelfServiceCancelTest extends TemziloTestCase {
 		$this->assertSame( 409, $res->get_status() );
 		$this->assertSame( 'disabled', $res->get_data()['data']['reason'] );
 	}
+
+	/**
+	 * COMMIT sonrası kancada üçüncü taraf `LogicException` fırlatırsa 409 `stale`e ÇEVRİLMEZ. `rest_do_request` yakalanmamış
+	 * istisnayı sarmaz: istisna olduğu gibi yayılır (üretimde WP 500 verir).
+	 */
+	public function test_unrelated_logic_exception_is_not_mapped_to_stale_for_cancel(): void {
+		[ $oid, $ids ] = $this->guest_booking();
+		$id            = $ids[0];
+		$auth          = $this->token( $oid );
+		$seq           = $this->seq( $id );
+		add_action(
+			'mhmtemzilo_reservation_status',
+			static function () {
+				throw new \LogicException( 'x' );
+			}
+		);
+		$this->expectException( \LogicException::class );
+		$this->expectExceptionMessage( 'x' );
+		$this->manage(
+			'POST',
+			$id,
+			'cancel',
+			array(
+				'expect_sequence' => $seq,
+				'auth'            => $auth,
+			)
+		);
+	}
 }

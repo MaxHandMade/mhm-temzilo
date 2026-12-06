@@ -295,7 +295,7 @@ final class RestController {
 		} catch ( LockBusyException $e ) {
 			return self::busy();
 		} catch ( \LogicException $e ) {
-			return self::stale(); // Satır, izin denetimi ile kilit arasında silindi: yarış (500 değil, 409).
+			return self::staleOrRethrow( $e ); // Satır, izin denetimi ile kilit arasında silindi/pasifleşti: yarış (500 değil, 409).
 		}
 		if ( ! $done ) {
 			return self::stale();
@@ -366,7 +366,7 @@ final class RestController {
 		} catch ( LockBusyException $e ) {
 			return self::busy();
 		} catch ( \LogicException $e ) {
-			return self::stale(); // Satır, izin denetimi ile kilit arasında silindi: yarış (500 değil, 409).
+			return self::staleOrRethrow( $e ); // Satır, izin denetimi ile kilit arasında silindi/pasifleşti: yarış (500 değil, 409).
 		}
 		if ( ! $done ) {
 			return self::stale();
@@ -546,6 +546,20 @@ final class RestController {
 	/** 400 `mhmtemzilo_not_bookable`. */
 	private static function notBookable(): \WP_Error {
 		return new \WP_Error( 'mhmtemzilo_not_bookable', __( 'This time cannot be booked. Please choose another time.', 'mhm-temzilo' ), array( 'status' => 400 ) );
+	}
+
+	/**
+	 * Yalnız kaybolmuş / etkin olmayan satır istisnalarını 409 `stale`e eşler; gerisi (iç içe işlem, üçüncü taraf kanca
+	 * istisnası vb.) değişmeden yeniden fırlatılır.
+	 *
+	 * @param \LogicException $e Yakalanan istisna.
+	 * @throws \LogicException Beklenen iki koddan biri değilse.
+	 */
+	private static function staleOrRethrow( \LogicException $e ): \WP_Error {
+		if ( in_array( $e->getMessage(), array( 'mhmtemzilo_reservation_not_found', 'mhmtemzilo_reservation_not_active' ), true ) ) {
+			return self::stale();
+		}
+		throw $e;
 	}
 
 	/** 409 `mhmtemzilo_stale`. */
