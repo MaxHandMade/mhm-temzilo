@@ -2055,10 +2055,6 @@ msgid "Delete all Temzilo data when the plugin is deleted"
 msgstr "Elimina tutti i dati di Temzilo quando il plugin viene eliminato"
 
 #: build/admin/settings.js:4
-msgid "Off by default: deleting the plugin keeps appointments, working hours and settings. When on, deleting the plugin removes them for good. WooCommerce orders are never touched."
-msgstr "Disattivato per impostazione predefinita: eliminando il plugin vengono mantenuti appuntamenti, orari di lavoro e impostazioni. Se attivo, eliminando il plugin vengono rimossi definitivamente. Gli ordini WooCommerce non vengono mai toccati."
-
-#: build/admin/settings.js:4
 msgid "Emails"
 msgstr "Email"
 
@@ -3307,10 +3303,6 @@ msgid "Let customers change or cancel their booking online"
 msgstr "Consenti ai clienti di modificare o annullare l'appuntamento online"
 
 #: build/admin/settings.js:3
-msgid "Shown on the order page and in booking emails. Off by default. You can turn it on or off per product in the product's Appointment tab."
-msgstr "Mostrato nella pagina dell'ordine e nelle email dell'appuntamento. Disattivato per impostazione predefinita. Puoi attivarlo o disattivarlo per prodotto nella scheda Appuntamento del prodotto."
-
-#: build/admin/settings.js:3
 msgid "Allow cancelling online"
 msgstr "Consenti l'annullamento online"
 
@@ -3477,3 +3469,11 @@ msgstr "Puoi annullare questo appuntamento fino a %s."
 #, js-format,php-format
 msgid "You can change the time of this appointment until %s."
 msgstr "Puoi modificare l’orario di questo appuntamento fino a %s."
+
+#: build/admin/settings.js:3
+msgid "Shown on the order page and in booking emails. Off by default. You can turn it on or off per product in the product's Temzilo tab."
+msgstr "Mostrato nella pagina dell'ordine e nelle email dell'appuntamento. Disattivato per impostazione predefinita. Puoi attivarlo o disattivarlo per prodotto nella scheda Temzilo del prodotto."
+
+#: build/admin/settings.js:4
+msgid "Off by default: deleting the plugin keeps appointments, working hours and settings. When on, deleting the plugin removes them for good. WooCommerce orders stay; only the booking answers stored on them are removed."
+msgstr "Disattivato per impostazione predefinita: eliminando il plugin vengono mantenuti appuntamenti, orari di lavoro e impostazioni. Se attivo, eliminando il plugin vengono rimossi definitivamente. Gli ordini WooCommerce restano; vengono rimosse solo le risposte di prenotazione memorizzate al loro interno."

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T10:25:07+00:00\n"
+"POT-Creation-Date: 2026-12-06T10:38:29+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-temzilo\n"
@@ -2467,7 +2467,7 @@ msgid "Let customers change or cancel their booking online"
 msgstr ""
 
 #: build/admin/settings.js:3
-msgid "Shown on the order page and in booking emails. Off by default. You can turn it on or off per product in the product's Appointment tab."
+msgid "Shown on the order page and in booking emails. Off by default. You can turn it on or off per product in the product's Temzilo tab."
 msgstr ""
 
 #: build/admin/settings.js:3
@@ -2533,7 +2533,7 @@ msgid "Delete all Temzilo data when the plugin is deleted"
 msgstr ""
 
 #: build/admin/settings.js:4
-msgid "Off by default: deleting the plugin keeps appointments, working hours and settings. When on, deleting the plugin removes them for good. WooCommerce orders are never touched."
+msgid "Off by default: deleting the plugin keeps appointments, working hours and settings. When on, deleting the plugin removes them for good. WooCommerce orders stay; only the booking answers stored on them are removed."
 msgstr ""
 
 #: build/admin/settings.js:4

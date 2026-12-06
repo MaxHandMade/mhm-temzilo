@@ -235,7 +235,7 @@ export default function App() {
 						className="mhmtemzilo-rule__help"
 					>
 						{ __(
-							"Shown on the order page and in booking emails. Off by default. You can turn it on or off per product in the product's Appointment tab.",
+							"Shown on the order page and in booking emails. Off by default. You can turn it on or off per product in the product's Temzilo tab.",
 							'mhm-temzilo'
 						) }
 					</p>
@@ -425,7 +425,7 @@ export default function App() {
 				</p>
 				<p id="mhmtemzilo-wipe-help" className="mhmtemzilo-rule__help">
 					{ __(
-						'Off by default: deleting the plugin keeps appointments, working hours and settings. When on, deleting the plugin removes them for good. WooCommerce orders are never touched.',
+						'Off by default: deleting the plugin keeps appointments, working hours and settings. When on, deleting the plugin removes them for good. WooCommerce orders stay; only the booking answers stored on them are removed.',
 						'mhm-temzilo'
 					) }
 				</p>

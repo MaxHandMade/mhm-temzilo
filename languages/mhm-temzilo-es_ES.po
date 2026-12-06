@@ -2020,10 +2020,6 @@ msgid "Delete all Temzilo data when the plugin is deleted"
 msgstr "Borrar todos los datos de Temzilo al borrar el plugin"
 
 #: build/admin/settings.js:4
-msgid "Off by default: deleting the plugin keeps appointments, working hours and settings. When on, deleting the plugin removes them for good. WooCommerce orders are never touched."
-msgstr "Desactivado por defecto: al borrar el plugin se conservan las citas, el horario de trabajo y los ajustes. Si lo activas, al borrar el plugin se eliminan definitivamente. Los pedidos de WooCommerce nunca se tocan."
-
-#: build/admin/settings.js:4
 msgid "Emails"
 msgstr "Correos electrónicos"
 
@@ -3307,10 +3303,6 @@ msgid "Let customers change or cancel their booking online"
 msgstr "Permitir que los clientes cambien o cancelen su cita en línea"
 
 #: build/admin/settings.js:3
-msgid "Shown on the order page and in booking emails. Off by default. You can turn it on or off per product in the product's Appointment tab."
-msgstr "Se muestra en la página del pedido y en los correos de la cita. Desactivado por defecto. Puedes activarlo o desactivarlo por producto en la pestaña Cita del producto."
-
-#: build/admin/settings.js:3
 msgid "Allow cancelling online"
 msgstr "Permitir cancelar en línea"
 
@@ -3477,3 +3469,11 @@ msgstr "Puedes cancelar esta cita hasta %s."
 #, js-format,php-format
 msgid "You can change the time of this appointment until %s."
 msgstr "Puedes cambiar la hora de esta cita hasta %s."
+
+#: build/admin/settings.js:3
+msgid "Shown on the order page and in booking emails. Off by default. You can turn it on or off per product in the product's Temzilo tab."
+msgstr "Se muestra en la página del pedido y en los correos de la cita. Desactivado por defecto. Puedes activarlo o desactivarlo por producto en la pestaña Temzilo del producto."
+
+#: build/admin/settings.js:4
+msgid "Off by default: deleting the plugin keeps appointments, working hours and settings. When on, deleting the plugin removes them for good. WooCommerce orders stay; only the booking answers stored on them are removed."
+msgstr "Desactivado por defecto: al borrar el plugin se conservan las citas, el horario de trabajo y los ajustes. Si lo activas, al borrar el plugin se eliminan definitivamente. Los pedidos de WooCommerce se conservan; solo se eliminan las respuestas de reserva guardadas en ellos."

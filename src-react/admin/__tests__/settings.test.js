@@ -330,7 +330,7 @@ test( 'settings_customer_changes_canvas_copy', async () => {
 	);
 	expect(
 		screen.getByText(
-			"Shown on the order page and in booking emails. Off by default. You can turn it on or off per product in the product's Appointment tab."
+			"Shown on the order page and in booking emails. Off by default. You can turn it on or off per product in the product's Temzilo tab."
 		)
 	).toBeInTheDocument();
 	expect(
