@@ -159,7 +159,7 @@ To build the plugin from source, from a clean checkout run:
 
 == Changelog ==
 
-= 1.3.0 - 2026-12-05 =
+= 1.3.0 - 2026-12-06 =
 * New: customers can change the time or cancel a confirmed appointment on their order page (guests get a one-time link by email). Off by default; you set the cut-off hours and the number of changes under Temzilo → Settings, and can override them per product. The shop is told by email.
 * New: booking questions. Add up to 10 questions to a product (text, long text, choice, checkbox). Answers are saved with the booking and shown in the shop and customer emails, the appointment detail, the order box, the appointment card and the CSV export.
 * New: booking answers are covered by the WordPress personal data export, erasure and the retention period, and are removed when "Delete all Temzilo data when the plugin is deleted" is on.

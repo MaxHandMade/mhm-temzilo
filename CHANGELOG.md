@@ -3,7 +3,7 @@
 All notable changes to MHM Temzilo. Versions follow [Semantic Versioning](https://semver.org/). Versions before 1.2.0
 were released under an earlier name; their entries describe them as they shipped, with the old name removed.
 
-## 1.3.0 — 2026-12-05
+## 1.3.0 — 2026-12-06
 
 ### Added
 - Customer self-service: customers can change the time or cancel a confirmed appointment on their order page (guests
