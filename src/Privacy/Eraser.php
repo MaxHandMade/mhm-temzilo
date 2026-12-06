@@ -93,12 +93,14 @@ final class Eraser {
 						'meta_key'      => CheckoutFlow::META_ANSWERS, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- yalnız bu anahtarı taşıyan siparişler.
 						'meta_compare'  => 'EXISTS',
 						'status'        => Anonymiser::orderStatuses(),
-						'limit'         => self::PAGE,
-						'exclude'       => $failed,
+						'limit'         => self::PAGE + count( $failed ), // Başarısızlar eşleşmede kalır: sayısı kadar fazla çekilip aşağıda süzülür.
+						'orderby'       => 'ID',
+						'order'         => 'ASC',
 						'return'        => 'ids',
 					)
 				)
 			);
+			$orders      = array_slice( array_values( array_diff( $orders, array_map( 'intval', $failed ) ) ), 0, self::PAGE );
 			$orders_full = count( $orders ) >= self::PAGE;
 			foreach ( $orders as $id ) {
 				if ( Anonymiser::scrubOrderAnswers( $id ) ) {

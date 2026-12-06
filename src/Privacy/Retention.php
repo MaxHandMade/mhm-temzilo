@@ -103,11 +103,16 @@ final class Retention {
 		$res    = Schema::table( 'reservations' );
 		$total  = 0;
 		$cursor = 0;
-		// Sütun yokken 1.2.1 seçimi aynen (spec §3.0.1).
-		$answers = Schema::columnsReady() ? ' OR answers IS NOT NULL' : '';
+		// Sütun yokken 1.2.1 seçimi aynen (spec §3.0.1): iki tam sorgu, hiçbiri birleştirilmez.
+		$with_answers = Schema::columnsReady();
 
 		for ( $i = 0; $i < self::BATCHES; $i++ ) {
-			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i WHERE id > %d AND ends_at < %s AND (customer_name <> '' OR customer_email <> '' OR customer_phone <> '' OR session_hash IS NOT NULL OR ip_hash IS NOT NULL" . $answers . ') ORDER BY id ASC LIMIT %d', $res, $cursor, $threshold, self::BATCH_SIZE ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- kendi rezervasyon tablomuz, saklama süresi işi (cron); WordPress API'si yok; birleşen parça sabit.
+			if ( $with_answers ) {
+				$ids = (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i WHERE id > %d AND ends_at < %s AND (customer_name <> '' OR customer_email <> '' OR customer_phone <> '' OR session_hash IS NOT NULL OR ip_hash IS NOT NULL OR answers IS NOT NULL) ORDER BY id ASC LIMIT %d", $res, $cursor, $threshold, self::BATCH_SIZE ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz, saklama süresi işi (cron); WordPress API'si yok.
+			} else {
+				$ids = (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i WHERE id > %d AND ends_at < %s AND (customer_name <> '' OR customer_email <> '' OR customer_phone <> '' OR session_hash IS NOT NULL OR ip_hash IS NOT NULL) ORDER BY id ASC LIMIT %d", $res, $cursor, $threshold, self::BATCH_SIZE ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz, saklama süresi işi (cron); WordPress API'si yok.
+			}
+			$ids = array_map( 'intval', $ids );
 			if ( ! $ids ) {
 				return array(
 					'count'  => $total,
@@ -143,8 +148,10 @@ final class Retention {
 	}
 
 	/**
-	 * 2. tur gövdesi. Metası silinemeyen ya da satırı olan siparişler koşu içinde `exclude` edilir; tur aynı 100 siparişi
-	 * döndürmez, sonraki partilere ilerler (liste koşu başına; ertesi gün yeniden denenir).
+	 * 2. tur gövdesi. Metası silinemeyen ya da satırı olan siparişler `$skip`te tutulur. Sorgu `ID ASC` sıralıdır ve atlananların sayısı kadar
+	 * fazla sipariş çeker; atlananlar PHP'de süzülür (silinememiş bir sipariş eşleşmeden düşmüş olsa bile sonraki siparişler
+	 * atlanmaz): tur aynı siparişleri döndürmez, sonraki partilere ilerler (ertesi gün yeniden denenir). Liste en çok
+	 * `BATCHES * BATCH_SIZE` büyüklüğündedir.
 	 *
 	 * @param string $threshold Eşik (UTC).
 	 * @return array{count:int,capped:bool}
@@ -156,9 +163,9 @@ final class Retention {
 				'capped' => false,
 			);
 		}
-		$before  = ( new \DateTimeImmutable( $threshold, new \DateTimeZone( 'UTC' ) ) )->getTimestamp();
-		$exclude = array();
-		$total   = 0;
+		$before = ( new \DateTimeImmutable( $threshold, new \DateTimeZone( 'UTC' ) ) )->getTimestamp();
+		$skip   = array(); // Koşu içinde atlanacak (silinemeyen ya da satırlı) sipariş kimlikleri.
+		$total  = 0;
 		for ( $i = 0; $i < self::BATCHES; $i++ ) {
 			$ids = wc_get_orders(
 				array(
@@ -166,14 +173,13 @@ final class Retention {
 					'meta_compare' => 'EXISTS',
 					'date_created' => '<' . $before,
 					'status'       => Anonymiser::orderStatuses(),
-					'limit'        => self::BATCH_SIZE,
+					'limit'        => self::BATCH_SIZE + count( $skip ),
 					'orderby'      => 'ID',
 					'order'        => 'ASC',
-					'exclude'      => $exclude,
 					'return'       => 'ids',
 				)
 			);
-			$ids = array_map( 'intval', (array) $ids );
+			$ids = array_slice( array_values( array_diff( array_map( 'intval', (array) $ids ), $skip ) ), 0, self::BATCH_SIZE );
 			if ( ! $ids ) {
 				return array(
 					'count'  => $total,
@@ -183,8 +189,9 @@ final class Retention {
 			foreach ( $ids as $id ) {
 				if ( ! ReservationRepository::forOrder( $id ) && Anonymiser::scrubOrderAnswers( $id ) ) {
 					++$total;
+				} else {
+					$skip[] = $id; // Silinemeyen ve satırlı sipariş aynı koşuda yeniden gelmesin.
 				}
-				$exclude[] = $id; // Silinemeyen ve satırlı sipariş aynı koşuda yeniden gelmesin.
 			}
 			if ( count( $ids ) < self::BATCH_SIZE ) {
 				return array(
