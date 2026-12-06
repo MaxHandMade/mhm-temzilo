@@ -47,6 +47,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 				)
 			);
 			$fresh = array();
+			$known = count( $skip );
 			foreach ( array_map( 'intval', (array) $found ) as $id ) {
 				if ( in_array( $id, $prev, true ) ) {
 					$skip[] = $id; // Önceki partide denenip yine eşleşiyor: silinemedi (hata atmadan da olabilir).
@@ -56,6 +57,10 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 			}
 			$fresh = array_slice( $fresh, 0, 100 );
 			if ( ! $fresh ) {
+				if ( count( $skip ) > $known ) { // Bu parti yalnız başarısızları `$skip`e taşıdı: sonraki 100'ü almak için sürer.
+					$prev = array();
+					continue;
+				}
 				break;
 			}
 			foreach ( $fresh as $id ) {

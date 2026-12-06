@@ -208,20 +208,21 @@ class UninstallAnswersTest extends TemziloTestCase {
 	public function test_failing_orders_do_not_stall_the_uninstall_loop( bool $hpos ): void {
 		$this->use_storage( $hpos );
 		$ids = array();
-		for ( $i = 0; $i < 105; $i++ ) {
+		for ( $i = 0; $i < 109; $i++ ) {
 			$ids[] = $this->make_order();
 		}
-		$this->throwing  = array_slice( $ids, 0, 3 );
-		$this->restoring = array_slice( $ids, 3, 3 );
+		// En düşük 103 kimlik sessizce metasını korur (ilk parti tamamen başarısız); sonra 3 hata atan; sonra 3 sağlam sipariş.
+		$this->restoring = array_slice( $ids, 0, 103 );
+		$this->throwing  = array_slice( $ids, 103, 3 );
 		add_action( 'deleted_order_meta', array( $this, 'fail_hook' ), 10, 4 );
 
 		$this->run_uninstall( true );
 
 		foreach ( $this->restoring as $id ) {
-			$this->assertSame( 'x', (string) Fresh::order( $id )->get_meta( CheckoutFlow::META_ANSWERS ), 'sessizce başarısız sipariş metasını korur' );
+			$this->assertNotSame( '', (string) Fresh::order( $id )->get_meta( CheckoutFlow::META_ANSWERS ), 'sessizce başarısız sipariş metasını korur' );
 		}
-		foreach ( array_slice( $ids, 6 ) as $id ) {
-			$this->assertSame( '', (string) Fresh::order( $id )->get_meta( CheckoutFlow::META_ANSWERS ), 'başarısızlardan sonraki siparişler temizlenir' );
+		foreach ( array_slice( $ids, 106 ) as $id ) {
+			$this->assertSame( '', (string) Fresh::order( $id )->get_meta( CheckoutFlow::META_ANSWERS ), 'tam bir parti başarısızdan sonraki siparişler de temizlenir' );
 		}
 	}
 
