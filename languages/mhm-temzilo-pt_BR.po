@@ -3349,15 +3349,11 @@ msgstr "0 = os clientes só podem cancelar"
 #: build/admin/settings.js:4
 #, js-format
 msgid "The new time still follows \"Earliest booking\" (%d hours). Example: with a 48-hour change window, a customer 50 hours before the appointment can pick a new time from 24 hours ahead."
-msgstr "O novo horário continua seguindo \"Reserva mais próxima\" (%d horas). Exemplo: com um prazo de alteração de 48 horas, um cliente a 50 horas do agendamento pode escolher um novo horário a partir de 24 horas de antecedência."
+msgstr "O novo horário continua seguindo \"Reserva mais cedo\" (%d horas). Exemplo: com um prazo de alteração de 48 horas, um cliente a 50 horas do agendamento pode escolher um novo horário a partir de 24 horas de antecedência."
 
 #: build/admin/settings.js:4
 msgid "Cancelling here does not refund the order. Refund in WooCommerce if needed."
 msgstr "Cancelar aqui não reembolsa o pedido. Reembolse no WooCommerce, se necessário."
-
-#: build/admin/settings.js:4
-msgid "The email \"Link to change or cancel a booking\" is turned off. Guests who ordered without an account will be asked to contact you."
-msgstr "O e-mail \"Link para alterar ou cancelar um agendamento\" está desativado. Os visitantes que pediram sem conta serão orientados a entrar em contato com você."
 
 #: build/admin/settings.js:4
 msgid "Email settings"
@@ -3462,3 +3458,7 @@ msgstr "Manter o agendamento"
 #: build/front/manage.js:10
 msgid "Yes, cancel"
 msgstr "Sim, cancelar"
+
+#: build/admin/settings.js:4
+msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
+msgstr "O e-mail \"Link para gerenciar o agendamento\" está desativado. Os visitantes que pediram sem conta serão orientados a entrar em contato com você."

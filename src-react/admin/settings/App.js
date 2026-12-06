@@ -355,7 +355,7 @@ export default function App() {
 							{ ! data.manageLinkEmailEnabled && (
 								<Notice tone="warning">
 									{ __(
-										'The email "Link to change or cancel a booking" is turned off. Guests who ordered without an account will be asked to contact you.',
+										'The email "Booking manage link" is turned off. Guests who ordered without an account will be asked to contact you.',
 										'mhm-temzilo'
 									) }{ ' ' }
 									<a href={ data.emailSettingsUrl || '' }>

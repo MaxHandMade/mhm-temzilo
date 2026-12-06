@@ -3349,15 +3349,11 @@ msgstr "0 = i clienti possono solo annullare"
 #: build/admin/settings.js:4
 #, js-format
 msgid "The new time still follows \"Earliest booking\" (%d hours). Example: with a 48-hour change window, a customer 50 hours before the appointment can pick a new time from 24 hours ahead."
-msgstr "Il nuovo orario segue comunque \"Prenotazione più vicina\" (%d ore). Esempio: con un termine di modifica di 48 ore, un cliente a 50 ore dall'appuntamento può scegliere un nuovo orario a partire da 24 ore di anticipo."
+msgstr "Il nuovo orario segue comunque \"Prima prenotazione possibile\" (%d ore). Esempio: con un termine di modifica di 48 ore, un cliente a 50 ore dall'appuntamento può scegliere un nuovo orario a partire da 24 ore di anticipo."
 
 #: build/admin/settings.js:4
 msgid "Cancelling here does not refund the order. Refund in WooCommerce if needed."
 msgstr "Annullare qui non rimborsa l'ordine. Rimborsa in WooCommerce se necessario."
-
-#: build/admin/settings.js:4
-msgid "The email \"Link to change or cancel a booking\" is turned off. Guests who ordered without an account will be asked to contact you."
-msgstr "L'email \"Link per modificare o annullare un appuntamento\" è disattivata. Agli ospiti che hanno ordinato senza account verrà chiesto di contattarti."
 
 #: build/admin/settings.js:4
 msgid "Email settings"
@@ -3462,3 +3458,7 @@ msgstr "Mantieni l'appuntamento"
 #: build/front/manage.js:10
 msgid "Yes, cancel"
 msgstr "Sì, annulla"
+
+#: build/admin/settings.js:4
+msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
+msgstr "L'email \"Link per gestire l'appuntamento\" è disattivata. Agli ospiti che hanno ordinato senza account verrà chiesto di contattarti."

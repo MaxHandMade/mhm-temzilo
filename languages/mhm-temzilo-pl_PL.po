@@ -3373,10 +3373,6 @@ msgid "Cancelling here does not refund the order. Refund in WooCommerce if neede
 msgstr "Anulowanie tutaj nie zwraca pieniędzy za zamówienie. W razie potrzeby dokonaj zwrotu w WooCommerce."
 
 #: build/admin/settings.js:4
-msgid "The email \"Link to change or cancel a booking\" is turned off. Guests who ordered without an account will be asked to contact you."
-msgstr "Wiadomość „Link do zmiany lub anulowania wizyty” jest wyłączona. Goście, którzy złożyli zamówienie bez konta, zostaną poproszeni o kontakt z Tobą."
-
-#: build/admin/settings.js:4
 msgid "Email settings"
 msgstr "Ustawienia wiadomości email"
 
@@ -3479,3 +3475,7 @@ msgstr "Zachowaj wizytę"
 #: build/front/manage.js:10
 msgid "Yes, cancel"
 msgstr "Tak, anuluj"
+
+#: build/admin/settings.js:4
+msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
+msgstr "Wiadomość „Link do zarządzania wizytą” jest wyłączona. Goście, którzy złożyli zamówienie bez konta, zostaną poproszeni o kontakt z Tobą."

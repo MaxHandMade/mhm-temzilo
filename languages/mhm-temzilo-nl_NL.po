@@ -3356,10 +3356,6 @@ msgid "Cancelling here does not refund the order. Refund in WooCommerce if neede
 msgstr "Annuleren hier betaalt de bestelling niet terug. Betaal indien nodig terug in WooCommerce."
 
 #: build/admin/settings.js:4
-msgid "The email \"Link to change or cancel a booking\" is turned off. Guests who ordered without an account will be asked to contact you."
-msgstr "De e-mail \"Link om een afspraak te wijzigen of te annuleren\" staat uit. Gasten die zonder account hebben besteld, wordt gevraagd contact met je op te nemen."
-
-#: build/admin/settings.js:4
 msgid "Email settings"
 msgstr "E-mailinstellingen"
 
@@ -3462,3 +3458,7 @@ msgstr "Afspraak behouden"
 #: build/front/manage.js:10
 msgid "Yes, cancel"
 msgstr "Ja, annuleren"
+
+#: build/admin/settings.js:4
+msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
+msgstr "De e-mail \"Link om de afspraak te beheren\" staat uit. Gasten die zonder account hebben besteld, wordt gevraagd contact met je op te nemen."

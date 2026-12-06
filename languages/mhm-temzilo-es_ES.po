@@ -3356,10 +3356,6 @@ msgid "Cancelling here does not refund the order. Refund in WooCommerce if neede
 msgstr "Cancelar aquí no reembolsa el pedido. Reembolsa en WooCommerce si es necesario."
 
 #: build/admin/settings.js:4
-msgid "The email \"Link to change or cancel a booking\" is turned off. Guests who ordered without an account will be asked to contact you."
-msgstr "El correo «Enlace para cambiar o cancelar una cita» está desactivado. A los invitados que pidieron sin cuenta se les pedirá que se pongan en contacto contigo."
-
-#: build/admin/settings.js:4
 msgid "Email settings"
 msgstr "Ajustes del correo electrónico"
 
@@ -3462,3 +3458,7 @@ msgstr "Mantener la cita"
 #: build/front/manage.js:10
 msgid "Yes, cancel"
 msgstr "Sí, cancelar"
+
+#: build/admin/settings.js:4
+msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
+msgstr "El correo «Enlace para gestionar la cita» está desactivado. A los invitados que pidieron sin cuenta se les pedirá que se pongan en contacto contigo."

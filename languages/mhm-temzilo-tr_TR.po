@@ -3335,7 +3335,7 @@ msgstr "Saat değişikliği en geç"
 
 #: build/admin/settings.js:3
 msgid "hours before the appointment"
-msgstr "saat önce (randevu saatinden)"
+msgstr "saat önce"
 
 #: build/admin/settings.js:3
 msgid "Changes per booking"
@@ -3349,15 +3349,11 @@ msgstr "0 = müşteriler yalnız iptal edebilir"
 #: build/admin/settings.js:4
 #, js-format
 msgid "The new time still follows \"Earliest booking\" (%d hours). Example: with a 48-hour change window, a customer 50 hours before the appointment can pick a new time from 24 hours ahead."
-msgstr "Yeni saat yine de \"En erken randevu\" (%d saat) kuralına uyar. Örnek: 48 saatlik değişiklik süresinde, randevuya 50 saat kala müşteri şu andan 24 saat sonrasından başlayarak yeni bir saat seçebilir."
+msgstr "Yeni saat yine de \"En erken\" (%d saat) kuralına uyar. Örnek: 48 saatlik değişiklik süresinde, randevuya 50 saat kala müşteri şu andan 24 saat sonrasından başlayarak yeni bir saat seçebilir."
 
 #: build/admin/settings.js:4
 msgid "Cancelling here does not refund the order. Refund in WooCommerce if needed."
 msgstr "Burada iptal etmek siparişi iade etmez. Gerekiyorsa WooCommerce'te iade et."
-
-#: build/admin/settings.js:4
-msgid "The email \"Link to change or cancel a booking\" is turned off. Guests who ordered without an account will be asked to contact you."
-msgstr "\"Randevuyu değiştirme ya da iptal bağlantısı\" e-postası kapalı. Hesapsız sipariş veren misafirlerden seninle iletişime geçmeleri istenecek."
 
 #: build/admin/settings.js:4
 msgid "Email settings"
@@ -3462,3 +3458,7 @@ msgstr "Randevuyu koru"
 #: build/front/manage.js:10
 msgid "Yes, cancel"
 msgstr "Evet, iptal et"
+
+#: build/admin/settings.js:4
+msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
+msgstr "\"Randevu yönetim bağlantısı\" e-postası kapalı. Hesapsız sipariş veren misafirlerden seninle iletişime geçmeleri istenecek."
