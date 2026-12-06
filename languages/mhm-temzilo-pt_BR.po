@@ -1140,7 +1140,7 @@ msgstr "%s, nenhum horário livre"
 #: build/admin/appointments.js:2
 #: build/admin/detail.js:4
 #: build/checkout/index.js:15
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Loading free times…"
 msgstr "Carregando horários livres…"
 
@@ -1369,7 +1369,7 @@ msgstr "Abrir"
 #: build/admin/appointments.js:9
 #: build/admin/detail.js:16
 #: build/admin/detail.js:17
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Change time"
 msgstr "Alterar horário"
 
@@ -1385,7 +1385,7 @@ msgstr "Cancelar este agendamento? O horário fica livre novamente; o pedido nã
 
 #: build/admin/appointments.js:9
 #: build/admin/detail.js:20
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Cancel appointment"
 msgstr "Cancelar agendamento"
 
@@ -2049,10 +2049,6 @@ msgstr "Manter dados pessoais por"
 #: build/admin/settings.js:4
 msgid "months"
 msgstr "meses"
-
-#: build/admin/settings.js:4
-msgid "After this, the name, email and phone of past appointments are anonymised. The appointment record (date, service, status) stays for statistics."
-msgstr "Depois disso, o nome, o e-mail e o telefone dos agendamentos passados são anonimizados. O registro do agendamento (data, serviço, status) permanece para fins estatísticos."
 
 #: build/admin/settings.js:4
 msgid "Delete all Temzilo data when the plugin is deleted"
@@ -3010,7 +3006,7 @@ msgid "No"
 msgstr "Não"
 
 #. translators: %d: order number
-#: src/Privacy/Eraser.php:115
+#: src/Privacy/Eraser.php:117
 #, php-format
 msgid "Some booking answers could not be removed from order #%d. Remove them manually."
 msgstr "Algumas respostas do agendamento não puderam ser removidas do pedido #%d. Remova-as manualmente."
@@ -3167,7 +3163,7 @@ msgstr "Muitas solicitações. Tente novamente mais tarde."
 
 #: src/SelfService/RestController.php:534
 #: templates/front/appointment-manage.php:18
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Changes are no longer possible online. Please contact the shop."
 msgstr "Não é mais possível fazer alterações online. Entre em contato com a loja."
 
@@ -3207,13 +3203,13 @@ msgstr "O link funciona por 30 minutos e apenas uma vez."
 
 #: templates/front/appointment-manage.php:28
 #: templates/front/appointment-manage.php:84
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Contact the shop"
 msgstr "Entrar em contato com a loja"
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
 #: templates/front/appointment-manage.php:76
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 #, php-format,js-format
 msgid "You can change or cancel this appointment until %s."
 msgstr "Você pode alterar ou cancelar este agendamento até %s."
@@ -3394,61 +3390,61 @@ msgstr "Este agendamento mudou nesse meio-tempo. Recarregue a página."
 msgid "Something went wrong. Please try again."
 msgstr "Algo deu errado. Tente novamente."
 
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "To change or cancel, we will email a secure link to the address on this order."
 msgstr "Para alterar ou cancelar, enviaremos por e-mail um link seguro para o endereço deste pedido."
 
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Send me a new link"
 msgstr "Enviar um novo link para mim"
 
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Send me a link"
 msgstr "Enviar um link para mim"
 
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Pick a new time"
 msgstr "Escolher um novo horário"
 
 #. translators: %s: the appointment's current date and time.
-#: build/front/manage.js:8
+#: build/front/manage.js:9
 #, js-format
 msgid "Your current time (%s) is not listed."
 msgstr "Seu horário atual (%s) não está na lista."
 
 #. translators: %s: the chosen date and time, e.g. "Thu 18 Dec, 11:00".
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 #, js-format
 msgid "Move to %s"
 msgstr "Mover para %s"
 
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 msgid "Move to…"
 msgstr "Mover para…"
 
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 msgid "Keep current time"
 msgstr "Manter o horário atual"
 
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 msgid "Cancel this appointment?"
 msgstr "Cancelar este agendamento?"
 
 #. translators: %s: date and time.
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 #, js-format
 msgid "You can cancel online until %s."
 msgstr "Você pode cancelar online até %s."
 
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Cancelling does not refund your payment automatically. Please contact the shop about any refund."
 msgstr "O cancelamento não reembolsa seu pagamento automaticamente. Entre em contato com a loja para qualquer reembolso."
 
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Keep appointment"
 msgstr "Manter o agendamento"
 
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Yes, cancel"
 msgstr "Sim, cancelar"
 
@@ -3463,3 +3459,18 @@ msgstr "O e-mail \"Link para gerenciar o agendamento\" está desativado. Os visi
 msgctxt "payment state"
 msgid "Free"
 msgstr "Grátis"
+
+#: build/admin/settings.js:4
+msgid "After this, the name, email, phone and booking answers of past appointments are removed. The appointment record (date, service, status) stays for statistics."
+msgstr "Depois disso, o nome, o e-mail, o telefone e as respostas da reserva dos agendamentos passados são removidos. O registro do agendamento (data, serviço, status) permanece para fins estatísticos."
+
+#. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
+#: build/front/manage.js:8
+#, js-format
+msgid "You can cancel this appointment until %s."
+msgstr "Você pode cancelar este agendamento até %s."
+
+#: build/front/manage.js:8
+#, js-format
+msgid "You can change the time of this appointment until %s."
+msgstr "Você pode alterar o horário deste agendamento até %s."

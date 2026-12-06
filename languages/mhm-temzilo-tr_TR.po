@@ -922,7 +922,7 @@ msgstr "%s, boş saat yok"
 #: build/admin/appointments.js:2
 #: build/admin/detail.js:4
 #: build/checkout/index.js:15
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Loading free times…"
 msgstr "Boş saatler yükleniyor…"
 
@@ -1072,7 +1072,7 @@ msgstr "Aç"
 #: build/admin/appointments.js:9
 #: build/admin/detail.js:16
 #: build/admin/detail.js:17
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Change time"
 msgstr "Saati değiştir"
 
@@ -1088,7 +1088,7 @@ msgstr "Bu randevu iptal edilsin mi? Saat yeniden boşa çıkar; sipariş deği�
 
 #: build/admin/appointments.js:9
 #: build/admin/detail.js:20
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Cancel appointment"
 msgstr "Randevuyu iptal et"
 
@@ -1672,10 +1672,6 @@ msgstr "Kişisel bilgileri saklama süresi"
 #: build/admin/settings.js:4
 msgid "months"
 msgstr "ay"
-
-#: build/admin/settings.js:4
-msgid "After this, the name, email and phone of past appointments are anonymised. The appointment record (date, service, status) stays for statistics."
-msgstr "Bu süreden sonra geçmiş randevuların adı, e-postası ve telefonu anonimleştirilir. Randevu kaydı (tarih, hizmet, durum) istatistik için kalır."
 
 #: build/admin/settings.js:4
 msgid "Delete all Temzilo data when the plugin is deleted"
@@ -3010,7 +3006,7 @@ msgid "No"
 msgstr "Hayır"
 
 #. translators: %d: order number
-#: src/Privacy/Eraser.php:115
+#: src/Privacy/Eraser.php:117
 #, php-format
 msgid "Some booking answers could not be removed from order #%d. Remove them manually."
 msgstr "Bazı randevu yanıtları #%d numaralı siparişten kaldırılamadı. Elle kaldır."
@@ -3167,7 +3163,7 @@ msgstr "Çok fazla istek. Lütfen daha sonra yeniden dene."
 
 #: src/SelfService/RestController.php:534
 #: templates/front/appointment-manage.php:18
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Changes are no longer possible online. Please contact the shop."
 msgstr "Değişiklikler artık çevrim içi yapılamıyor. Lütfen mağazayla iletişime geç."
 
@@ -3207,13 +3203,13 @@ msgstr "Bağlantı 30 dakika boyunca ve yalnız bir kez çalışır."
 
 #: templates/front/appointment-manage.php:28
 #: templates/front/appointment-manage.php:84
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Contact the shop"
 msgstr "Mağazayla iletişime geç"
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
 #: templates/front/appointment-manage.php:76
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 #, php-format,js-format
 msgid "You can change or cancel this appointment until %s."
 msgstr "Bu randevuyu %s tarihine kadar değiştirebilir ya da iptal edebilirsin."
@@ -3394,61 +3390,61 @@ msgstr "Bu randevu bu arada değişti. Lütfen sayfayı yenile."
 msgid "Something went wrong. Please try again."
 msgstr "Bir şeyler ters gitti. Lütfen yeniden dene."
 
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "To change or cancel, we will email a secure link to the address on this order."
 msgstr "Değiştirmek ya da iptal etmek için bu siparişteki adrese e-postayla güvenli bir bağlantı göndereceğiz."
 
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Send me a new link"
 msgstr "Bana yeni bir bağlantı gönder"
 
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Send me a link"
 msgstr "Bana bağlantı gönder"
 
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Pick a new time"
 msgstr "Yeni saat seç"
 
 #. translators: %s: the appointment's current date and time.
-#: build/front/manage.js:8
+#: build/front/manage.js:9
 #, js-format
 msgid "Your current time (%s) is not listed."
 msgstr "Şu anki saatin (%s) listede yok."
 
 #. translators: %s: the chosen date and time, e.g. "Thu 18 Dec, 11:00".
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 #, js-format
 msgid "Move to %s"
 msgstr "Taşı: %s"
 
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 msgid "Move to…"
 msgstr "Taşı…"
 
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 msgid "Keep current time"
 msgstr "Şu anki saati koru"
 
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 msgid "Cancel this appointment?"
 msgstr "Bu randevu iptal edilsin mi?"
 
 #. translators: %s: date and time.
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 #, js-format
 msgid "You can cancel online until %s."
 msgstr "%s tarihine kadar çevrim içi iptal edebilirsin."
 
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Cancelling does not refund your payment automatically. Please contact the shop about any refund."
 msgstr "İptal etmek ödemeni otomatik olarak iade etmez. İade için lütfen mağazayla iletişime geç."
 
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Keep appointment"
 msgstr "Randevuyu koru"
 
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Yes, cancel"
 msgstr "Evet, iptal et"
 
@@ -3463,3 +3459,18 @@ msgstr "\"Randevu yönetim bağlantısı\" e-postası kapalı. Hesapsız sipari�
 msgctxt "payment state"
 msgid "Free"
 msgstr "Ücretsiz"
+
+#: build/admin/settings.js:4
+msgid "After this, the name, email, phone and booking answers of past appointments are removed. The appointment record (date, service, status) stays for statistics."
+msgstr "Bu süreden sonra geçmiş randevuların adı, e-postası, telefonu ve randevu yanıtları kaldırılır. Randevu kaydı (tarih, hizmet, durum) istatistik için kalır."
+
+#. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
+#: build/front/manage.js:8
+#, js-format
+msgid "You can cancel this appointment until %s."
+msgstr "Bu randevuyu %s tarihine kadar iptal edebilirsin."
+
+#: build/front/manage.js:8
+#, js-format
+msgid "You can change the time of this appointment until %s."
+msgstr "Bu randevunun saatini %s tarihine kadar değiştirebilirsin."

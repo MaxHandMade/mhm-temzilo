@@ -238,6 +238,26 @@ export default function App( {
 	const canMove = actions.includes( 'reschedule' );
 	const showSentence =
 		'done' !== phase && ( 'link' === mode || actions.length );
+	let sentence;
+	if ( canCancel && ! canMove && 'link' !== mode ) {
+		/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
+		sentence = __(
+			'You can cancel this appointment until %s.',
+			'mhm-temzilo'
+		);
+	} else if ( canMove && ! canCancel && 'link' !== mode ) {
+		/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
+		sentence = __(
+			'You can change the time of this appointment until %s.',
+			'mhm-temzilo'
+		);
+	} else {
+		/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
+		sentence = __(
+			'You can change or cancel this appointment until %s.',
+			'mhm-temzilo'
+		);
+	}
 	const pickedLabel = picked
 		? `${ dayParts( day ).short }, ${ picked.label }`
 		: '';
@@ -251,16 +271,7 @@ export default function App( {
 				<p className="mhmtemzilo-manage__notice">{ EXPIRED() }</p>
 			) : null }
 			{ showSentence ? (
-				<p>
-					{ sprintf(
-						/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
-						__(
-							'You can change or cancel this appointment until %s.',
-							'mhm-temzilo'
-						),
-						booking.deadline
-					) }
-				</p>
+				<p>{ sprintf( sentence, booking.deadline ) }</p>
 			) : null }
 
 			{ 'link' === mode && 'done' !== phase ? (

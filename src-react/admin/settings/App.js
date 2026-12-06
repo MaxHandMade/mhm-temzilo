@@ -401,7 +401,7 @@ export default function App() {
 						className="mhmtemzilo-rule__help"
 					>
 						{ __(
-							'After this, the name, email and phone of past appointments are anonymised. The appointment record (date, service, status) stays for statistics.',
+							'After this, the name, email, phone and booking answers of past appointments are removed. The appointment record (date, service, status) stays for statistics.',
 							'mhm-temzilo'
 						) }
 					</p>

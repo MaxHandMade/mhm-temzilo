@@ -52,6 +52,31 @@ beforeEach( () => {
 } );
 
 describe( 'manage screen', () => {
+	it( 'sentence follows the allowed actions', () => {
+		const { unmount } = mount();
+		expect(
+			screen.getByText(
+				'You can change or cancel this appointment until Sun, 14 Dec, 10:00.'
+			)
+		).toBeInTheDocument();
+		unmount();
+
+		const cancelOnly = mount( { actions: [ 'cancel' ] } );
+		expect(
+			screen.getByText(
+				'You can cancel this appointment until Sun, 14 Dec, 10:00.'
+			)
+		).toBeInTheDocument();
+		cancelOnly.unmount();
+
+		mount( { actions: [ 'reschedule' ] } );
+		expect(
+			screen.getByText(
+				'You can change the time of this appointment until Sun, 14 Dec, 10:00.'
+			)
+		).toBeInTheDocument();
+	} );
+
 	it( 'opens a modal dialog with deadline, policy and refund sentence, and traps focus', () => {
 		mount();
 		fireEvent.click(

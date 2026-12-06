@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T06:52:42+00:00\n"
+"POT-Creation-Date: 2026-12-06T10:17:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-temzilo\n"
@@ -753,7 +753,7 @@ msgid "MHM Temzilo: some appointment records could not be anonymised. Please try
 msgstr ""
 
 #. translators: %d: order number
-#: src/Privacy/Eraser.php:115
+#: src/Privacy/Eraser.php:117
 #, php-format
 msgid "Some booking answers could not be removed from order #%d. Remove them manually."
 msgstr ""
@@ -1118,7 +1118,7 @@ msgstr ""
 
 #: src/SelfService/RestController.php:534
 #: templates/front/appointment-manage.php:18
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Changes are no longer possible online. Please contact the shop."
 msgstr ""
 
@@ -1337,13 +1337,13 @@ msgstr ""
 
 #: templates/front/appointment-manage.php:28
 #: templates/front/appointment-manage.php:84
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Contact the shop"
 msgstr ""
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
 #: templates/front/appointment-manage.php:76
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 #, php-format,js-format
 msgid "You can change or cancel this appointment until %s."
 msgstr ""
@@ -1466,7 +1466,7 @@ msgstr ""
 #: build/admin/appointments.js:2
 #: build/admin/detail.js:4
 #: build/checkout/index.js:15
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Loading free times…"
 msgstr ""
 
@@ -1695,7 +1695,7 @@ msgstr ""
 #: build/admin/appointments.js:9
 #: build/admin/detail.js:16
 #: build/admin/detail.js:17
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Change time"
 msgstr ""
 
@@ -1711,7 +1711,7 @@ msgstr ""
 
 #: build/admin/appointments.js:9
 #: build/admin/detail.js:20
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Cancel appointment"
 msgstr ""
 
@@ -2511,7 +2511,7 @@ msgid "months"
 msgstr ""
 
 #: build/admin/settings.js:4
-msgid "After this, the name, email and phone of past appointments are anonymised. The appointment record (date, service, status) stays for statistics."
+msgid "After this, the name, email, phone and booking answers of past appointments are removed. The appointment record (date, service, status) stays for statistics."
 msgstr ""
 
 #: build/admin/settings.js:4
@@ -3406,60 +3406,71 @@ msgstr ""
 msgid "Something went wrong. Please try again."
 msgstr ""
 
-#: build/front/manage.js:7
+#. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
+#: build/front/manage.js:8
+#, js-format
+msgid "You can cancel this appointment until %s."
+msgstr ""
+
+#: build/front/manage.js:8
+#, js-format
+msgid "You can change the time of this appointment until %s."
+msgstr ""
+
+#: build/front/manage.js:8
 msgid "To change or cancel, we will email a secure link to the address on this order."
 msgstr ""
 
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Send me a new link"
 msgstr ""
 
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Send me a link"
 msgstr ""
 
-#: build/front/manage.js:7
+#: build/front/manage.js:8
 msgid "Pick a new time"
 msgstr ""
 
 #. translators: %s: the appointment's current date and time.
-#: build/front/manage.js:8
+#: build/front/manage.js:9
 #, js-format
 msgid "Your current time (%s) is not listed."
 msgstr ""
 
 #. translators: %s: the chosen date and time, e.g. "Thu 18 Dec, 11:00".
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 #, js-format
 msgid "Move to %s"
 msgstr ""
 
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 msgid "Move to…"
 msgstr ""
 
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 msgid "Keep current time"
 msgstr ""
 
-#: build/front/manage.js:9
+#: build/front/manage.js:10
 msgid "Cancel this appointment?"
 msgstr ""
 
 #. translators: %s: date and time.
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 #, js-format
 msgid "You can cancel online until %s."
 msgstr ""
 
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Cancelling does not refund your payment automatically. Please contact the shop about any refund."
 msgstr ""
 
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Keep appointment"
 msgstr ""
 
-#: build/front/manage.js:10
+#: build/front/manage.js:11
 msgid "Yes, cancel"
 msgstr ""
