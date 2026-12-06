@@ -28,8 +28,9 @@ never booked by more customers than the product allows (one by default).
 * Appointment card on the thank-you page and in My account, with a calendar file (.ics) and a Google Calendar link.
 * Emails: booking confirmed, reminder before the appointment, time changed, booking cancelled. Each email carries a
   calendar file.
-* Change or cancel by yourself (when the shop allows it): from the order page or from a secure link in the email, the
-  customer can move a confirmed appointment to another free time or cancel it, within the shop's rules.
+* Change or cancel by yourself (when the shop allows it): on the order page, a logged-in customer can move a confirmed
+  appointment to another free time or cancel it, within the shop's rules. A guest asks for a one-time link by email
+  ("Send me a link", valid for 30 minutes).
 * Short questions at checkout (for example "Any allergies?" or "Which room?"). The answers are saved with the booking and
   shown on the appointment card and in the emails.
 
@@ -95,15 +96,19 @@ MHM Temzilo works with any payment method that supports the WooCommerce Checkout
 
 = Does Temzilo work with coupons? =
 
-Yes. Percentage coupons and fixed-amount-per-product coupons are applied by WooCommerce on top of the slot price; the
-total follows the number of chosen times. A 100 % coupon makes the order free: the appointment is confirmed at once and
+Yes. Percentage coupons and fixed-amount-per-product coupons are applied by WooCommerce on top of the slot price. A
+fixed-amount-per-product coupon follows WooCommerce's rule: the discount is multiplied by the quantity, which here is
+the number of chosen times, so it applies once per chosen time, not once per order. A 100 % coupon makes the order free: the appointment is confirmed at once and
 the payment state shows "Free".
 
 = Can customers change or cancel their appointment? =
 
 Only if you allow it. Turn on customer changes in Temzilo → Settings, then set the cut-off (hours before the
-appointment) and the number of changes allowed. Customers then see the buttons on their order page and in a secure link
-in their emails. Rules can be overridden per product.
+appointment) and the number of changes allowed. Logged-in customers use the buttons on their order page. Guests press "Send me a link" there and get a one-time link
+by email, valid for 30 minutes. The emails themselves only link to the order page. Rules can be overridden per product.
+
+A customer cancellation frees the time but never changes the WooCommerce order. It does not refund anything: the shop
+refunds in WooCommerce if it wants to. The shop is told by email.
 
 = I customised the email templates. Will the booking answers show up? =
 
@@ -155,11 +160,11 @@ To build the plugin from source, from a clean checkout run:
 == Changelog ==
 
 = 1.3.0 - 2026-12-05 =
-* New: customers can change the time or cancel a confirmed appointment from their order page or from a secure link in an email. Off by default; you set the cut-off hours and the number of changes under Temzilo → Settings, and can override them per product. The shop is told by email.
+* New: customers can change the time or cancel a confirmed appointment on their order page (guests get a one-time link by email). Off by default; you set the cut-off hours and the number of changes under Temzilo → Settings, and can override them per product. The shop is told by email.
 * New: booking questions. Add up to 10 questions to a product (text, long text, choice, checkbox). Answers are saved with the booking and shown in the shop and customer emails, the appointment detail, the order box, the appointment card and the CSV export.
 * New: booking answers are covered by the WordPress personal data export, erasure and the retention period, and are removed when "Delete all Temzilo data when the plugin is deleted" is on.
 * Changed: orders with a zero total show the payment state "Free" instead of "Paid".
-* Changed: Turkish and Dutch translations follow the WordPress glossaries more closely; all bundled translations cover the new texts.
+* Changed: Turkish and Dutch translations follow the WordPress glossaries more closely.
 * Changed: updated build tooling (no change for the shop).
 * Note: email templates overridden in a theme keep working but do not show the answers until you copy the new `mhmtemzilo-booking-details.php`.
 

@@ -6,8 +6,8 @@ were released under an earlier name; their entries describe them as they shipped
 ## 1.3.0 — 2026-12-05
 
 ### Added
-- Customer self-service: customers can change the time or cancel a confirmed appointment from their order page or a
-  secure emailed link. Off by default; cut-off hours and the number of changes are set under Temzilo → Settings and can
+- Customer self-service: customers can change the time or cancel a confirmed appointment on their order page (guests
+  get a one-time link by email, valid for 30 minutes). Off by default; cut-off hours and the number of changes are set under Temzilo → Settings and can
   be overridden per product. The shop is told by email.
 - Booking questions: up to 10 questions per product (text, long text, choice, checkbox) at checkout. Answers are shown in
   the shop and customer emails, the appointment detail, the order box, the appointment card and the CSV export.
@@ -16,8 +16,7 @@ were released under an earlier name; their entries describe them as they shipped
 
 ### Changed
 - Orders with a zero total show the payment state "Free" instead of "Paid".
-- Turkish and Dutch translations follow the WordPress glossaries more closely; all bundled translations cover the new
-  texts.
+- Turkish and Dutch translations follow the WordPress glossaries more closely.
 - Updated build tooling.
 - Hook reference: `Since` values start at 1.2.0, the first release with the `mhmtemzilo` prefix.
 
