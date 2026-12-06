@@ -124,8 +124,8 @@ describe( 'Questions component', () => {
 		expect(
 			screen.getByRole( 'group', { name: 'A few questions' } )
 		).toBeInTheDocument();
-		const select = screen.getByLabelText( /How many rooms\?/ );
-		expect( select.tagName ).toBe( 'SELECT' );
+		const selectEl = screen.getByLabelText( /How many rooms\?/ );
+		expect( selectEl.tagName ).toBe( 'SELECT' );
 		expect( screen.getByText( '(required)' ) ).toBeInTheDocument();
 		expect( screen.getByLabelText( 'Your pet name' ) ).toHaveAttribute(
 			'maxlength',

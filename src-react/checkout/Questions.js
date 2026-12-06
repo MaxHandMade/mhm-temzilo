@@ -4,13 +4,28 @@
  */
 import { __, sprintf } from '@wordpress/i18n';
 
-/** Validation store key of one question. */
+/**
+ * Validation store key of one question.
+ *
+ * @param {string} id Question id.
+ * @return {string} Store key.
+ */
 export const questionKey = ( id ) => `mhmtemzilo-answer-${ id }`;
 
-/** DOM id of a question's field. */
+/**
+ * DOM id of a question's field.
+ *
+ * @param {string} id Question id.
+ * @return {string} DOM id.
+ */
 const fieldId = ( id ) => `mhmtemzilo-q-${ id }`;
 
-/** Length in characters (not UTF-16 units), like the server's mb_strlen. */
+/**
+ * Length in characters (not UTF-16 units), like the server's mb_strlen.
+ *
+ * @param {string} text Text to measure.
+ * @return {number} Number of characters.
+ */
 const charCount = ( text ) => Array.from( String( text ) ).length;
 
 /**
