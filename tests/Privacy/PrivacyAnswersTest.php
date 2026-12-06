@@ -60,6 +60,20 @@ class PrivacyAnswersTest extends TemziloTestCase {
 	 */
 	private array $poison = array();
 
+	/**
+	 * Silme sonrası metayı sessizce geri yazılacak sipariş kimlikleri (hata atmadan başarısız silme).
+	 *
+	 * @var list<int>
+	 */
+	private array $restore = array();
+
+	/**
+	 * HPOS kipi (geri yazma hedef tablosu).
+	 *
+	 * @var bool
+	 */
+	private bool $hpos_mode = false;
+
 	public function set_up(): void {
 		parent::set_up();
 		$this->set_up_checkout();
@@ -70,6 +84,7 @@ class PrivacyAnswersTest extends TemziloTestCase {
 	public function tear_down(): void {
 		try {
 			remove_action( 'deleted_order_meta', array( $this, 'poison_hook' ), 10 );
+			$this->restore = array();
 			remove_filter( 'woocommerce_logger_log_message', array( $this, 'capture_log' ), 10 );
 			foreach ( $this->orders as $id ) {
 				Fresh::order( $id )?->delete( true );
@@ -106,6 +121,7 @@ class PrivacyAnswersTest extends TemziloTestCase {
 	private function use_storage( bool $hpos ): void {
 		$ctrl                 = \Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController::class;
 		$sync                 = \Automattic\WooCommerce\Internal\DataStores\Orders\DataSynchronizer::class;
+		$this->hpos_mode      = $hpos;
 		$this->storage_before = array(
 			'enabled' => get_option( 'woocommerce_custom_orders_table_enabled' ),
 			'sync'    => get_option( 'woocommerce_custom_orders_table_data_sync_enabled' ),
@@ -223,9 +239,31 @@ class PrivacyAnswersTest extends TemziloTestCase {
 	 */
 	public function poison_hook( $meta_id, $object_id, $meta_key ): void {
 		unset( $meta_id );
-		if ( CheckoutFlow::META_ANSWERS === $meta_key && in_array( (int) $object_id, $this->poison, true ) ) {
+		if ( CheckoutFlow::META_ANSWERS !== $meta_key ) {
+			return;
+		}
+		if ( in_array( (int) $object_id, $this->poison, true ) ) {
 			throw new \RuntimeException( 'kalıcı hata' );
 		}
+		if ( in_array( (int) $object_id, $this->restore, true ) ) {
+			// Sessiz başarısızlık: silme "başarılı" döner, ama meta depoda kalır (kopya geri yazılır).
+			global $wpdb;
+			if ( $this->hpos_mode ) {
+				$wpdb->insert( $wpdb->prefix . 'wc_orders_meta', array( 'order_id' => (int) $object_id, 'meta_key' => CheckoutFlow::META_ANSWERS, 'meta_value' => (string) wp_json_encode( self::answers() ) ) ); // phpcs:ignore Universal.Arrays.MixedKeyedUnkeyedArray,WordPress.Arrays.ArrayDeclarationSpacing
+			} else {
+				$wpdb->insert( $wpdb->postmeta, array( 'post_id' => (int) $object_id, 'meta_key' => CheckoutFlow::META_ANSWERS, 'meta_value' => (string) wp_json_encode( self::answers() ) ) ); // phpcs:ignore Universal.Arrays.MixedKeyedUnkeyedArray,WordPress.Arrays.ArrayDeclarationSpacing
+			}
+		}
+	}
+
+	/**
+	 * Verilen siparişlerde silme sessizce geri alınır (hata yok, meta kalır).
+	 *
+	 * @param list<int> $ids Siparişler.
+	 */
+	private function restore_after_delete( array $ids ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$this->restore = $ids;
+		add_action( 'deleted_order_meta', array( $this, 'poison_hook' ), 10, 4 );
 	}
 
 	/**
@@ -470,6 +508,31 @@ class PrivacyAnswersTest extends TemziloTestCase {
 
 		$this->assertSame( '', $this->raw_row( $row )['customer_email'] );
 		$this->assertNull( $this->raw_answers( $row ) );
+	}
+
+	/**
+	 * 100'den fazla sipariş hata atmadan metasını KORUR (eşleşmede kalır): koşu biter, sonraki siparişler temizlenir.
+	 *
+	 * @dataProvider storage_modes
+	 * @param bool $hpos HPOS.
+	 */
+	public function test_retention_orphan_round_survives_orders_that_silently_keep_their_meta( bool $hpos ): void {
+		$this->use_storage( $hpos );
+		$bad = array();
+		for ( $i = 0; $i < 105; $i++ ) {
+			$bad[] = $this->make_order( 'yetim@example.test' );
+		}
+		$tail = array( $this->make_order( 'yetim@example.test' ), $this->make_order( 'yetim@example.test' ), $this->make_order( 'yetim@example.test' ) );
+		$this->restore_after_delete( $bad );
+
+		$cleared = Retention::run();
+
+		foreach ( $tail as $id ) {
+			$this->assertSame( '', self::meta( $id ), 'meta\'sını koruyan 105 sipariş turu tıkamaz' );
+		}
+		$this->assertNotSame( '', self::meta( $bad[0] ), 'başarısız sipariş metasını korur (sessizce)' );
+		$this->assertNotSame( '', self::meta( $bad[104] ) );
+		$this->assertSame( 3, $cleared );
 	}
 
 	/**

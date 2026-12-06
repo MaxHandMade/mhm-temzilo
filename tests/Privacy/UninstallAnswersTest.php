@@ -30,9 +30,31 @@ class UninstallAnswersTest extends TemziloTestCase {
 	 */
 	private array $orders = array();
 
+	/**
+	 * Hata atılacak sipariş kimlikleri.
+	 *
+	 * @var list<int>
+	 */
+	private array $throwing = array();
+
+	/**
+	 * Silme sonrası metası sessizce geri yazılacak sipariş kimlikleri.
+	 *
+	 * @var list<int>
+	 */
+	private array $restoring = array();
+
+	/**
+	 * HPOS kipi.
+	 *
+	 * @var bool
+	 */
+	private bool $hpos_mode = false;
+
 	public function tear_down(): void {
 		try {
 			unset( $GLOBALS['mhmappt_uninstall_sql_only'] );
+			remove_action( 'deleted_order_meta', array( $this, 'fail_hook' ), 10 );
 			foreach ( $this->orders as $id ) {
 				Fresh::order( $id )?->delete( true );
 			}
@@ -66,6 +88,7 @@ class UninstallAnswersTest extends TemziloTestCase {
 	 */
 	private function use_storage( bool $hpos ): void {
 		$sync                 = \Automattic\WooCommerce\Internal\DataStores\Orders\DataSynchronizer::class;
+		$this->hpos_mode      = $hpos;
 		$this->storage_before = array(
 			'enabled' => get_option( 'woocommerce_custom_orders_table_enabled' ),
 			'sync'    => get_option( 'woocommerce_custom_orders_table_data_sync_enabled' ),
@@ -149,6 +172,56 @@ class UninstallAnswersTest extends TemziloTestCase {
 			$this->assertSame( '', (string) Fresh::order( $id )->get_meta( CheckoutFlow::META_ANSWERS ) );
 			$this->assertSame( array( 'post' => 0, 'hpos' => 0 ), $this->copies( $id ), 'iki depoda da kopya yok' ); // phpcs:ignore Universal.Arrays.MixedKeyedUnkeyedArray,WordPress.Arrays.ArrayDeclarationSpacing
 			$this->assertSame( 'Etiket', Fresh::order( $id )->get_meta( '_mhmappt_label' ), 'sipariş geçmişi kalır' );
+		}
+	}
+
+	/**
+	 * `deleted_order_meta` kancası: hata at ya da metayı sessizce geri yaz.
+	 *
+	 * @param int    $meta_id   Meta.
+	 * @param int    $object_id Sipariş.
+	 * @param string $meta_key  Anahtar.
+	 * @throws \RuntimeException Hata atılacak siparişte.
+	 */
+	public function fail_hook( $meta_id, $object_id, $meta_key ): void {
+		unset( $meta_id );
+		if ( CheckoutFlow::META_ANSWERS !== $meta_key ) {
+			return;
+		}
+		if ( in_array( (int) $object_id, $this->throwing, true ) ) {
+			throw new \RuntimeException( 'kalıcı hata' );
+		}
+		if ( in_array( (int) $object_id, $this->restoring, true ) ) {
+			global $wpdb;
+			$table = $this->hpos_mode ? $wpdb->prefix . 'wc_orders_meta' : $wpdb->postmeta;
+			$key   = $this->hpos_mode ? 'order_id' : 'post_id';
+			$wpdb->insert( $table, array( $key => (int) $object_id, 'meta_key' => CheckoutFlow::META_ANSWERS, 'meta_value' => 'x' ) ); // phpcs:ignore Universal.Arrays.MixedKeyedUnkeyedArray,WordPress.Arrays.ArrayDeclarationSpacing
+		}
+	}
+
+	/**
+	 * 100'den fazla sipariş: bir kısmı hata atar, bir kısmı sessizce metasını korur. Kaldırma biter, kalanlar temizlenir.
+	 *
+	 * @dataProvider storage_modes
+	 * @param bool $hpos HPOS.
+	 */
+	public function test_failing_orders_do_not_stall_the_uninstall_loop( bool $hpos ): void {
+		$this->use_storage( $hpos );
+		$ids = array();
+		for ( $i = 0; $i < 105; $i++ ) {
+			$ids[] = $this->make_order();
+		}
+		$this->throwing  = array_slice( $ids, 0, 3 );
+		$this->restoring = array_slice( $ids, 3, 3 );
+		add_action( 'deleted_order_meta', array( $this, 'fail_hook' ), 10, 4 );
+
+		$this->run_uninstall( true );
+
+		foreach ( $this->restoring as $id ) {
+			$this->assertSame( 'x', (string) Fresh::order( $id )->get_meta( CheckoutFlow::META_ANSWERS ), 'sessizce başarısız sipariş metasını korur' );
+		}
+		foreach ( array_slice( $ids, 6 ) as $id ) {
+			$this->assertSame( '', (string) Fresh::order( $id )->get_meta( CheckoutFlow::META_ANSWERS ), 'başarısızlardan sonraki siparişler temizlenir' );
 		}
 	}
 

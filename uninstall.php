@@ -35,7 +35,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 		$skip     = array(); // Silinemeyen siparişler (yalnız başarısızlar; temizlenenler eşleşmeden düşer).
 		$prev     = array(); // Önceki partinin kimlikleri.
 		for ( $batch = 0; $batch < 500; $batch++ ) { // Güvenlik sınırı.
-			$orders = wc_get_orders(
+			$found = wc_get_orders(
 				array(
 					'meta_key'     => $answers_key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- kaldırma: yalnız bu anahtarı taşıyan siparişler.
 					'meta_compare' => 'EXISTS',
@@ -43,31 +43,34 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 					'limit'        => 100 + count( $skip ), // Atlananlar PHP'de süzülür: her partide en çok 100 yeni sipariş kalır.
 					'orderby'      => 'ID',
 					'order'        => 'ASC',
-					'return'       => 'objects',
+					'return'       => 'ids', // Yalnız kimlik: atlananlar tam sipariş nesnesi olarak yüklenmez.
 				)
 			);
-			$fresh  = array();
-			foreach ( (array) $orders as $order ) {
-				if ( in_array( $order->get_id(), $prev, true ) ) {
-					$skip[] = $order->get_id(); // Önceki partide denenip yine eşleşiyor: silinemedi (hata atmadan da olabilir).
-				} elseif ( ! in_array( $order->get_id(), $skip, true ) ) {
-					$fresh[] = $order;
+			$fresh = array();
+			foreach ( array_map( 'intval', (array) $found ) as $id ) {
+				if ( in_array( $id, $prev, true ) ) {
+					$skip[] = $id; // Önceki partide denenip yine eşleşiyor: silinemedi (hata atmadan da olabilir).
+				} elseif ( ! in_array( $id, $skip, true ) ) {
+					$fresh[] = $id;
 				}
 			}
-			$orders = array_slice( $fresh, 0, 100 );
-			if ( ! $orders ) {
+			$fresh = array_slice( $fresh, 0, 100 );
+			if ( ! $fresh ) {
 				break;
 			}
-			foreach ( $orders as $order ) {
+			foreach ( $fresh as $id ) {
+				$order = wc_get_order( $id );
+				if ( ! $order ) {
+					continue;
+				}
 				try {
 					$order->delete_meta_data( $answers_key );
 					$order->save_meta_data();
-				} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- başarısız sipariş atlanır, kaldırma sürer.
+				} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- başarısız sipariş sonraki partide atlanır, kaldırma sürer.
 					unset( $e );
-					$skip[] = $order->get_id(); // Aynı partiyi döndürmesin.
 				}
 			}
-			$prev = array_map( static fn( $o ) => $o->get_id(), $orders );
+			$prev = $fresh; // Yine eşleşenler (hata atsın atmasın) bir sonraki partide `$skip`e geçer; her kimlik en çok bir kez.
 		}
 	} else {
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE meta_key = %s", $answers_key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kaldırma, WooCommerce etkin değil: sipariş API'si yok.
