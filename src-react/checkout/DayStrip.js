@@ -39,8 +39,11 @@ function chosenBadge( count ) {
 }
 
 function freeBadge( count ) {
-	/* translators: %d: number of free times on this day. */
-	return sprintf( _n( '%d free', '%d free', count, 'mhm-temzilo' ), count );
+	return sprintf(
+		/* translators: %d: number of free times on this day. */
+		_n( '%d free', '%d free', count, 'mhm-temzilo' ),
+		count
+	);
 }
 
 export default function DayStrip( {
