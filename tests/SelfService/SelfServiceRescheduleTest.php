@@ -197,6 +197,41 @@ class SelfServiceRescheduleTest extends TemziloTestCase {
 		$this->assertSame( '2026-11-17 08:00:00', $this->row( $ids[1] )->startsAt->format( 'Y-m-d H:i:s' ) );
 	}
 
+	/**
+	 * İzin geçtikten sonra satır kilitten önce silinirse 500 değil 409 `stale` (LogicException eşlenir).
+	 */
+	public function test_row_vanishing_before_lock_is_409_stale_for_reschedule(): void {
+		global $wpdb;
+		[ $oid, $ids ] = $this->guest_booking();
+		$id            = $ids[0];
+		$auth          = $this->token( $oid );
+		$seq           = $this->seq( $id );
+		add_filter(
+			'mhmtemzilo_self_service_allowed',
+			static function ( $allowed, $r, $act ) use ( $id, $wpdb ) {
+				if ( 'reschedule' === $act && $r->id === $id ) {
+					$wpdb->delete( Schema::table( 'occupancy' ), array( 'reservation_id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- yarışı taklit.
+					$wpdb->delete( Schema::table( 'reservations' ), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- yarışı taklit.
+				}
+				return $allowed;
+			},
+			10,
+			3
+		);
+		$res = $this->manage(
+			'POST',
+			$id,
+			'reschedule',
+			array(
+				'start'           => '2026-11-17T07:30:00Z',
+				'expect_sequence' => $seq,
+				'auth'            => $auth,
+			)
+		);
+		$this->assertSame( 409, $res->get_status() );
+		$this->assertSame( 'mhmtemzilo_stale', self::err( $res ) );
+	}
+
 	public function test_completed_in_between_409_stale(): void {
 		[ $oid, $ids ] = $this->guest_booking();
 		$id            = $ids[0];

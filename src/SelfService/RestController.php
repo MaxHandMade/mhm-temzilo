@@ -294,6 +294,8 @@ final class RestController {
 			);
 		} catch ( LockBusyException $e ) {
 			return self::busy();
+		} catch ( \LogicException $e ) {
+			return self::stale(); // Satır, izin denetimi ile kilit arasında silindi: yarış (500 değil, 409).
 		}
 		if ( ! $done ) {
 			return self::stale();
@@ -363,6 +365,8 @@ final class RestController {
 			return new \WP_Error( 'mhmtemzilo_same_order_start', __( 'Another appointment in this order already starts at this time. Please choose another time.', 'mhm-temzilo' ), array( 'status' => 409 ) );
 		} catch ( LockBusyException $e ) {
 			return self::busy();
+		} catch ( \LogicException $e ) {
+			return self::stale(); // Satır, izin denetimi ile kilit arasında silindi: yarış (500 değil, 409).
 		}
 		if ( ! $done ) {
 			return self::stale();

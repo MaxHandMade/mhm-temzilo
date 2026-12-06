@@ -84,6 +84,40 @@ class SelfServiceCancelTest extends TemziloTestCase {
 		$this->assertStringNotContainsString( 'refund in WooCommerce', $notes );
 	}
 
+	/**
+	 * İzin geçtikten sonra satır kilitten önce silinirse 500 değil 409 `stale` (LogicException eşlenir).
+	 */
+	public function test_row_vanishing_before_lock_is_409_stale_for_cancel(): void {
+		global $wpdb;
+		[ $oid, $ids ] = $this->guest_booking();
+		$id            = $ids[0];
+		$auth          = $this->token( $oid );
+		$seq           = $this->seq( $id );
+		add_filter(
+			'mhmtemzilo_self_service_allowed',
+			static function ( $allowed, $r, $act ) use ( $id, $wpdb ) {
+				if ( 'cancel' === $act && $r->id === $id ) {
+					$wpdb->delete( Schema::table( 'occupancy' ), array( 'reservation_id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- yarışı taklit.
+					$wpdb->delete( Schema::table( 'reservations' ), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- yarışı taklit.
+				}
+				return $allowed;
+			},
+			10,
+			3
+		);
+		$res = $this->manage(
+			'POST',
+			$id,
+			'cancel',
+			array(
+				'expect_sequence' => $seq,
+				'auth'            => $auth,
+			)
+		);
+		$this->assertSame( 409, $res->get_status() );
+		$this->assertSame( 'mhmtemzilo_stale', self::err( $res ) );
+	}
+
 	public function test_stale_expect_sequence_writes_nothing(): void {
 		[ $oid, $ids ] = $this->guest_booking();
 		$id            = $ids[0];

@@ -84,24 +84,35 @@ class ExporterTest extends TemziloTestCase {
 	public function test_export_paginates_over_150_records_without_gaps(): void {
 		$ids = $this->make_bookings( 150, 'cok@example.test' );
 
-		$p1 = Exporter::export( 'cok@example.test', 1 );
-		$p2 = Exporter::export( 'cok@example.test', 2 );
-		$p3 = Exporter::export( 'cok@example.test', 3 );
-
-		$this->assertFalse( $p1['done'] );
-		$this->assertTrue( $p2['done'] );
-		$this->assertSame( array(), $p3['data'] );
-		$this->assertTrue( $p3['done'] );
-
-		$seen = array();
-		foreach ( array_merge( $p1['data'], $p2['data'] ) as $item ) {
-			if ( 'mhmtemzilo-reservations' === $item['group_id'] ) {
-				$seen[] = $item['item_id'];
+		$pages = array();
+		for ( $p = 1; $p <= 10; $p++ ) {
+			$out     = Exporter::export( 'cok@example.test', $p );
+			$pages[] = $out;
+			$this->assertLessThanOrEqual( Exporter::PAGE, count( $out['data'] ), 'her çağrı sınırlı' );
+			if ( $out['done'] ) {
+				break;
 			}
 		}
-		$this->assertCount( 100, array_filter( $p1['data'], static fn( $i ) => 'mhmtemzilo-reservations' === $i['group_id'] ) );
-		$this->assertCount( 150, array_unique( $seen ) );
-		$this->assertSame( array_map( static fn( $id ) => 'mhmtemzilo-reservation-' . $id, $ids ), $seen, 'id sırası, tekrar ve atlama yok' );
+		$last = end( $pages );
+		$this->assertTrue( $last['done'] );
+		foreach ( array_slice( $pages, 0, -1 ) as $page ) {
+			$this->assertFalse( $page['done'] );
+			$this->assertCount( Exporter::PAGE, $page['data'], 'son sayfa dışında dolu' );
+		}
+		$this->assertCount( 100, array_filter( $pages[0]['data'], static fn( $i ) => 'mhmtemzilo-reservations' === $i['group_id'] ) );
+
+		$all = array_merge( ...array_column( $pages, 'data' ) );
+		$res = array_column( array_filter( $all, static fn( $i ) => 'mhmtemzilo-reservations' === $i['group_id'] ), 'item_id' );
+		$this->assertSame( array_map( static fn( $id ) => 'mhmtemzilo-reservation-' . $id, $ids ), array_values( $res ), 'id sırası, tekrar ve atlama yok' );
+		$all_ids = array_column( $all, 'item_id' );
+		$this->assertCount( count( $all_ids ), array_unique( $all_ids ), 'sayfalar arası tekrar yok' );
+		$evt = array_filter( $all, static fn( $i ) => 'mhmtemzilo-events' === $i['group_id'] );
+		$this->assertGreaterThanOrEqual( 150, count( $evt ), 'her rezervasyonun olayları (sayfalı) gelir' );
+		$this->assertSame( count( $all ), count( $res ) + count( $evt ) );
+
+		$beyond = Exporter::export( 'cok@example.test', count( $pages ) + 1 );
+		$this->assertSame( array(), $beyond['data'] );
+		$this->assertTrue( $beyond['done'] );
 	}
 
 	public function test_unknown_email_exports_nothing(): void {

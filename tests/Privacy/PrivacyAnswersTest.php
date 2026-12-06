@@ -318,6 +318,39 @@ class PrivacyAnswersTest extends TemziloTestCase {
 	}
 
 	/**
+	 * Cevaplı, satırsız siparişler sayfalanır: sayfa başına en çok PAGE, tekrar yok, son sayfada done.
+	 *
+	 * @dataProvider storage_modes
+	 * @param bool $hpos HPOS.
+	 */
+	public function test_export_pages_answer_only_orders( bool $hpos ): void {
+		$this->use_storage( $hpos );
+		$email = 'cok-cevap@example.test';
+		$want  = array();
+		for ( $i = 0; $i < Exporter::PAGE + 1; $i++ ) {
+			$want[] = 'mhmtemzilo-unbooked-answers-' . $this->make_order( $email );
+		}
+		// Satırlı sipariş (en yüksek no): aday sayılır ama elenir; rezervasyon başka e-postada, akışı kaydırmaz.
+		$booked = $this->make_order( $email );
+		$this->make_row( $booked, 'baska-kisi@example.test' );
+
+		$p1 = Exporter::export( $email, 1 );
+		$this->assertFalse( $p1['done'] );
+		$this->assertCount( Exporter::PAGE, $p1['data'] );
+
+		$p2 = Exporter::export( $email, 2 );
+		$this->assertTrue( $p2['done'] );
+		$this->assertCount( 1, $p2['data'] );
+
+		$got = array_column( array_merge( $p1['data'], $p2['data'] ), 'item_id' );
+		$this->assertSame( $want, $got, 'sipariş no sırası, tekrar ve atlama yok' );
+
+		$p3 = Exporter::export( $email, 3 );
+		$this->assertSame( array(), $p3['data'] );
+		$this->assertTrue( $p3['done'] );
+	}
+
+	/**
 	 * Her iki depolamada çalışır.
 	 *
 	 * @dataProvider storage_modes
