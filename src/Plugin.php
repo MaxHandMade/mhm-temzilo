@@ -30,11 +30,13 @@ final class Plugin {
 		Lifecycle\HoldScheduler::register();
 		Lifecycle\OrderPayGuard::register();
 		Lifecycle\GatewayNotice::register();
+		Db\PendingSchemaNotice::register();
 		Setup\SetupRest::register();
 		Setup\ActivationRedirect::register();
 		Notify\Reminders::register();
 		Notify\Emails::register();
 		Front\OrderDisplay::register();
+		SelfService\RestController::register();
 		Admin\RestController::register();
 		Admin\Menu::register();
 		Privacy\Exporter::register();

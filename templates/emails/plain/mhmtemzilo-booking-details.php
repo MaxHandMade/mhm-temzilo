@@ -27,16 +27,24 @@ foreach ( $bookings as $mhmtemzilo_booking ) {
 		echo esc_html( wp_strip_all_tags( __( 'Email / Phone', 'mhm-temzilo' ) . ': ' . implode( ' · ', array_filter( array( $mhmtemzilo_booking['customer_email'], $mhmtemzilo_booking['customer_phone'] ) ) ) ) ) . "\n";
 		echo esc_html( wp_strip_all_tags( __( 'Payment', 'mhm-temzilo' ) . ': ' . $mhmtemzilo_booking['payment'] ) ) . "\n";
 	}
+	foreach ( $mhmtemzilo_booking['answers'] ?? array() as $mhmtemzilo_answer ) {
+		echo esc_html( wp_strip_all_tags( $mhmtemzilo_answer['label'] . ': ' . $mhmtemzilo_answer['value'] ) ) . "\n";
+	}
 	echo "\n";
 }
 
+$mhmtemzilo_can_manage = ! $sent_to_admin && in_array( true, array_column( $bookings, 'can_manage' ), true );
 if ( '' !== $order_url ) {
 	echo esc_html(
 		$sent_to_admin
 			/* translators: %s: order number. */
 			? sprintf( __( 'Open order #%s in the dashboard', 'mhm-temzilo' ), $order_number )
 			/* translators: %s: order number. */
-			: sprintf( __( 'View order #%s', 'mhm-temzilo' ), $order_number )
+			: ( $mhmtemzilo_can_manage
+			/* translators: %s: order number. */
+			? sprintf( __( 'View or change your booking #%s', 'mhm-temzilo' ), $order_number )
+			/* translators: %s: order number. */
+			: sprintf( __( 'View order #%s', 'mhm-temzilo' ), $order_number ) )
 	) . ': ' . esc_url_raw( $order_url ) . "\n\n";
 }
 

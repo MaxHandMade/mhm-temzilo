@@ -7,6 +7,7 @@
 
 namespace MhmTemzilo\Privacy;
 
+use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Reservation\ReservationRepository;
 
@@ -58,29 +59,70 @@ final class Eraser {
 		$res = Schema::table( 'reservations' );
 		$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE customer_email = %s ORDER BY id ASC LIMIT %d', $res, $email, self::PAGE ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon/olay tablolarımız (WP kişisel veri aracı); WordPress API'si yok, tek seferlik sayfalı erişim.
 
-		if ( ! $ids ) {
-			return array(
-				'items_removed'  => false,
-				'items_retained' => false,
-				'messages'       => array(),
-				'done'           => true,
-			);
+		$removed  = false;
+		$retained = false;
+		$failed   = array();
+		if ( $ids ) {
+			$user = get_user_by( 'email', $email );
+			$r    = Anonymiser::scrubRows( $ids, $user instanceof \WP_User ? $user->ID : null );
+			if ( $r['ok'] ) {
+				$removed = true;
+			} else {
+				// Başarısız yazımda döngüye girmemek için biter; WP iletiyi gösterir.
+				$retained = true;
+				$failed   = $r['orders'];
+				if ( ! $failed ) {
+					return array(
+						'items_removed'  => false,
+						'items_retained' => true,
+						'messages'       => array( __( 'MHM Temzilo: some appointment records could not be anonymised. Please try again.', 'mhm-temzilo' ) ),
+						'done'           => true,
+					);
+				}
+			}
 		}
-		$user = get_user_by( 'email', $email );
-		if ( ! Anonymiser::reservations( $ids, $user instanceof \WP_User ? $user->ID : null ) ) {
-			// Başarısız yazımda döngüye girmemek için biter; WP iletiyi gösterir.
-			return array(
-				'items_removed'  => false,
-				'items_retained' => true,
-				'messages'       => array( __( 'MHM Temzilo: some appointment records could not be anonymised. Please try again.', 'mhm-temzilo' ) ),
-				'done'           => true,
+
+		// Satırı olan ve olmayan siparişlerin cevap metası, fatura e-postasına göre (kalıcı hatalılar bu istekte dışlanır).
+		$orders_full = false;
+		if ( function_exists( 'wc_get_orders' ) ) {
+			$orders      = array_map(
+				'intval',
+				(array) wc_get_orders(
+					array(
+						'billing_email' => $email,
+						'meta_key'      => CheckoutFlow::META_ANSWERS, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- yalnız bu anahtarı taşıyan siparişler.
+						'meta_compare'  => 'EXISTS',
+						'status'        => Anonymiser::orderStatuses(),
+						'limit'         => self::PAGE + count( $failed ), // Başarısızlar eşleşmede kalır: sayısı kadar fazla çekilip aşağıda süzülür.
+						'orderby'       => 'ID',
+						'order'         => 'ASC',
+						'return'        => 'ids',
+					)
+				)
 			);
+			$orders      = array_slice( array_values( array_diff( $orders, array_map( 'intval', $failed ) ) ), 0, self::PAGE );
+			$orders_full = count( $orders ) >= self::PAGE;
+			foreach ( $orders as $id ) {
+				if ( Anonymiser::scrubOrderAnswers( $id ) ) {
+					$removed = true;
+				} else {
+					$failed[] = $id;
+				}
+			}
 		}
+
+		$messages = array();
+		foreach ( array_unique( $failed ) as $id ) {
+			/* translators: %d: order number */
+			$messages[] = sprintf( __( 'Some booking answers could not be removed from order #%d. Remove them manually.', 'mhm-temzilo' ), $id );
+		}
+		$retained = $retained || (bool) $messages;
 		return array(
-			'items_removed'  => true,
-			'items_retained' => false,
-			'messages'       => array(),
-			'done'           => count( $ids ) < self::PAGE,
+			'items_removed'  => $removed,
+			'items_retained' => $retained,
+			'messages'       => $messages,
+			// Kalıcı hata varsa WP aracı sonsuza dek sayfa istemesin: biter.
+			'done'           => $retained || ( count( $ids ) < self::PAGE && ! $orders_full ),
 		);
 	}
 
@@ -95,7 +137,9 @@ final class Eraser {
 		}
 		$ids = array_map( static fn( $r ): int => $r->id, ReservationRepository::forOrder( $order->get_id() ) );
 		if ( $ids ) {
-			Anonymiser::reservations( $ids, $order->get_customer_id() > 0 ? $order->get_customer_id() : null );
+			Anonymiser::reservations( $ids, $order->get_customer_id() > 0 ? $order->get_customer_id() : null ); // Sipariş metasını da siler.
+		} else {
+			Anonymiser::scrubOrderAnswers( $order->get_id() ); // Satırsız sipariş: meta doğrudan.
 		}
 	}
 }

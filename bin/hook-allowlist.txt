@@ -12,4 +12,9 @@ schedule_changed	action	nötr:takvim değişti olayı, yetenek açmaz
 reservation_status	action	nötr:dinamik olay; eklentinin HoldScheduler/Emails/Reminders/RestController'ı dinler
 reservation_rescheduled	action	nötr:dinamik olay; eklentinin kendi sınıfları dinler
 hold_refreshed	action	nötr:dinamik olay; eklentinin kendi sınıfları dinler
-after_booking_saved	action	nötr:her kayıttan sonra COMMIT'te genel olay, hiçbir yeteneği açmaz; docs/hooks.md'de belgeli; tek tüketicisi park edilmiş Pro'ydu
+after_booking_saved	action	nötr:her kayıttan sonra COMMIT'te genel olay, hiçbir yeteneği açmaz; docs/hooks.md'de belgeli; çekirdekte tüketicisi yok, başka eklentiler için genişletme noktası
+self_service_allowed	filter	nötr:yalnız daraltır, confirmed dışını açamaz
+customer_changed	action	nötr:COMMIT sonrası bilgi olayı, yetenek açmaz
+product_questions	filter	nötr:soru listesini değiştirir, yetenek açmaz
+validate_answers	filter	nötr:yalnız ek doğrulama hatası döndürür
+csv_columns	filter	nötr:CSV'ye sütun ekler, yetenek açmaz

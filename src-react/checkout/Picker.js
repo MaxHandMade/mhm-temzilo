@@ -34,6 +34,11 @@ import {
 import DayStrip from './DayStrip';
 import TimeGrid from './TimeGrid';
 import Summary from './Summary';
+import Questions, {
+	answersPayload,
+	questionKey,
+	validateAnswers,
+} from './Questions';
 import { inkAndPaper } from './ink';
 
 const HANDLED = [ ...REFRESH_CODES, ...MESSAGE_CODES ];
@@ -259,6 +264,108 @@ function PickerBody( { item, ext, setExtensionData } ) {
 			: undefined;
 	}, [] );
 
+	// Booking questions (`extensions.mhmtemzilo.questions`). Products without questions: nothing is rendered, sent or
+	// registered, so the request and the DOM stay as before.
+	const questionsSig = JSON.stringify(
+		Array.isArray( ext.questions ) ? ext.questions : []
+	);
+	const questions = useMemo(
+		() => JSON.parse( questionsSig ),
+		[ questionsSig ]
+	);
+	const [ answers, setAnswers ] = useState( {} );
+	// Values of questions that are gone (cart line swapped) are dropped.
+	const values = useMemo( () => {
+		const ids = new Set( questions.map( ( q ) => q.id ) );
+		const out = {};
+		Object.keys( answers ).forEach( ( id ) => {
+			if ( ids.has( id ) ) {
+				out[ id ] = answers[ id ];
+			}
+		} );
+		return out;
+	}, [ answers, questions ] );
+	const hadQuestionsRef = useRef( false );
+	const answersSig = JSON.stringify( answersPayload( questions, values ) );
+	useEffect( () => {
+		// Never had questions: no call. Had some and the list emptied: send {} so stale answers do not stay.
+		if ( questions.length ) {
+			hadQuestionsRef.current = true;
+		} else if ( ! hadQuestionsRef.current ) {
+			return;
+		}
+		setterRef.current( NAMESPACE, 'answers', JSON.parse( answersSig ) );
+	}, [ questions, answersSig ] );
+	// One validation error per invalid question (`mhmtemzilo-answer-<id>`); a changed message is set again, an
+	// unchanged one is left alone so a shown error is not hidden again.
+	const questionErrors = useMemo(
+		() => validateAnswers( questions, values ),
+		[ questions, values ]
+	);
+	const questionKeysRef = useRef( {} );
+	useEffect( () => {
+		if ( ! setValidationErrors || ! clearValidationError ) {
+			return;
+		}
+		const known = questionKeysRef.current;
+		const next = {};
+		questions.forEach( ( q ) => {
+			const key = questionKey( q.id );
+			const message = questionErrors[ q.id ];
+			if ( message ) {
+				next[ key ] = message;
+				if ( known[ key ] !== message ) {
+					setValidationErrors( {
+						[ key ]: { message, hidden: true },
+					} );
+				}
+			}
+		} );
+		Object.keys( known ).forEach( ( key ) => {
+			if ( ! next[ key ] ) {
+				clearValidationError( key );
+			}
+		} );
+		questionKeysRef.current = next;
+	}, [
+		questions,
+		questionErrors,
+		setValidationErrors,
+		clearValidationError,
+	] );
+	useEffect(
+		() => () => {
+			if ( clearValidationError ) {
+				Object.keys( questionKeysRef.current ).forEach( ( key ) =>
+					clearValidationError( key )
+				);
+			}
+		},
+		[ clearValidationError ]
+	);
+	// Errors the store has made visible ("Place order" was pressed): `{ id: message }`.
+	const storeErrors = useSelect( ( select ) => {
+		const store = select( VALIDATION_STORE );
+		return store && store.getValidationErrors
+			? store.getValidationErrors()
+			: undefined;
+	}, [] );
+	const shownQuestionErrors = {};
+	questions.forEach( ( q ) => {
+		const entry = storeErrors && storeErrors[ questionKey( q.id ) ];
+		if (
+			entry &&
+			! entry.hidden &&
+			entry.message &&
+			questionErrors[ q.id ]
+		) {
+			shownQuestionErrors[ q.id ] = entry.message;
+		}
+	} );
+	const questionErrorVisible = Object.keys( shownQuestionErrors ).length > 0;
+	const changeAnswer = ( id, value ) =>
+		setAnswers( ( current ) => ( { ...current, [ id ]: value } ) );
+
 	// Teması paletsiz sayfalarda seçili durumun rengi: gerçek yazı rengi ve zemin. Mount, durum değişimi, OS açık/koyu
 	// değişimi ve temanın `class`/`style`/`data-theme` ile açık/koyu geçişi (html ve body) sonrası yeniden yazılır.
 	useEffect( () => {
@@ -303,26 +410,37 @@ function PickerBody( { item, ext, setExtensionData } ) {
 
 	// "Sipariş ver" seçimsiz: seçici kayar, odak ilk açık güne gelir. Yalnız bizim hatamız görünür tek hataysa ve
 	// WooCommerce'in odaklayacağı ilk geçersiz alan seçicinin üstünde değilse; aksi halde WooCommerce'e bırakılır.
-	const errorVisible = !! (
-		validationError &&
-		! validationError.hidden &&
-		validationError.message
-	);
+	const errorVisible =
+		!! (
+			validationError &&
+			! validationError.hidden &&
+			validationError.message
+		) || questionErrorVisible;
 	const focusPicker = () => {
 		const root = rootRef.current;
 		const store = dataSelect( VALIDATION_STORE );
 		if ( ! root || ! store || ! store.getValidationError ) {
 			return;
 		}
-		const ours = store.getValidationError( VALIDATION_KEY );
-		if ( ! ours || ours.hidden ) {
-			return;
-		}
 		const all =
 			( store.getValidationErrors && store.getValidationErrors() ) || {};
+		const ours = store.getValidationError( VALIDATION_KEY );
+		const ourKeys = [
+			VALIDATION_KEY,
+			...questions.map( ( q ) => questionKey( q.id ) ),
+		];
+		const timeShown = !! ( ours && ! ours.hidden );
+		const questionShown = questions.some(
+			( q ) =>
+				! all[ questionKey( q.id ) ]?.hidden &&
+				all[ questionKey( q.id ) ]?.message
+		);
+		if ( ! timeShown && ! questionShown ) {
+			return;
+		}
 		if (
 			Object.keys( all ).some(
-				( key ) => key !== VALIDATION_KEY && ! all[ key ]?.hidden
+				( key ) => ! ourKeys.includes( key ) && ! all[ key ]?.hidden
 			)
 		) {
 			return;
@@ -343,9 +461,12 @@ function PickerBody( { item, ext, setExtensionData } ) {
 		if ( typeof root.scrollIntoView === 'function' ) {
 			root.scrollIntoView( { block: 'center' } );
 		}
-		const first = root.querySelector(
-			'.mhmtemzilo-picker__day:not(:disabled)'
-		);
+		// The time comes first on the page; a question is focused only when the time is fine.
+		const first = timeShown
+			? root.querySelector( '.mhmtemzilo-picker__day:not(:disabled)' )
+			: root.querySelector(
+					'.mhmtemzilo-questions [aria-invalid="true"]'
+				);
 		if ( first ) {
 			first.focus( { preventScroll: true } );
 		}
@@ -786,6 +907,12 @@ function PickerBody( { item, ext, setExtensionData } ) {
 					{ validationError.message }
 				</p>
 			) : null }
+			<Questions
+				questions={ questions }
+				values={ values }
+				errors={ shownQuestionErrors }
+				onChange={ changeAnswer }
+			/>
 		</section>
 	);
 }

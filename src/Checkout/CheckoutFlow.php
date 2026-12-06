@@ -8,6 +8,7 @@
 namespace MhmTemzilo\Checkout;
 
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
+use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\HoldQuotaException;
 use MhmTemzilo\Reservation\LockBusyException;
@@ -41,6 +42,8 @@ final class CheckoutFlow {
 	public const META_LABEL     = '_mhmappt_label';
 	public const META_DURATION  = '_mhmappt_duration';
 	public const META_LOCATION  = '_mhmappt_location';
+	/** Cevap anlık kopyası (JSON, `AnswerValidator::encode`); yalnız siparişte, kalemde asla (K-5). */
+	public const META_ANSWERS = '_mhmappt_answers';
 
 	/** Havale benzeri (son tarihli, `on-hold`) yöntemler; süzgeç: `mhmtemzilo_transfer_methods`. */
 	private const TRANSFER_METHODS = array( 'bacs', 'cheque' );
@@ -105,6 +108,36 @@ final class CheckoutFlow {
 		}
 		$slots = SlotValidator::validate( $bp, $sent, (int) $item->get_quantity() );
 		$order->update_meta_data( self::META_REQUESTED, array_map( array( SlotValidator::class, 'iso' ), $slots ) );
+		self::captureAnswers( $order, $request, $bp, $orderPay );
+	}
+
+	/**
+	 * Adım 2b (spec §3.3.3 adım 4–5): cevapları doğrular ve sipariş metasına yazar (kopya boşsa meta silinir).
+	 *
+	 * Order-pay uzantı göndermez → saklı kopya olduğu gibi kalır. Ürün siparişten SONRA zorunlu bir soru kazanmış olsa da
+	 * order-pay reddedilmez: soru sipariş anında yoktu (Review Focus 4). Şema göçü bitmeden (`columnsReady()` false)
+	 * özellik kapalıdır: seçici soru çizmez, burada da hiçbir şey istenmez ya da yazılmaz (spec §3.0.1).
+	 *
+	 * @param \WC_Order                              $order    Sipariş.
+	 * @param \WP_REST_Request<array<string, mixed>> $request  İstek.
+	 * @param BookableProduct                        $bp       Ürün.
+	 * @param bool                                   $orderPay Order-pay yolu mu.
+	 * @throws RouteException 400 (AnswerValidator).
+	 */
+	private static function captureAnswers( \WC_Order $order, \WP_REST_Request $request, BookableProduct $bp, bool $orderPay ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- jenerik sözdizimi.
+		if ( ! Schema::columnsReady() ) {
+			return;
+		}
+		$raw = self::extensionAnswers( $request );
+		if ( $orderPay && null === $raw ) {
+			return;
+		}
+		$snapshot = AnswerValidator::validate( $bp, $raw );
+		if ( $snapshot ) {
+			$order->update_meta_data( self::META_ANSWERS, AnswerValidator::encode( $snapshot ) );
+		} else {
+			$order->delete_meta_data( self::META_ANSWERS );
+		}
 	}
 
 	/**
@@ -159,6 +192,8 @@ final class CheckoutFlow {
 					// oturum supersede'ini kart taslaklarıyla (payment_state=pending) sınırlar; havale/onaylı satır korunur.
 					'session_hash'    => self::sessionHash(),
 					'ip_hash'         => self::ipHash(),
+					// Depo yalnız `columnsReady()` iken yazar; yeniden kullanımda farklıysa satırı günceller (#7).
+					'answers'         => self::storedAnswers( $order ),
 				),
 				// Yalnız yeni almada (kilit altında): takvim kuralları alma anında yeniden doğrulanır (ufuk/ön süre kaymış olabilir).
 				// Order-pay'de depo canlı satırların dilimlerini verebilir (yönetici saat değişimi, final review F1).
@@ -365,7 +400,8 @@ final class CheckoutFlow {
 		if ( ! $order->needs_payment() ) {
 			return array(
 				'status'          => 'confirmed',
-				'payment_state'   => 'paid',
+				// Ücretsiz sipariş (%100 kupon vb.): ödeme alınmadı, "Paid" yanıltıcı olur (1.3.0 K-11); korumada ödenmiş sayılır.
+				'payment_state'   => 'free',
 				'hold_expires_at' => null,
 			);
 		}
@@ -443,6 +479,30 @@ final class CheckoutFlow {
 		}
 		usort( $out, static fn( \DateTimeImmutable $a, \DateTimeImmutable $b ): int => $a <=> $b );
 		return $out;
+	}
+
+	/**
+	 * Siparişte saklı cevap kopyası; yoksa ya da bozuksa null.
+	 *
+	 * @param \WC_Order $order Sipariş.
+	 * @return list<array<string,mixed>>|null
+	 */
+	private static function storedAnswers( \WC_Order $order ): ?array {
+		$raw     = $order->get_meta( self::META_ANSWERS );
+		$decoded = is_string( $raw ) && '' !== $raw ? json_decode( $raw, true ) : null;
+		return is_array( $decoded ) && $decoded && array_is_list( $decoded ) ? $decoded : null;
+	}
+
+	/**
+	 * İstekteki `extensions.mhmtemzilo.answers`; gönderilmemişse ya da null ise null.
+	 *
+	 * @param \WP_REST_Request<array<string, mixed>> $request İstek.
+	 * @return array<array-key,mixed>|null
+	 */
+	private static function extensionAnswers( \WP_REST_Request $request ): ?array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- jenerik sözdizimi.
+		$ext = $request->get_param( 'extensions' );
+		$ns  = is_array( $ext ) && isset( $ext[ StoreApiExtension::NS ] ) && is_array( $ext[ StoreApiExtension::NS ] ) ? $ext[ StoreApiExtension::NS ] : null;
+		return null !== $ns && isset( $ns['answers'] ) && is_array( $ns['answers'] ) ? $ns['answers'] : null;
 	}
 
 	/**

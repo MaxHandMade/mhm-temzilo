@@ -76,6 +76,8 @@ $exemptions = array(
 	'src-react/admin/__tests__/appointments-checklist.test.js' => array( '/licen[cs]e|lisans/i' ),
 	// Bu Jest testi yasak sözcüklerin arayüzde YOKLUĞUNU doğrular (sözcükler bir regex literali); ZIP'e girmez.
 	'src-react/__tests__/hooks-contract.test.js' => array( '/\b(pro|license|licence|premium|upgrade|unlock\w*)\b/' ),
+	// Bu Jest testi ayar kartında upsell sözcüklerinin YOKLUĞUNU doğrular (sözcükler bir regex literali); ZIP'e girmez.
+	'src-react/admin/__tests__/settings.test.js' => array( '/\b(pro|upgrade|premium|unlock)\b/i' ),
 	// GPL başlık satırları: bugün hiçbir dosyada "GPL lisansı" yazmıyor (denetlendi); İngilizce "License:" zaten desene girmez.
 );
 

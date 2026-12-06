@@ -35,6 +35,9 @@ declare( strict_types=1 );
 $root  = dirname( __DIR__ );
 $files = array();
 foreach ( array( 'src', 'templates' ) as $dir ) {
+	if ( ! is_dir( "{$root}/{$dir}" ) ) {
+		continue; // A missing directory is an empty one, not a fatal error.
+	}
 	$it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( "{$root}/{$dir}", FilesystemIterator::SKIP_DOTS ) );
 	foreach ( $it as $f ) {
 		if ( 'php' === $f->getExtension() ) {

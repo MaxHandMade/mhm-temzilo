@@ -329,7 +329,7 @@ final class PaymentListener {
 		// Yönetici ÖDEMEDEN ÖNCE iptal ettiği randevunun siparişi sonradan ödendi (Task 13 I1): saat yeniden ALINMAZ,
 		// sessizce de yutulmaz → not + çakışma e-postası. Satır başına bir kez. Ödenmiş randevunun yönetici iptali
 		// sonraki "ödendi" olaylarında (completed, payment_complete yinelemesi, sync) çakışma SAYILMAZ (Task 13 N1).
-		$admin_cancelled = array_values( array_filter( $by( 'cancelled' ), static fn( Reservation $r ): bool => 'paid' !== $r->paymentState && self::cancelledByAdminWhileUnpaid( $r->id ) ) );
+		$admin_cancelled = array_values( array_filter( $by( 'cancelled' ), static fn( Reservation $r ): bool => ! in_array( $r->paymentState, array( 'paid', 'free' ), true ) && self::cancelledWhileUnpaid( $r->id ) ) );
 		$adm_ids         = $admin_cancelled ? self::flagAdminCancelled( $orderId, $admin_cancelled ) : array();
 
 		// Aynı siparişte iki tür birden: tek birleşik çakışma (tek e-posta).
@@ -346,18 +346,30 @@ final class PaymentListener {
 	}
 
 	/**
-	 * Son `cancelled` geçişi yöneticinin (`reason=admin`, Admin\RestController) ödenmemiş tutmayı (`from=held`) iptali mi?
+	 * Son `cancelled` geçişi yöneticinin (`reason=admin`) ya da müşterinin (`reason=customer`) ödenmemiş tutmayı (`from=held`)
+	 * iptali mi? (`free` ödenmiş sayılır: süzgeç çağıranda.)
 	 *
 	 * @param int $id Rezervasyon.
 	 */
-	private static function cancelledByAdminWhileUnpaid( int $id ): bool {
+	private static function cancelledWhileUnpaid( int $id ): bool {
+		$last = self::lastCancel( $id );
+		return null !== $last && in_array( $last['reason'] ?? null, array( 'admin', 'customer' ), true ) && 'held' === ( $last['from'] ?? null );
+	}
+
+	/**
+	 * Son `cancelled` geçişinin olay verisi (yoksa null).
+	 *
+	 * @param int $id Rezervasyon.
+	 * @return array<string,mixed>|null
+	 */
+	private static function lastCancel( int $id ): ?array {
 		$last = null;
 		foreach ( EventLog::for( $id ) as $e ) {
 			if ( 'status' === $e['type'] && 'cancelled' === ( $e['data']['to'] ?? null ) ) {
-				$last = $e['data'];
+				$last = (array) $e['data'];
 			}
 		}
-		return null !== $last && 'admin' === ( $last['reason'] ?? null ) && 'held' === ( $last['from'] ?? null );
+		return $last;
 	}
 
 	/**
@@ -369,15 +381,23 @@ final class PaymentListener {
 	 * @return list<int> Yeni işaretlenenler.
 	 */
 	private static function flagAdminCancelled( int $orderId, array $rows ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		$ids = array();
+		$ids      = array();
+		$by_admin = true;
 		foreach ( $rows as $r ) {
 			$marked = ReservationRepository::recordOnce( $r->id, 'admin_cancelled_paid', array( 'order_id' => $orderId ), array( 'expect_status' => array( 'cancelled' ) ), array() );
 			if ( null !== $marked ) {
-				$ids[] = $r->id;
+				$ids[]    = $r->id;
+				$by_admin = $by_admin && 'admin' === ( self::lastCancel( $r->id )['reason'] ?? null );
 			}
 		}
 		if ( $ids ) {
-			self::note( $orderId, __( 'MHM Temzilo: payment arrived for a booking that was cancelled by an administrator before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually.', 'mhm-temzilo' ) );
+			// Müşteri iptalinde (ya da karışık) "yönetici" denmez; çakışma neden kodu aynı kalır.
+			self::note(
+				$orderId,
+				$by_admin
+					? __( 'MHM Temzilo: payment arrived for a booking that was cancelled by an administrator before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually.', 'mhm-temzilo' )
+					: __( 'MHM Temzilo: payment arrived for a booking that was cancelled before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually.', 'mhm-temzilo' )
+			);
 		}
 		return $ids;
 	}

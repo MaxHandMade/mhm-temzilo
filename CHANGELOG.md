@@ -3,6 +3,26 @@
 All notable changes to MHM Temzilo. Versions follow [Semantic Versioning](https://semver.org/). Versions before 1.2.0
 were released under an earlier name; their entries describe them as they shipped, with the old name removed.
 
+## 1.3.0 — 2026-12-06
+
+### Added
+- Customer self-service: customers can change the time or cancel a confirmed appointment on their order page (guests
+  get a one-time link by email, valid for 30 minutes). Off by default; cut-off hours and the number of changes are set under Temzilo → Settings and can
+  be overridden per product. The shop is told by email.
+- Booking questions: up to 10 questions per product (text, long text, choice, checkbox) at checkout. Answers are shown in
+  the shop and customer emails, the appointment detail, the order box, the appointment card and the CSV export.
+- Booking answers are covered by the WordPress personal data export, erasure and retention, and are removed by "Delete
+  all Temzilo data when the plugin is deleted".
+
+### Changed
+- Orders with a zero total show the payment state "Free" instead of "Paid".
+- Turkish and Dutch translations follow the WordPress glossaries more closely.
+- Updated build tooling.
+- Hook reference: `Since` values start at 1.2.0, the first release with the `mhmtemzilo` prefix.
+
+Email templates overridden in a theme keep working but do not show the answers until the new
+`mhmtemzilo-booking-details.php` is copied.
+
 ## 1.2.1 — 2026-11-30
 
 First release on WordPress.org.

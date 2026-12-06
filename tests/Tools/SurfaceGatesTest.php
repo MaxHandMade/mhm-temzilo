@@ -23,13 +23,26 @@ class SurfaceGatesTest extends TestCase {
 	 */
 	private array $cleanup = array();
 
+	/**
+	 * Sondanın oluşturduğu klasörler (dosyalardan sonra, derinden yüzeye silinir).
+	 *
+	 * @var list<string>
+	 */
+	private array $cleanup_dirs = array();
+
 	protected function tearDown(): void {
 		foreach ( $this->cleanup as $f ) {
 			if ( is_file( $f ) ) {
 				unlink( $f );
 			}
 		}
-		$this->cleanup = array();
+		foreach ( array_reverse( $this->cleanup_dirs ) as $d ) {
+			if ( is_dir( $d ) ) {
+				rmdir( $d );
+			}
+		}
+		$this->cleanup      = array();
+		$this->cleanup_dirs = array();
 		parent::tearDown();
 	}
 
@@ -330,6 +343,31 @@ echo '<div id=\"mhm-temzilo-x\">';
 	/**
 	 * Yardımcılar.
 	 */
+	/**
+	 * Denetim betiği `templates/` olmayan bir ağaçta da çökmeden çalışır (eksik klasör = boş).
+	 */
+	public function test_control_class_audit_tolerates_a_missing_templates_directory(): void {
+		$tree = sys_get_temp_dir() . '/zz-audit-' . getmypid();
+		mkdir( $tree . '/bin', 0777, true );
+		mkdir( $tree . '/src', 0777, true );
+		$files = array(
+			'bin/audit-control-classes.php' => (string) file_get_contents( $this->root() . '/bin/audit-control-classes.php' ),
+			'src/Probe.php'                 => '<?php echo 1;',
+			'mhm-temzilo.php'               => '<?php',
+			'uninstall.php'                 => '<?php',
+		);
+		foreach ( $files as $rel => $body ) {
+			file_put_contents( $tree . '/' . $rel, $body );
+			$this->cleanup[] = $tree . '/' . $rel;
+		}
+		array_push( $this->cleanup_dirs, $tree, $tree . '/bin', $tree . '/src' );
+		$run  = $this->gate_at( $tree . '/bin/audit-control-classes.php' );
+		$text = $run['out'];
+		$this->assertSame( 0, $run['code'], $text );
+		$this->assertStringNotContainsString( 'Fatal', $text );
+		$this->assertStringNotContainsString( 'UnexpectedValueException', $text );
+	}
+
 	private function root(): string {
 		return dirname( __DIR__, 2 );
 	}
@@ -383,6 +421,17 @@ echo '<div id=\"mhm-temzilo-x\">';
 	 */
 	private function probeFile( string $rel, string $content ): string {
 		$path = $this->root() . '/' . $rel;
+		$dir  = dirname( $path );
+		// Klasör yoksa (ör. templates/ olmayan bir kopya) sonda oluşturulur ve tearDown'da silinir.
+		$missing = array();
+		while ( ! is_dir( $dir ) && dirname( $dir ) !== $dir ) {
+			array_unshift( $missing, $dir );
+			$dir = dirname( $dir );
+		}
+		foreach ( $missing as $m ) {
+			mkdir( $m );
+			$this->cleanup_dirs[] = $m;
+		}
 		file_put_contents( $path, $content );
 		$this->cleanup[] = $path;
 		return $path;
@@ -403,14 +452,25 @@ echo '<div id=\"mhm-temzilo-x\">';
 	 * @return array{code:int,out:string}
 	 */
 	private function gate( string $script, array $args = array() ): array {
-		$cmd = escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $this->root() . '/bin/' . $script );
+		return $this->gate_at( $this->root() . '/bin/' . $script, $args );
+	}
+
+	/**
+	 * Kapı betiğini mutlak yoldan çalıştırır (başka bir ağaçtaki kopya için).
+	 *
+	 * @param string            $path Betik yolu.
+	 * @param array<int,string> $args Bağımsız değişkenler.
+	 * @return array{code:int,out:string}
+	 */
+	private function gate_at( string $path, array $args = array() ): array {
+		$cmd = escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $path );
 		foreach ( $args as $a ) {
 			$cmd .= ' ' . escapeshellarg( $a );
 		}
 		exec( $cmd . ' 2>&1', $lines, $code ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- kapı betiği alt süreçte koşar.
 		return array(
 			'code' => $code,
-			'out'  => implode( "\n", $lines ),
+			'out'  => implode( PHP_EOL, $lines ),
 		);
 	}
 }

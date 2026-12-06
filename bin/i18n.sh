@@ -14,7 +14,7 @@ export MSYS_NO_PATHCONV=1
 [ -f build/checkout/index.js ] || { echo "build/ yok: önce npm run build" >&2; exit 1; }
 
 "${WPCLI[@]}" wp i18n make-pot . languages/mhm-temzilo.pot --domain=mhm-temzilo \
-	--exclude='node_modules,vendor,tests,docker,bin,dist,src-react/**/*.js,.superpowers' \
+	--exclude='node_modules,vendor,tests,docker,bin,dist,src-react/**/*.js,src-react/checkout/block.json,.superpowers' \
 	--headers='{"Report-Msgid-Bugs-To":"https://wpalemi.com","Last-Translator":"MaxHandMade"}' --allow-root
 "${WPCLI[@]}" wp i18n update-po languages/mhm-temzilo.pot languages/mhm-temzilo-tr_TR.po --allow-root
 "${WPCLI[@]}" wp i18n make-mo languages/mhm-temzilo-tr_TR.po languages/ --allow-root

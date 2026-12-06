@@ -10,6 +10,7 @@
 namespace MhmTemzilo\Admin;
 
 use MhmTemzilo\Availability\RestController as AvailabilityRest;
+use MhmTemzilo\Notify\Emails;
 use MhmTemzilo\Setup\SetupRest;
 
 defined( 'ABSPATH' ) || exit;
@@ -360,6 +361,8 @@ final class Menu {
 		if ( 'settings' === $bundle ) {
 			// Randevu e-postaları WC_Email alt sınıfları (spec §7): açma/kapama ve metin WooCommerce e-posta ayarlarında.
 			$data['emailSettingsUrl'] = admin_url( 'admin.php?page=wc-settings&tab=email' );
+			// Müşteri bağlantı e-postası kapalıysa ayar kartı uyarı gösterir (1.3.0).
+			$data['manageLinkEmailEnabled'] = Emails::isEnabled( 'Temzilo_Customer_Manage_Link' );
 			// Randevulu ürünler kartı (1.0.2): özet SetupRest::summary ile aynı (ikinci bir özet yazılmaz).
 			$data['bookable'] = array();
 			foreach ( self::bookableProducts() as $row ) {

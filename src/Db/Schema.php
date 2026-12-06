@@ -14,8 +14,15 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	/** Şema sürümü (`mhmappt_db_version` seçeneği). Sütun/indeks değişince artırılır; '4' reservations.capacity (koltuk sayısı anlık görüntüsü, vars. 1) içerir. */
-	public const VERSION = '4';
+	/** Şema sürümü (`mhmappt_db_version` seçeneği). Sütun/indeks değişince artırılır; '4' reservations.capacity (koltuk sayısı anlık görüntüsü, vars. 1), '5' reservations.answers (soru cevapları anlık kopyası, JSON) içerir. */
+	public const VERSION = '5';
+
+	/**
+	 * `columnsReady()` istek başına önbelleği (null = henüz okunmadı).
+	 *
+	 * @var bool|null
+	 */
+	private static ?bool $columns_ready = null;
 
 	/** Çakışma anahtarının ADI: `mhmappt_occupancy` üzerinde (spec §15.5; kurulum sonrası doğrulanır). */
 	public const UNIQUE_KEY = 'mhmappt_unit';
@@ -37,6 +44,24 @@ final class Schema {
 		if ( get_option( 'mhmappt_db_version' ) !== self::VERSION ) {
 			self::install();
 		}
+	}
+
+	/**
+	 * Şema v5 sütunları (reservations.answers) kurulu mu. Göç bitmeden v5 kod v4 tabloya yazmasın/okumasın diye
+	 * `answers` sütununa dokunan her SQL buna göre dallanır. İstek başına önbelleklidir; `>=` ile v6+ da hazır sayılır.
+	 */
+	public static function columnsReady(): bool { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- sözleşmeyle camelCase.
+		if ( null === self::$columns_ready ) {
+			self::$columns_ready = version_compare( (string) get_option( 'mhmappt_db_version' ), '5', '>=' );
+		}
+		return self::$columns_ready;
+	}
+
+	/**
+	 * `columnsReady()` önbelleğini atar (yalnız göç sonrası ve testler için).
+	 */
+	public static function flushColumnsReady(): void { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- sözleşmeyle camelCase.
+		self::$columns_ready = null;
 	}
 
 	/**
@@ -96,6 +121,7 @@ final class Schema {
   session_hash CHAR(32) NULL DEFAULT NULL,
   ip_hash CHAR(32) NULL DEFAULT NULL,
   capacity SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  answers LONGTEXT NULL DEFAULT NULL,
   PRIMARY KEY  (id),
   UNIQUE KEY token (token),
   KEY order_id (order_id),
@@ -155,6 +181,7 @@ final class Schema {
 			return false;
 		}
 		update_option( 'mhmappt_db_version', self::VERSION );
+		self::flushColumnsReady();
 		return true;
 	}
 
@@ -199,7 +226,7 @@ final class Schema {
 			),
 			'reservations' => array(
 				'not_null' => array( 'resource_id', 'starts_at', 'ends_at', 'status', 'token', 'sequence', 'product_name', 'capacity' ),
-				'nullable' => array( 'session_hash', 'ip_hash' ),
+				'nullable' => array( 'session_hash', 'ip_hash', 'answers' ),
 				'keys'     => array( 'session_hash', 'ip_hash' ),
 			),
 		);

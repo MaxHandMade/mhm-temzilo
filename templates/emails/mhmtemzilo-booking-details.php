@@ -49,11 +49,19 @@ $mhmtemzilo_value = 'text-align:left;vertical-align:top;padding:4px 0;';
 			<th scope="row" style="<?php echo esc_attr( $mhmtemzilo_label ); ?>"><?php esc_html_e( 'Payment', 'mhm-temzilo' ); ?></th>
 			<td style="<?php echo esc_attr( $mhmtemzilo_value ); ?>"><?php echo esc_html( $mhmtemzilo_booking['payment'] ); ?></td>
 		</tr>
-		<?php endif; ?>
+		<?php endif; foreach ( $mhmtemzilo_booking['answers'] ?? array() as $mhmtemzilo_answer ) : ?>
+		<tr>
+			<th scope="row" style="<?php echo esc_attr( $mhmtemzilo_label ); ?>"><?php echo esc_html( $mhmtemzilo_answer['label'] ); ?></th>
+			<td style="<?php echo esc_attr( $mhmtemzilo_value ); ?>"><?php echo wp_kses( nl2br( esc_html( $mhmtemzilo_answer['value'] ) ), array( 'br' => array() ) ); ?></td>
+		</tr>
+		<?php endforeach; ?>
 	</table>
 </div>
 <?php endforeach; ?>
-<?php if ( '' !== $order_url ) : ?>
+<?php
+$mhmtemzilo_can_manage = ! $sent_to_admin && in_array( true, array_column( $bookings, 'can_manage' ), true );
+if ( '' !== $order_url ) :
+	?>
 <p style="margin:0 0 16px;">
 	<a href="<?php echo esc_url( $order_url ); ?>">
 	<?php
@@ -62,7 +70,11 @@ $mhmtemzilo_value = 'text-align:left;vertical-align:top;padding:4px 0;';
 			/* translators: %s: order number. */
 			? sprintf( __( 'Open order #%s in the dashboard', 'mhm-temzilo' ), $order_number )
 			/* translators: %s: order number. */
-			: sprintf( __( 'View order #%s', 'mhm-temzilo' ), $order_number )
+			: ( $mhmtemzilo_can_manage
+				/* translators: %s: order number. */
+				? sprintf( __( 'View or change your booking #%s', 'mhm-temzilo' ), $order_number )
+				/* translators: %s: order number. */
+				: sprintf( __( 'View order #%s', 'mhm-temzilo' ), $order_number ) )
 	);
 	?>
 	</a>

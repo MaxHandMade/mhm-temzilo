@@ -12,6 +12,8 @@ import {
 	exportUrl,
 	availability,
 	endTime,
+	paymentLabel,
+	paymentTone,
 } from '../shared/api';
 
 jest.mock( '@wordpress/api-fetch', () =>
@@ -114,4 +116,9 @@ test( 'end_time_is_wall_clock_start_plus_length', () => {
 			ends_at: '2026-11-17T07:30:00Z',
 		} )
 	).toBe( '10:30' );
+} );
+
+test( 'free_payment_state_has_label_and_success_tone', () => {
+	expect( paymentLabel( 'free' ) ).toBe( 'Free' );
+	expect( paymentTone( 'free' ) ).toBe( 'success' );
 } );

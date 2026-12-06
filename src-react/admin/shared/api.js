@@ -6,7 +6,7 @@
  * middleware the ui-core page loader installs).
  */
 import apiFetch from '@wordpress/api-fetch';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 
 import { createApiClient } from '../../../vendor/mhm/ui-core/src-react/api/createApiClient';
 
@@ -228,6 +228,7 @@ export function paymentLabel( state ) {
 	const labels = {
 		pending: __( 'Pending', 'mhm-temzilo' ),
 		paid: __( 'Paid', 'mhm-temzilo' ),
+		free: _x( 'Free', 'payment state', 'mhm-temzilo' ),
 		on_site: __( 'Pay on site', 'mhm-temzilo' ),
 		awaiting_transfer: __( 'Awaiting transfer', 'mhm-temzilo' ),
 		refunded: __( 'Refunded', 'mhm-temzilo' ),
@@ -241,6 +242,7 @@ export function paymentTone( state ) {
 		{
 			pending: 'warning',
 			paid: 'success',
+			free: 'success',
 			on_site: 'info',
 			awaiting_transfer: 'warning',
 			refunded: 'neutral',

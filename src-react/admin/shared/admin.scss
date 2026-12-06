@@ -150,6 +150,20 @@
 	font-weight: 600;
 }
 
+.mhmtemzilo-answers {
+	margin: 0;
+
+	dt {
+		color: var(--mhmui-text-secondary, #50575e);
+	}
+
+	dd {
+		margin: 0 0 8px;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+}
+
 .mhmtemzilo-history {
 	display: flex;
 	flex-direction: column;

@@ -20,9 +20,11 @@ module.exports = {
 		// Yönetim sayfaları: build/admin/<sayfa>.js + .asset.php (ui-core yükleyicisinin varsayılan düzeni).
 		'admin/appointments': path.resolve( __dirname, 'src-react/admin/appointments/index.js' ),
 		'admin/detail': path.resolve( __dirname, 'src-react/admin/detail/index.js' ),
+		'admin/product-questions': path.resolve( __dirname, 'src-react/admin/product-questions/index.js' ),
 		'admin/schedule': path.resolve( __dirname, 'src-react/admin/schedule/index.js' ),
 		'admin/settings': path.resolve( __dirname, 'src-react/admin/settings/index.js' ),
 		'admin/setup': path.resolve( __dirname, 'src-react/admin/setup/index.js' ),
+		'front/manage': path.resolve( __dirname, 'src-react/front/manage/index.js' ),
 		'checkout/index': path.resolve( __dirname, 'src-react/checkout/index.js' ),
 	},
 	plugins: [

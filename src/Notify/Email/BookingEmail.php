@@ -11,6 +11,7 @@ use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Notify\Ics;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
+use MhmTemzilo\SelfService\Policy as SelfServicePolicy;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -114,7 +115,7 @@ abstract class BookingEmail extends \WC_Email {
 	/**
 	 * Müşteri adresi: rezervasyonun anlık kopyası, yoksa siparişin fatura e-postası.
 	 */
-	private function customerAddress(): string {
+	protected function customerAddress(): string {
 		foreach ( $this->reservations as $r ) {
 			if ( ReservationRepository::isAnonymised( $r->id ) ) {
 				return ''; // Silinmiş kişi: fatura e-postasına düşülmez.
@@ -171,7 +172,7 @@ abstract class BookingEmail extends \WC_Email {
 		return array(
 			'email_heading'      => $this->get_heading(),
 			'additional_content' => $this->get_additional_content(),
-			'bookings'           => array_map( static fn( Reservation $r ): array => Format::row( $r, $order ), $this->reservations ),
+			'bookings'           => $this->bookingRows( $order ),
 			'order'              => $order,
 			'order_number'       => $order ? (string) $order->get_order_number() : '',
 			'order_url'          => $url,
@@ -181,6 +182,24 @@ abstract class BookingEmail extends \WC_Email {
 			'plain_text'         => $plain,
 			'email'              => $this,
 		);
+	}
+
+	/**
+	 * Şablon satırları. `can_manage` yalnız müşteri e-postasında ve burada hesaplanır: `Format::row()` saf kalır (spec §3.2.9).
+	 *
+	 * @param \WC_Order|null $order Sipariş.
+	 * @return list<array<string,mixed>>
+	 */
+	private function bookingRows( ?\WC_Order $order ): array {
+		$rows = array();
+		foreach ( $this->reservations as $r ) {
+			$row = Format::row( $r, $order );
+			if ( $this->customer_email ) {
+				$row['can_manage'] = SelfServicePolicy::canManage( $r, $order );
+			}
+			$rows[] = $row;
+		}
+		return $rows;
 	}
 
 	/**

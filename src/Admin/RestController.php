@@ -14,6 +14,7 @@ namespace MhmTemzilo\Admin;
 use MhmTemzilo\Availability\RestController as PublicAvailability;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Checkout\CheckoutFlow;
+use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Lifecycle\HoldScheduler;
 use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Product\BookableProduct;
@@ -59,17 +60,22 @@ final class RestController {
 
 	/** Kural alanları ve REST türleri. */
 	private const RULE_TYPES = array(
-		'durationDefault'       => 'integer',
-		'leadHours'             => 'integer',
-		'horizonDays'           => 'integer',
-		'bufferMin'             => 'integer',
-		'bankHoldHours'         => 'integer',
-		'cardHoldMin'           => 'integer',
-		'reminderOn'            => 'boolean',
-		'reminderHours'         => 'integer',
-		'policyText'            => 'string',
-		'retentionMonths'       => 'integer',
-		'deleteDataOnUninstall' => 'boolean',
+		'durationDefault'        => 'integer',
+		'leadHours'              => 'integer',
+		'horizonDays'            => 'integer',
+		'bufferMin'              => 'integer',
+		'bankHoldHours'          => 'integer',
+		'cardHoldMin'            => 'integer',
+		'reminderOn'             => 'boolean',
+		'reminderHours'          => 'integer',
+		'policyText'             => 'string',
+		'retentionMonths'        => 'integer',
+		'deleteDataOnUninstall'  => 'boolean',
+		'selfServiceOn'          => 'boolean',
+		'selfCancelOn'           => 'boolean',
+		'cancelCutoffHours'      => 'integer',
+		'rescheduleCutoffHours'  => 'integer',
+		'maxCustomerReschedules' => 'integer',
 	);
 
 	private const UTC_FMT = 'Y-m-d\TH:i:s\Z';
@@ -1032,6 +1038,7 @@ final class RestController {
 			);
 		}
 		return self::dto( $r ) + array(
+			'answers'          => Schema::columnsReady() ? Format::answers( $r->answers ) : array(),
 			'events'           => $events,
 			'minutes_to_start' => (int) floor( ( $r->startsAt->getTimestamp() - Clock::now()->getTimestamp() ) / 60 ),
 			'reschedule_count' => $r->rescheduleCount,

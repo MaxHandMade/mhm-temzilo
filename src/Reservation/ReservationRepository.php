@@ -105,7 +105,8 @@ final class ReservationRepository {
 	 * @param array<string,mixed> $req product_id, product_name, variation_id, order_id, order_item_id,
 	 *                                 slots (list<\DateTimeImmutable>), duration, buffer, status (held|confirmed),
 	 *                                 payment_state, hold_expires_at, customer {name,email,phone}, location, notify (vars. true),
-	 *                                 session_hash, ip_hash (32 hex ya da null).
+	 *                                 session_hash, ip_hash (32 hex ya da null), answers (cevap kopyası ya da null;
+	 *                                 yalnız `Schema::columnsReady()` iken yazılır).
 	 * @return list<int> Yeni rezervasyon kimlikleri, dilim başlangıcına göre artan.
 	 * @throws SlotTakenException Bir birim dolu; hiçbir satır yazılmadı.
 	 * @throws LockBusyException Oturum/IP/sipariş kilidi alınamadı (→ 409 mhmtemzilo_busy).
@@ -213,7 +214,12 @@ final class ReservationRepository {
 				$res  = Schema::table( 'reservations' );
 				$keep = array_map( static fn( Reservation $r ): int => $r->id, $locked );
 				// `updated_at` bilerek değişmez (süpürücünün havale geriye bakışı ona dayanır).
-				self::guard( $wpdb->query( $wpdb->prepare( 'UPDATE %i SET customer_name = \'\', customer_email = \'\', customer_phone = \'\', session_hash = NULL, ip_hash = NULL WHERE id IN (' . implode( ',', array_fill( 0, count( $keep ), '%d' ) ) . ')', array_merge( array( $res ), $keep ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
+				// Şema v5 sütunu yalnız göç bittiyse silinir; aksi hâlde 1.2.1 ifadesi aynen (spec §3.0.1).
+				if ( Schema::columnsReady() ) {
+					self::guard( $wpdb->query( $wpdb->prepare( 'UPDATE %i SET customer_name = \'\', customer_email = \'\', customer_phone = \'\', session_hash = NULL, ip_hash = NULL, answers = NULL WHERE id IN (' . implode( ',', array_fill( 0, count( $keep ), '%d' ) ) . ')', array_merge( array( $res ), $keep ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
+				} else {
+					self::guard( $wpdb->query( $wpdb->prepare( 'UPDATE %i SET customer_name = \'\', customer_email = \'\', customer_phone = \'\', session_hash = NULL, ip_hash = NULL WHERE id IN (' . implode( ',', array_fill( 0, count( $keep ), '%d' ) ) . ')', array_merge( array( $res ), $keep ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
+				}
 				$evt = Schema::table( 'events' );
 				self::guard( $wpdb->query( $wpdb->prepare( 'INSERT INTO %i (reservation_id, type, actor, data, created_at) SELECT r.id, %s, \'system\', \'{}\', %s FROM %i r WHERE r.id IN (' . implode( ',', array_fill( 0, count( $keep ), '%d' ) ) . ') AND NOT EXISTS (SELECT 1 FROM %i x WHERE x.reservation_id = r.id AND x.type = %s)', array_merge( array( $evt, self::ANONYMISED, Clock::now()->format( 'Y-m-d H:i:s' ), $res ), $keep, array( $evt, self::ANONYMISED ) ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
 				return count( $locked );
@@ -346,7 +352,7 @@ final class ReservationRepository {
 				// Ödenmiş satır asla supersede edilmez (final review F13): bellekteki sipariş ağ geçidi geri çağrısından önce
 				// okunmuş olabilir; kilit altında görülen confirmed+paid satır aynen kullanılır.
 				foreach ( $active as $r ) {
-					if ( 'confirmed' === $r->status && 'paid' === $r->paymentState ) {
+					if ( 'confirmed' === $r->status && in_array( $r->paymentState, array( 'paid', 'free' ), true ) ) {
 						return array(
 							'ids'    => array_map( static fn( Reservation $a ): int => $a->id, $active ),
 							'reused' => true,
@@ -372,6 +378,7 @@ final class ReservationRepository {
 				}
 				if ( self::reusable( $active, $req ) ) {
 					self::refreshLocked( $orderId, $active, $req['status'], $req['hold_expires_at'] );
+					self::writeAnswers( $active, $req['answers'] );
 					return array(
 						'ids'    => array_map( static fn( Reservation $r ): int => $r->id, $active ),
 						'reused' => true,
@@ -446,22 +453,33 @@ final class ReservationRepository {
 	 * @param bool               $countChange    Değişiklik sayılsın mı.
 	 * @param bool               $notify         Müşteriye bildirilsin mi (olaya geçer).
 	 * @param int|null           $expectSequence Beklenen `sequence` (null = denetleme); tutmazsa no-op.
+	 * @param string             $by             Kim taşıdı: admin|customer (olaya `by` olarak yazılır). `customer` iken kilit altında:
+	 *                                           durum `confirmed` değilse false; aynı siparişin başka etkin satırı yeni başlangıçtaysa
+	 *                                           SameOrderStartException. `admin` yolu denetimsiz (1.2.1 davranışı).
 	 * @return bool Uygulandı mı (false = bayat karar, hiçbir şey yazılmadı).
+	 * @throws SameOrderStartException Müşteri taşıması: kardeş randevu aynı başlangıçta.
 	 * @throws SlotTakenException Yeni saat dolu.
 	 * @throws \LogicException Rezervasyon yok ya da etkin değil.
 	 */
-	public static function reschedule( int $id, \DateTimeImmutable $newStartUtc, bool $countChange, bool $notify, ?int $expectSequence = null ): bool {
+	public static function reschedule( int $id, \DateTimeImmutable $newStartUtc, bool $countChange, bool $notify, ?int $expectSequence = null, string $by = 'admin' ): bool {
 		$new_start = $newStartUtc->setTimezone( new \DateTimeZone( 'UTC' ) );
 		$buffer    = Rules::load()->bufferMin;
 		return self::transact(
-			static function () use ( $id, $new_start, $countChange, $notify, $expectSequence, $buffer ): bool {
+			static function () use ( $id, $new_start, $countChange, $notify, $expectSequence, $buffer, $by ): bool {
 				global $wpdb;
 				$r = self::lockById( $id );
+				// Müşteri yalnız onaylı randevuyu taşır; başka durum bayat karardır (yönetici yolu değişmez).
+				if ( 'customer' === $by && null !== $r && 'confirmed' !== $r->status ) {
+					return false;
+				}
 				if ( null === $r || ( ! $r->isActive() && 'conflict' !== $r->status ) ) {
 					throw new \LogicException( 'mhmtemzilo_reservation_not_active' );
 				}
 				if ( null !== $expectSequence && $expectSequence !== $r->sequence ) {
 					return false;
+				}
+				if ( 'customer' === $by && self::siblingStartsAt( $r, $new_start ) ) {
+					throw new SameOrderStartException();
 				}
 				$conflict = 'conflict' === $r->status;
 				$duration = (int) ( ( $r->endsAt->getTimestamp() - $r->startsAt->getTimestamp() ) / 60 );
@@ -498,6 +516,7 @@ final class ReservationRepository {
 						'from'    => $r->startsAt->format( 'c' ),
 						'to'      => $new_start->format( 'c' ),
 						'counted' => $countChange,
+						'by'      => $by,
 					)
 				);
 				if ( $conflict ) {
@@ -522,6 +541,22 @@ final class ReservationRepository {
 			static fn(): array => array( $new_start ),
 			array( self::resourceLock( Units::RESOURCE_ID ) )
 		);
+	}
+
+	/**
+	 * Aynı siparişin DİĞER etkin satırlarından biri `$start`'ta başlıyor mu? Düz okuma (satır kilidi yok): başlangıç yazan her
+	 * yol kaynak kilidini alır; çağıran kaynak kilidini tutarken kardeşlerin başlangıçları değişemez (spec §3.2.4 adım 5).
+	 *
+	 * @param Reservation        $r     Taşınan rezervasyon.
+	 * @param \DateTimeImmutable $start Yeni başlangıç (UTC).
+	 */
+	private static function siblingStartsAt( Reservation $r, \DateTimeImmutable $start ): bool {
+		global $wpdb;
+		if ( null === $r->orderId ) {
+			return false;
+		}
+		$n = (int) self::scalar( $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE order_id = %d AND id <> %d AND FIND_IN_SET(status, %s) AND starts_at = %s', Schema::table( 'reservations' ), $r->orderId, $r->id, implode( ',', self::ACTIVE ), $start->format( self::FMT ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; taze okuma gerekir (önbellek kardeş başlangıcını bozar).
+		return $n > 0;
 	}
 
 	/**
@@ -1354,6 +1389,49 @@ final class ReservationRepository {
 	}
 
 	/**
+	 * İşlem içinde, yeniden kullanım dalı (#7): satırın cevap kopyası istekten farklıysa güncellenir. Müşteri kart hatasından
+	 * sonra cevabını düzeltip aynı saatlerle yeniden gönderince sipariş metası ile randevu satırı aynı kalır. Şema göçü
+	 * bitmediyse (`columnsReady()` false) hiçbir şey yapmaz.
+	 *
+	 * @param list<Reservation>           $active  Kilitli etkin satırlar.
+	 * @param array<array-key,mixed>|null $answers İstekteki kopya (null = yok).
+	 */
+	private static function writeAnswers( array $active, ?array $answers ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		global $wpdb;
+		if ( ! Schema::columnsReady() ) {
+			return;
+		}
+		$want = self::encodeAnswers( $answers );
+		foreach ( $active as $r ) {
+			if ( self::encodeAnswers( $r->answers ) === $want ) {
+				continue;
+			}
+			self::guard(
+				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
+					Schema::table( 'reservations' ),
+					array( 'answers' => $want ),
+					array( 'id' => $r->id ),
+					array( '%s' ),
+					array( '%d' )
+				)
+			);
+		}
+	}
+
+	/**
+	 * Cevap kopyasının sütun biçimi: `AnswerValidator::encode` ile aynı bayrak (JSON_UNESCAPED_UNICODE); boşsa NULL.
+	 *
+	 * @param array<array-key,mixed>|null $answers Kopya.
+	 */
+	private static function encodeAnswers( ?array $answers ): ?string {
+		if ( ! $answers ) {
+			return null;
+		}
+		$json = wp_json_encode( $answers, JSON_UNESCAPED_UNICODE );
+		return is_string( $json ) && '' !== $json ? $json : null; // Başarısız kodlama boş dizge değil NULL yazar.
+	}
+
+	/**
 	 * İşlem içinde kilitli satırların tutma bitişini yazar.
 	 *
 	 * @param list<Reservation>  $rows      Kilitli satırlar.
@@ -1522,6 +1600,8 @@ final class ReservationRepository {
 		$units    = array(); // Birim + sahibi rezervasyon + koltuk.
 		$all      = array();
 		$customer = $req['customer'];
+		// Şema v5 sütunu yalnız göç bittiyse yazılır; aksi hâlde 1.2.1 sütun kümesi (spec §3.0.1).
+		$answers = Schema::columnsReady() ? array( 'answers' => self::encodeAnswers( $req['answers'] ) ) : array();
 		foreach ( $req['slots'] as $i => $slot ) {
 			self::guard(
 				$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
@@ -1550,8 +1630,11 @@ final class ReservationRepository {
 						'session_hash'     => $req['session_hash'],
 						'ip_hash'          => $req['ip_hash'],
 						'capacity'         => $plan[ $i ]['capacity'],
-					),
-					array( '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%d' )
+					) + $answers,
+					array_merge(
+						array( '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%d' ),
+						$answers ? array( '%s' ) : array()
+					)
 				)
 			);
 			$id    = (int) $wpdb->insert_id;
@@ -2015,7 +2098,7 @@ final class ReservationRepository {
 	 * İsteği doğrular/normalleştirir: dilimler UTC'ye çevrilir ve artan sıralanır.
 	 *
 	 * @param array<string,mixed> $req Ham istek.
-	 * @return array{product_id:int,product_name:string,variation_id:int,order_id:?int,order_item_id:?int,slots:list<\DateTimeImmutable>,duration:int,buffer:int,status:string,payment_state:string,hold_expires_at:?\DateTimeImmutable,customer:array{name:string,email:string,phone:string},location:string,notify:bool,session_hash:?string,ip_hash:?string}
+	 * @return array{product_id:int,product_name:string,variation_id:int,order_id:?int,order_item_id:?int,slots:list<\DateTimeImmutable>,duration:int,buffer:int,status:string,payment_state:string,hold_expires_at:?\DateTimeImmutable,customer:array{name:string,email:string,phone:string},location:string,notify:bool,session_hash:?string,ip_hash:?string,answers:?array<string,mixed>}
 	 * @throws \InvalidArgumentException Geçersiz istek.
 	 */
 	private static function normalize( array $req ): array {
@@ -2057,6 +2140,7 @@ final class ReservationRepository {
 			'notify'          => (bool) ( $req['notify'] ?? true ),
 			'session_hash'    => self::hashOrNull( $req['session_hash'] ?? null ),
 			'ip_hash'         => self::hashOrNull( $req['ip_hash'] ?? null ),
+			'answers'         => is_array( $req['answers'] ?? null ) ? $req['answers'] : null, // Kırpmaz: sınır doğrulamada (AnswerValidator).
 		);
 	}
 

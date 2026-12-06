@@ -31,6 +31,11 @@ final class BookableProduct {
 	 * @param int    $leadHours   Ön süre (saat).
 	 * @param int    $horizonDays Ufuk (gün).
 	 * @param string $policyText  Ürün politikası; boşsa genel kural.
+	 * @param ?bool  $selfService Ürün geçersiz kılması (null = genel kural).
+	 * @param int    $cancelCutoffHours     İptal son süresi (saat; çözümlenmiş).
+	 * @param int    $rescheduleCutoffHours Erteleme son süresi (saat; çözümlenmiş).
+	 * @param array  $questions Müşteriye sorulacak sorular (ebeveynin listesi; bkz. Questions).
+	 * @phpstan-param list<array<string,mixed>> $questions
 	 */
 	private function __construct(
 		public readonly int $productId,
@@ -42,7 +47,11 @@ final class BookableProduct {
 		public readonly string $location,
 		public readonly int $leadHours,
 		public readonly int $horizonDays,
-		public readonly string $policyText
+		public readonly string $policyText,
+		public readonly ?bool $selfService,
+		public readonly int $cancelCutoffHours,
+		public readonly int $rescheduleCutoffHours,
+		public readonly array $questions
 	) {}
 
 	/**
@@ -84,6 +93,11 @@ final class BookableProduct {
 		$lead    = max( 0, self::int_meta( $owner, '_mhmappt_lead_hours', $rules->leadHours ) );
 		$horizon = min( 62, max( 1, self::int_meta( $owner, '_mhmappt_horizon_days', $rules->horizonDays ) ) );
 
+		$self_meta = (string) $owner->get_meta( '_mhmappt_self_service' );
+		$self      = 'yes' === $self_meta ? true : ( 'no' === $self_meta ? false : null );
+		$cancel_h  = min( 720, max( 0, self::int_meta( $owner, '_mhmappt_cancel_cutoff_hours', $rules->cancelCutoffHours ) ) );
+		$resched_h = min( 720, max( 0, self::int_meta( $owner, '_mhmappt_reschedule_cutoff_hours', $rules->rescheduleCutoffHours ) ) );
+
 		return new self(
 			$owner->get_id(),
 			$variation_id,
@@ -94,7 +108,11 @@ final class BookableProduct {
 			(string) $owner->get_meta( '_mhmappt_location' ),
 			$lead,
 			$horizon,
-			$policy
+			$policy,
+			$self,
+			$cancel_h,
+			$resched_h,
+			Questions::forProduct( $owner->get_id() )
 		);
 	}
 

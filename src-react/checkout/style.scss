@@ -368,6 +368,102 @@ $gap: var(--mhmtemzilo-gap, 8px);
 	color: $muted;
 }
 
+/* Booking questions ("A few questions"): below the time selection. */
+
+.mhmtemzilo-questions {
+	min-width: 0;
+	margin: 20px 0 0;
+	padding: 16px 0 0;
+	border: 0;
+	border-top: 1px solid $border-soft;
+}
+
+.mhmtemzilo-questions__title {
+	padding: 0;
+	margin-bottom: 12px;
+	font-size: 1.05em;
+	font-weight: 700;
+}
+
+.mhmtemzilo-questions__field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+
+	& + & {
+		margin-top: 16px;
+	}
+}
+
+.mhmtemzilo-questions__label {
+	font-weight: 600;
+}
+
+.mhmtemzilo-questions__required,
+.mhmtemzilo-questions__help,
+.mhmtemzilo-questions__hint {
+	font-weight: 400;
+	font-size: 0.85em;
+	color: $muted;
+}
+
+.mhmtemzilo-questions__control {
+	width: 100%;
+	max-width: 100%;
+	min-height: 44px;
+	padding: 8px 12px;
+	border: 1px solid $border;
+	border-radius: $radius;
+	background: $surface;
+	color: inherit;
+	font: inherit;
+
+	&:focus-visible {
+		outline: 2px solid $accent;
+		outline-offset: 2px;
+	}
+}
+
+textarea.mhmtemzilo-questions__control {
+	resize: vertical;
+}
+
+.mhmtemzilo-questions__check {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+
+	input {
+		flex: none;
+		width: 20px;
+		height: 20px;
+		margin: 0;
+		accent-color: $accent;
+	}
+
+	label {
+		font-weight: 600;
+	}
+
+	input:focus-visible {
+		outline: 2px solid $accent;
+		outline-offset: 2px;
+	}
+}
+
+.mhmtemzilo-questions__error {
+	color: $alert;
+	font-weight: 600;
+	font-size: 0.9em;
+}
+
+.mhmtemzilo-questions__field.has-error {
+
+	.mhmtemzilo-questions__control {
+		border: 2px solid $alert;
+	}
+}
+
 /* States (frame 3) */
 
 .mhmtemzilo-picker__alert {

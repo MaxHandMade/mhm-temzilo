@@ -7,15 +7,21 @@
 
 namespace MhmTemzilo\Privacy;
 
+use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Db\Schema;
+use MhmTemzilo\Notify\Format;
+use MhmTemzilo\Reservation\ReservationRepository;
 
 defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- yöntem adları sözleşmeyle camelCase.
 
 /**
- * Sayfa boyutu 100 rezervasyon; `done` = sayfa dolu değil. Dışa aktarma satırları DEĞİŞTİRMEZ, bu yüzden OFFSET sayfalaması
- * kararlıdır (id sırası).
+ * Sayfa boyutu 100 ÖĞE. Akış sabit sırada üç kümeden oluşur: rezervasyonlar (id), olaylar (id), rezervasyonsuz cevaplı
+ * sipariş adayları (sipariş no); sayfa `p` akışın `[(p-1)*100, p*100)` penceresidir, böylece hiçbir çağrı sınırsız veri
+ * döndürmez. Dışa aktarma satırları DEĞİŞTİRMEZ, bu yüzden OFFSET sayfalaması kararlıdır. `done` = pencere akışın sonuna
+ * ulaştı. Küçük veri kümesinde (≤100 öğe) tek çağrıda 1.2.1 ile aynı öğeler, aynı sırada gelir. Sipariş adaylarından
+ * rezervasyon satırı olanlar elenir (cevapları rezervasyon grubunda); bu yüzden son sayfa 100'den az öğe taşıyabilir.
  */
 final class Exporter {
 
@@ -52,27 +58,34 @@ final class Exporter {
 	 */
 	public static function export( string $email, int $page = 1 ): array {
 		global $wpdb;
-		$res    = Schema::table( 'reservations' );
-		$evt    = Schema::table( 'events' );
-		$offset = ( max( 1, $page ) - 1 ) * self::PAGE;
+		$res = Schema::table( 'reservations' );
+		$evt = Schema::table( 'events' );
+		$lo  = ( max( 1, $page ) - 1 ) * self::PAGE;
 
-		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE customer_email = %s ORDER BY id ASC LIMIT %d OFFSET %d', $res, $email, self::PAGE, $offset ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon/olay tablolarımız (WP kişisel veri aracı); WordPress API'si yok, tek seferlik sayfalı erişim.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon/olay tablolarımız (WP kişisel veri aracı); WordPress API'si yok, sayfalı erişim.
+		$n_res = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE customer_email = %s', $res, $email ) );
+		$n_evt = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i e INNER JOIN %i r ON r.id = e.reservation_id WHERE r.customer_email = %s', $evt, $res, $email ) );
+		$n_ans = self::answerCandidateCount( $email );
 
 		$items = array();
-		$ids   = array();
-		foreach ( $rows as $row ) {
-			$ids[]   = (int) $row['id'];
-			$items[] = array(
-				'group_id'    => 'mhmtemzilo-reservations',
-				'group_label' => __( 'Appointments', 'mhm-temzilo' ),
-				'item_id'     => 'mhmtemzilo-reservation-' . (int) $row['id'],
-				'data'        => self::reservationFields( $row ),
-			);
+
+		$w = self::window( $lo, 0, $n_res );
+		if ( null !== $w ) {
+			$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE customer_email = %s ORDER BY id ASC LIMIT %d OFFSET %d', $res, $email, $w[1], $w[0] ), ARRAY_A );
+			foreach ( $rows as $row ) {
+				$items[] = array(
+					'group_id'    => 'mhmtemzilo-reservations',
+					'group_label' => __( 'Appointments', 'mhm-temzilo' ),
+					'item_id'     => 'mhmtemzilo-reservation-' . (int) $row['id'],
+					'data'        => self::reservationFields( $row ),
+				);
+			}
 		}
 
-		if ( $ids ) {
-			$events = $wpdb->get_results( $wpdb->prepare( 'SELECT id, reservation_id, type, actor, data, created_at FROM %i WHERE reservation_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') ORDER BY id ASC', array_merge( array( $evt ), $ids ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon/olay tablolarımız (WP kişisel veri aracı); WordPress API'si yok, tek seferlik sayfalı erişim.
-			foreach ( (array) $events as $e ) {
+		$w = self::window( $lo, $n_res, $n_evt );
+		if ( null !== $w ) {
+			$events = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT e.id, e.reservation_id, e.type, e.actor, e.data, e.created_at FROM %i e INNER JOIN %i r ON r.id = e.reservation_id WHERE r.customer_email = %s ORDER BY e.id ASC LIMIT %d OFFSET %d', $evt, $res, $email, $w[1], $w[0] ), ARRAY_A );
+			foreach ( $events as $e ) {
 				$items[] = array(
 					'group_id'    => 'mhmtemzilo-events',
 					'group_label' => __( 'Appointment history', 'mhm-temzilo' ),
@@ -87,11 +100,111 @@ final class Exporter {
 				);
 			}
 		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		// Fatura e-postasına göre, rezervasyon satırı olmayan siparişlerin cevap kopyası (akışın son kümesi).
+		$w = self::window( $lo, $n_res + $n_evt, $n_ans );
+		if ( null !== $w ) {
+			$items = array_merge( $items, self::unbookedAnswers( $email, $w[0], $w[1] ) );
+		}
 
 		return array(
 			'data' => $items,
-			'done' => count( $rows ) < self::PAGE,
+			'done' => $lo + self::PAGE >= $n_res + $n_evt + $n_ans,
 		);
+	}
+
+	/**
+	 * Sayfa penceresinin bir kümeyle kesişimi: kümenin akıştaki başlangıcı `$start`, boyutu `$size`.
+	 *
+	 * @param int $lo    Pencere başı (öğe sırası).
+	 * @param int $start Kümenin akıştaki ilk sırası.
+	 * @param int $size  Kümenin boyutu.
+	 * @return array{0:int,1:int}|null [kümede OFFSET, LIMIT]; kesişim yoksa null.
+	 */
+	private static function window( int $lo, int $start, int $size ): ?array {
+		$from = max( $lo, $start );
+		$to   = min( $lo + self::PAGE, $start + $size );
+		return $to > $from ? array( $from - $start, $to - $from ) : null;
+	}
+
+	/**
+	 * Cevap meta anahtarını taşıyan siparişlerin sayısı (rezervasyon satırı olanlar dahil; elemesi sayfada yapılır).
+	 *
+	 * @param string $email Fatura e-postası.
+	 */
+	private static function answerCandidateCount( string $email ): int {
+		if ( ! function_exists( 'wc_get_orders' ) ) {
+			return 0;
+		}
+		$found = wc_get_orders( self::orderQuery( $email, 1, 0 ) + array( 'paginate' => true ) );
+		return is_object( $found ) && isset( $found->total ) ? (int) $found->total : 0;
+	}
+
+	/**
+	 * Cevaplı sipariş sorgusu (sipariş no sırası; sabit).
+	 *
+	 * @param string $email  Fatura e-postası.
+	 * @param int    $limit  Sınır.
+	 * @param int    $offset Atlama.
+	 * @return array<string,mixed>
+	 */
+	private static function orderQuery( string $email, int $limit, int $offset ): array {
+		return array(
+			'billing_email' => $email,
+			'meta_key'      => CheckoutFlow::META_ANSWERS, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- yalnız bu anahtarı taşıyan siparişler.
+			'meta_compare'  => 'EXISTS',
+			'status'        => Anonymiser::orderStatuses(),
+			'limit'         => $limit,
+			'offset'        => $offset,
+			'orderby'       => 'ID',
+			'order'         => 'ASC',
+		);
+	}
+
+	/**
+	 * Rezervasyonu olmayan siparişlerde kalmış cevap kopyaları (spec §3.3.9). Satırlı siparişin cevabı rezervasyon grubunda.
+	 *
+	 * @param string $email  Fatura e-postası.
+	 * @param int    $offset Aday sipariş sırası.
+	 * @param int    $limit  En çok aday sayısı.
+	 * @return list<array<string,mixed>>
+	 */
+	private static function unbookedAnswers( string $email, int $offset, int $limit ): array {
+		if ( ! function_exists( 'wc_get_orders' ) ) {
+			return array();
+		}
+		$orders = wc_get_orders( self::orderQuery( $email, $limit, $offset ) );
+		$items  = array();
+		foreach ( (array) $orders as $order ) {
+			if ( ! $order instanceof \WC_Order || ReservationRepository::forOrder( $order->get_id() ) ) {
+				continue;
+			}
+			$decoded = json_decode( (string) $order->get_meta( CheckoutFlow::META_ANSWERS ), true );
+			$text    = self::answersText( is_array( $decoded ) ? $decoded : null );
+			if ( '' === $text ) {
+				continue;
+			}
+			$items[] = array(
+				'group_id'    => 'mhmtemzilo-unbooked-answers',
+				'group_label' => __( 'Appointment answers (order without booking)', 'mhm-temzilo' ),
+				'item_id'     => 'mhmtemzilo-unbooked-answers-' . $order->get_id(),
+				'data'        => array(
+					self::field( __( 'Order no', 'mhm-temzilo' ), '#' . $order->get_id() ),
+					self::field( __( 'Answers', 'mhm-temzilo' ), $text ),
+				),
+			);
+		}
+		return $items;
+	}
+
+	/**
+	 * "Etiket: değer | Etiket: değer" (CSV ile aynı biçim).
+	 *
+	 * @param array<array-key,mixed>|null $answers Anlık kopya.
+	 */
+	private static function answersText( ?array $answers ): string {
+		return implode( ' | ', array_map( static fn( array $a ): string => $a['label'] . ': ' . $a['value'], Format::answers( $answers ) ) );
 	}
 
 	/**
@@ -101,8 +214,8 @@ final class Exporter {
 	 * @return list<array{name:string,value:string}>
 	 */
 	private static function reservationFields( array $row ): array {
-		$local = ( new \DateTimeImmutable( (string) $row['starts_at'], new \DateTimeZone( 'UTC' ) ) )->setTimezone( wp_timezone() );
-		return array(
+		$local  = ( new \DateTimeImmutable( (string) $row['starts_at'], new \DateTimeZone( 'UTC' ) ) )->setTimezone( wp_timezone() );
+		$fields = array(
 			self::field( __( 'Date', 'mhm-temzilo' ), $local->format( 'Y-m-d' ) ),
 			self::field( __( 'Time', 'mhm-temzilo' ), $local->format( 'H:i' ) ),
 			self::field( __( 'Service', 'mhm-temzilo' ), (string) $row['product_name'] ),
@@ -113,6 +226,15 @@ final class Exporter {
 			self::field( __( 'Order no', 'mhm-temzilo' ), null === $row['order_id'] ? '' : (string) $row['order_id'] ),
 			self::field( __( 'Created (UTC)', 'mhm-temzilo' ), (string) $row['created_at'] ),
 		);
+		// Sütun yokken (göç bitmedi) alan eklenmez: 1.2.1 çıktısı aynen.
+		if ( Schema::columnsReady() ) {
+			$decoded = json_decode( (string) ( $row['answers'] ?? '' ), true );
+			$text    = self::answersText( is_array( $decoded ) ? $decoded : null );
+			if ( '' !== $text ) {
+				$fields[] = self::field( __( 'Answers', 'mhm-temzilo' ), $text );
+			}
+		}
+		return $fields;
 	}
 
 	/**

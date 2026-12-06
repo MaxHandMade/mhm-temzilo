@@ -95,7 +95,7 @@ class CsvTest extends TemziloTestCase {
 		$this->assertStringContainsString( "\r\n", $csv );
 		$rows = self::parse( $csv );
 		$this->assertCount( 3, $rows );
-		$this->assertSame( array( 'Date', 'Time', 'Service', 'Name', 'Phone', 'Email', 'Appointment status', 'Payment status', 'Order no' ), $rows[0] );
+		$this->assertSame( array( 'Date', 'Time', 'Service', 'Name', 'Phone', 'Email', 'Appointment status', 'Payment status', 'Order no', 'Answers' ), $rows[0] );
 
 		$first = $rows[1];
 		$this->assertSame( '2026-11-17', $first[0] );

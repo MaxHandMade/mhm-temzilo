@@ -39,8 +39,11 @@ function chosenBadge( count ) {
 }
 
 function freeBadge( count ) {
-	/* translators: %d: number of free times on this day. */
-	return sprintf( _n( '%d free', '%d free', count, 'mhm-temzilo' ), count );
+	return sprintf(
+		/* translators: %d: number of free times on this day. */
+		_n( '%d free', '%d free', count, 'mhm-temzilo' ),
+		count
+	);
 }
 
 export default function DayStrip( {
@@ -49,6 +52,7 @@ export default function DayStrip( {
 	onPick,
 	picksByDay = {},
 	multi = false,
+	uncounted = false,
 } ) {
 	const ref = useRef( null );
 
@@ -81,7 +85,8 @@ export default function DayStrip( {
 			>
 				{ days.map( ( d ) => {
 					const parts = dayParts( d.date );
-					const available = d.open && d.free > 0;
+					// `uncounted` (manage screen: per-day counts are not known up front): an open day is available, no count shown.
+					const available = d.open && ( uncounted || d.free > 0 );
 					const picked = picksByDay[ d.date ] || 0;
 					if ( ! available ) {
 						const label = d.open
@@ -109,10 +114,10 @@ export default function DayStrip( {
 							</button>
 						);
 					}
-					const badge =
-						multi && picked > 0
-							? chosenBadge( picked )
-							: freeBadge( d.free );
+					let badge = uncounted ? null : freeBadge( d.free );
+					if ( multi && picked > 0 ) {
+						badge = chosenBadge( picked );
+					}
 					const active = activeDay === d.date;
 					return (
 						<button
@@ -122,7 +127,11 @@ export default function DayStrip( {
 								active ? ' is-active' : ''
 							}${ picked ? ' has-picks' : '' }` }
 							aria-pressed={ active ? 'true' : 'false' }
-							aria-label={ `${ parts.long }, ${ badge }` }
+							aria-label={
+								badge
+									? `${ parts.long }, ${ badge }`
+									: parts.long
+							}
 							onClick={ () => onPick( d.date ) }
 						>
 							<span
