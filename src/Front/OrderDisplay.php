@@ -273,13 +273,14 @@ final class OrderDisplay {
 			$earliest         = min( array_map( static fn( \DateTimeImmutable $d ): int => $d->getTimestamp(), $deadlines ) );
 			$product          = wc_get_product( $r->variationId ? $r->variationId : $r->productId );
 			$bp               = $product instanceof \WC_Product ? BookableProduct::from( $product ) : null;
+			$days             = null !== $bp ? self::manageDays( $bp->horizonDays ) : array(); // Tek saat okuması: şerit ve ilk gün aynı aralıktan.
 			$item            += array(
 				'sequence' => $r->sequence,
 				'service'  => $when['service'],
 				'timezone' => $when['timezone'],
 				'policy'   => null !== $bp ? trim( $bp->policyText ) : '',
-				'days'     => null !== $bp ? self::manageDays( $bp->horizonDays ) : array(),
-				'firstDay' => null !== $bp ? self::firstDay( $bp ) : '',
+				'days'     => $days,
+				'firstDay' => null !== $bp ? self::firstDay( $bp, $days ) : '',
 				'current'  => $when['date'] . ', ' . $when['time'],
 			);
 			$item['deadline'] = self::deadlineText( $earliest );
@@ -325,12 +326,16 @@ final class OrderDisplay {
 	}
 
 	/**
-	 * Seçicinin açılacağı gün: gün şeridindeki ilk aday günü ('' = şeridin ilk günü).
+	 * Seçicinin açılacağı gün: gün şeridindeki ilk aday günü ('' = şeridin ilk günü). Şerit çağırandan gelir: iki ayrı
+	 * saat okuması gece yarısında şerit dışı bir gün verebilirdi.
 	 *
-	 * @param BookableProduct $bp Ürün.
+	 * @param BookableProduct $bp   Ürün.
+	 * @param list<string>    $days Gün şeridi (`manageDays()`).
 	 */
-	private static function firstDay( BookableProduct $bp ): string {
-		$days = self::manageDays( $bp->horizonDays );
+	private static function firstDay( BookableProduct $bp, array $days ): string { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		if ( ! $days ) {
+			return '';
+		}
 		return SlotCalculator::firstOpenDay( $bp, $days[0], $days[ count( $days ) - 1 ] );
 	}
 
