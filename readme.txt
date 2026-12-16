@@ -162,9 +162,9 @@ To build the plugin from source, from a clean checkout run:
 = 1.3.1 - 2026-12-17 =
 * Fixed: tested with WordPress 7.2.
 * Fixed: times in the time pickers (checkout, change time, admin) follow the site's time format, like the order page and emails.
-* Fixed: the customer's change-time picker opens on the first day with free times instead of today.
+* Fixed: the customer's change-time picker opens on the first bookable day (opening hours and lead time) instead of today.
 * Fixed: after a customer cancels online, keyboard focus moves to the confirmation message.
-* Changed: the "Awaiting payment" counter on the Appointments screen is now called "Awaiting transfer"; it counts held bank transfers only.
+* Fixed: the "Awaiting payment" counter on the Appointments screen is now called "Awaiting transfer"; it counts held bank transfers only.
 * Developers: the `mhmtemzilo_availability_slot` filter also receives `end`, the end time in the site's time format.
 
 = 1.3.0 - 2026-12-06 =

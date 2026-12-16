@@ -9,7 +9,7 @@ were released under an earlier name; their entries describe them as they shipped
 - Tested with WordPress 7.2.
 - Times in the time pickers (checkout, change time, admin) follow the site's time format, like the order page and
   emails.
-- The customer's change-time picker opens on the first day with free times instead of today.
+- The customer's change-time picker opens on the first bookable day (opening hours and lead time) instead of today.
 - After a customer cancels online, keyboard focus moves to the confirmation message.
 - The "Awaiting payment" counter on the Appointments screen is now called "Awaiting transfer": it counts held bank
   transfers only.

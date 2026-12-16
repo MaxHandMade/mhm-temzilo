@@ -459,4 +459,11 @@ class SlotCalculatorTest extends TemziloTestCase {
 		// Ufuk cumartesi-pazarla biter: aralıkta açık gün yok.
 		$this->assertSame( '', SlotCalculator::firstOpenDay( $this->product( 30 ), '2026-11-20', '2026-11-22' ) );
 	}
+
+	public function test_empty_time_format_falls_back_to_24_hours(): void {
+		update_option( 'time_format', '' );
+		$slots = SlotCalculator::seatSlots( $this->product( 60 ), '2026-11-17' );
+		$this->assertSame( '10:00', $slots[0]['label'] );
+		$this->assertSame( '11:00', $slots[0]['end'] );
+	}
 }

@@ -275,7 +275,8 @@ final class SlotCalculator {
 	 * @param \DateTimeImmutable $at An.
 	 */
 	private static function timeLabel( \DateTimeImmutable $at ): string {
-		return wp_date( (string) get_option( 'time_format', 'H:i' ), $at->getTimestamp() );
+		$format = (string) get_option( 'time_format', 'H:i' );
+		return (string) wp_date( '' !== $format ? $format : 'H:i', $at->getTimestamp() ); // Boş kayıtlı biçim boş düğme vermesin.
 	}
 
 	/**

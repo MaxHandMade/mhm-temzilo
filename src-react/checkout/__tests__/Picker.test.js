@@ -989,3 +989,30 @@ test( 'pick_range_falls_back_to_the_computed_end_without_end_label', async () =>
 	fireEvent.click( timeButton( '10:00' ) );
 	expect( screen.getByText( /10:00–11:00/ ) ).toBeInTheDocument();
 } );
+
+test( 'pick_range_omits_the_end_when_a_12_hour_label_has_no_end', async () => {
+	apiFetch.mockImplementation( ( { path: requestPath } ) => {
+		const day = new URL( requestPath, 'http://x.test' ).searchParams.get(
+			'day'
+		);
+		return Promise.resolve( {
+			timezone: 'Europe/Istanbul',
+			tz_label: 'Europe/Istanbul (UTC+03:00)',
+			days: DAYS,
+			// A filter rebuilt the slot without `end` on a 12-hour site.
+			slots: day
+				? [ { start: '2026-11-16T07:00:00Z', label: '10:00 am' } ]
+				: [],
+		} );
+	} );
+	render(
+		<Picker
+			cart={ cart( { max: 4, pricing: 'per_slot' } ) }
+			checkoutExtensionData={ { setExtensionData: jest.fn() } }
+		/>
+	);
+	await waitFor( () => timeButton( '10:00 am' ) );
+	fireEvent.click( timeButton( '10:00 am' ) );
+	expect( screen.queryByText( /NaN/ ) ).toBeNull();
+	expect( screen.getByText( /· 10:00 am$/ ) ).toBeInTheDocument();
+} );
