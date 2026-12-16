@@ -228,8 +228,10 @@ export default function App( {
 
 	useEffect( () => {
 		if ( 'move' !== phase && 'cancel' !== phase && focusBack.current ) {
-			focusBack.current.current?.focus();
+			const opener = focusBack.current.current;
 			focusBack.current = null;
+			// The opener is gone after a cancel (no actions left): the result line takes focus, not <body>.
+			( opener?.isConnected ? opener : liveRef.current )?.focus();
 		}
 	}, [ phase ] );
 
@@ -473,6 +475,7 @@ export default function App( {
 				className={ `mhmtemzilo-manage__live${ failure ? ' is-error' : '' }` }
 				aria-live="polite"
 				role="status"
+				tabIndex={ -1 }
 			>
 				{ live }
 			</div>
