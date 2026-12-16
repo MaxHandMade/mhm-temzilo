@@ -49,6 +49,7 @@ class SeatsAvailabilityTest extends TemziloTestCase {
 		);
 		update_option( 'timezone_string', 'Europe/Istanbul' );
 		update_option( 'gmt_offset', 0 );
+		update_option( 'time_format', 'H:i' ); // Etiketler site saat biçimini izler (1.3.1); bu sınıf 24 sa ile yazıldı.
 		Clock::freeze( new \DateTimeImmutable( '2026-11-16T06:00:00Z' ) );
 		$day = array(
 			array(
