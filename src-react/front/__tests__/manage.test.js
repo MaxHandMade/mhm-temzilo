@@ -224,6 +224,88 @@ describe( 'manage screen', () => {
 		).toBeNull();
 	} );
 
+	it( 'opens the picker on the first open day the server names (G3)', async () => {
+		apiFetch.mockResolvedValue( { slots } );
+		mount( {
+			booking: {
+				...booking,
+				days: [ '2026-12-15', '2026-12-16', '2026-12-17' ],
+				firstDay: '2026-12-17',
+			},
+		} );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Change time' } )
+		);
+		await screen.findByRole( 'button', { name: '12:00' } );
+		expect( apiFetch ).toHaveBeenCalledWith( {
+			path: '/mhmtemzilo/v1/manage/7/slots?day=2026-12-17',
+		} );
+	} );
+
+	it( 'falls back to the first listed day without a first open day', async () => {
+		apiFetch.mockResolvedValue( { slots } );
+		mount( { booking: { ...booking, firstDay: '' } } );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Change time' } )
+		);
+		await screen.findByRole( 'button', { name: '12:00' } );
+		expect( apiFetch ).toHaveBeenCalledWith( {
+			path: '/mhmtemzilo/v1/manage/7/slots?day=2026-12-16',
+		} );
+	} );
+
+	it( 'moves focus to the result line after a successful cancel (G5)', async () => {
+		apiFetch.mockResolvedValue( {
+			message: 'Your appointment has been cancelled.',
+			booking: { status: 'cancelled', sequence: 4, manage: {} },
+		} );
+		mount();
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Cancel appointment' } )
+		);
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Yes, cancel' } )
+		);
+		await waitFor( () =>
+			expect( screen.getByRole( 'status' ) ).toHaveTextContent(
+				'Your appointment has been cancelled.'
+			)
+		);
+		expect( screen.getByRole( 'status' ) ).toHaveFocus();
+	} );
+
+	it( 'keeps focus on "Change time" after a move when it is still offered', async () => {
+		apiFetch.mockImplementation( ( req ) =>
+			req.path.includes( '/slots' )
+				? Promise.resolve( { slots } )
+				: Promise.resolve( {
+						message: 'Your appointment has been moved.',
+						booking: {
+							status: 'confirmed',
+							sequence: 4,
+							date: 'December 16, 2026',
+							time: '12:00–14:00',
+							manage: { reschedule: { allowed: true } },
+						},
+					} )
+		);
+		mount();
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Change time' } )
+		);
+		fireEvent.click(
+			await screen.findByRole( 'button', { name: '12:00' } )
+		);
+		fireEvent.click(
+			screen.getByRole( 'button', { name: /^Move to .*12:00$/ } )
+		);
+		await waitFor( () =>
+			expect(
+				screen.getByRole( 'button', { name: 'Change time' } )
+			).toHaveFocus()
+		);
+	} );
+
 	it( 'sends auth in the body for guests and expect_sequence on move', async () => {
 		apiFetch.mockImplementation( ( req ) =>
 			req.path.includes( '/slots' )

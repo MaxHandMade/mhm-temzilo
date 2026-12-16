@@ -289,4 +289,27 @@ class ManageCardTest extends TemziloTestCase {
 		$data          = OrderDisplay::cardData( $this->row( $ids[0] ), $this->order( $oid ) );
 		$this->assertSame( $this->row( $ids[0] )->sequence, $data['sequence'] );
 	}
+
+	public function test_cancel_only_fallback_sentence(): void {
+		$u       = self::factory()->user->create();
+		[ $oid ] = $this->member_booking( $u );
+		wp_set_current_user( $u );
+		Rules::save( array( 'maxCustomerReschedules' => 0 ) );
+		$html = $this->manage_html( $oid );
+		$this->assertStringContainsString( 'data-actions="[&quot;cancel&quot;]"', $html );
+		$this->assertStringContainsString( 'You can cancel this appointment until November 16, 2026, 10:00.', $html );
+		$this->assertStringNotContainsString( 'change or cancel', $html );
+		$this->assertStringNotContainsString( 'change the time', $html );
+	}
+
+	public function test_manage_data_names_the_first_open_day(): void {
+		$u       = self::factory()->user->create();
+		[ $oid ] = $this->member_booking( $u );
+		wp_set_current_user( $u );
+		$html = $this->manage_html( $oid );
+		$this->assertSame( 1, preg_match( '/data-booking="([^"]*)"/', $html, $m ) );
+		$data = json_decode( html_entity_decode( $m[1], ENT_QUOTES ), true );
+		$this->assertSame( '2026-11-16', $data['days'][0], 'gün şeridi bugünden başlar' );
+		$this->assertSame( '2026-11-17', $data['firstDay'], 'seçici ön süreden sonraki ilk açık güne açılır' );
+	}
 }

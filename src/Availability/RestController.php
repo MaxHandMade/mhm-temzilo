@@ -48,13 +48,13 @@ final class RestController {
 	}
 
 	/**
-	 * İç dilimleri yanıt biçimine çevirir: `start` + `label`; kapasite 1'den büyükse ayrıca `seatsLeft` + `capacity` (kapasite 1'de
-	 * yanıt 1.0.3 ile bayt bayt aynı kalır, K8). Başka alan yalnız `mhmtemzilo_availability_slot` süzgecinden gelir; süzgeç dizi
+	 * İç dilimleri yanıt biçimine çevirir: `start` + `label` (+ varsa `end`, 1.3.1); kapasite 1'den büyükse ayrıca `seatsLeft` + `capacity` (kapasite 1'de
+	 * yanıt 1.0.3'ün anahtar kümesi + 1.3.1'den beri `end`; etiket site saat biçiminde, K8 `H:i` sitede sınanır). Başka alan yalnız `mhmtemzilo_availability_slot` süzgecinden gelir; süzgeç dizi
 	 * dönmezse dilim değişmeden kalır.
 	 *
-	 * @param list<array{start:string,label:string,seatsLeft:int}> $slots     İç dilimler (`SlotCalculator::seatSlots` / `adminSlots`).
-	 * @param int                                                  $capacity  Ürünün şimdiki kapasitesi.
-	 * @param int                                                  $product_id Ebeveyn ürün.
+	 * @param list<array{start:string,label:string,end?:string,seatsLeft:int}> $slots     İç dilimler (`SlotCalculator::seatSlots` / `adminSlots`).
+	 * @param int                                                              $capacity  Ürünün şimdiki kapasitesi.
+	 * @param int                                                              $product_id Ebeveyn ürün.
 	 * @return list<array<string,mixed>>
 	 */
 	public static function slot_payload( array $slots, int $capacity, int $product_id ): array {
@@ -64,6 +64,9 @@ final class RestController {
 				'start' => $s['start'],
 				'label' => $s['label'],
 			);
+			if ( isset( $s['end'] ) ) {
+				$slot['end'] = $s['end']; // 1.3.1: bitiş, site saat biçiminde (12 saatlik etiket tarayıcıda çözülemez).
+			}
 			if ( $capacity > 1 ) {
 				$slot['seatsLeft'] = $s['seatsLeft'];
 				$slot['capacity']  = $capacity;

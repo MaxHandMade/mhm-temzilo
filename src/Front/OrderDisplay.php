@@ -13,12 +13,14 @@ use MhmTemzilo\Checkout\BlockRegistration;
 use MhmTemzilo\Notify\Emails;
 use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Notify\Ics;
+use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\SelfService\Decision;
 use MhmTemzilo\SelfService\Policy;
 use MhmTemzilo\SelfService\Token;
+use MhmTemzilo\Support\Clock;
 use MhmTemzilo\Support\Download;
 
 defined( 'ABSPATH' ) || exit;
@@ -271,12 +273,14 @@ final class OrderDisplay {
 			$earliest         = min( array_map( static fn( \DateTimeImmutable $d ): int => $d->getTimestamp(), $deadlines ) );
 			$product          = wc_get_product( $r->variationId ? $r->variationId : $r->productId );
 			$bp               = $product instanceof \WC_Product ? BookableProduct::from( $product ) : null;
+			$days             = null !== $bp ? self::manageDays( $bp->horizonDays ) : array(); // Tek saat okuması: şerit ve ilk gün aynı aralıktan.
 			$item            += array(
 				'sequence' => $r->sequence,
 				'service'  => $when['service'],
 				'timezone' => $when['timezone'],
 				'policy'   => null !== $bp ? trim( $bp->policyText ) : '',
-				'days'     => null !== $bp ? self::manageDays( $bp->horizonDays ) : array(),
+				'days'     => $days,
+				'firstDay' => null !== $bp ? self::firstDay( $bp, $days ) : '',
 				'current'  => $when['date'] . ', ' . $when['time'],
 			);
 			$item['deadline'] = self::deadlineText( $earliest );
@@ -313,12 +317,26 @@ final class OrderDisplay {
 	 */
 	private static function manageDays( int $horizon ): array {
 		$out  = array();
-		$day  = new \DateTimeImmutable( 'today', wp_timezone() );
+		$day  = Clock::now()->setTimezone( wp_timezone() )->setTime( 0, 0 ); // Uygunluk hesabıyla aynı saat kaynağı.
 		$last = min( 61, max( 1, $horizon ) );
 		for ( $i = 0; $i <= $last; $i++ ) {
 			$out[] = $day->modify( '+' . $i . ' days' )->format( 'Y-m-d' );
 		}
 		return $out;
+	}
+
+	/**
+	 * Seçicinin açılacağı gün: gün şeridindeki ilk aday günü ('' = şeridin ilk günü). Şerit çağırandan gelir: iki ayrı
+	 * saat okuması gece yarısında şerit dışı bir gün verebilirdi.
+	 *
+	 * @param BookableProduct $bp   Ürün.
+	 * @param list<string>    $days Gün şeridi (`manageDays()`).
+	 */
+	private static function firstDay( BookableProduct $bp, array $days ): string { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		if ( ! $days ) {
+			return '';
+		}
+		return SlotCalculator::firstOpenDay( $bp, $days[0], $days[ count( $days ) - 1 ] );
 	}
 
 	/**

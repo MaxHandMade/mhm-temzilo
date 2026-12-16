@@ -49,6 +49,7 @@ class SeatsAvailabilityTest extends TemziloTestCase {
 		);
 		update_option( 'timezone_string', 'Europe/Istanbul' );
 		update_option( 'gmt_offset', 0 );
+		update_option( 'time_format', 'H:i' ); // Etiketler site saat biçimini izler (1.3.1); bu sınıf 24 sa ile yazıldı.
 		Clock::freeze( new \DateTimeImmutable( '2026-11-16T06:00:00Z' ) );
 		$day = array(
 			array(
@@ -203,7 +204,7 @@ class SeatsAvailabilityTest extends TemziloTestCase {
 		foreach ( $this->calls as $c ) {
 			$this->assertSame( 3, $c[2], 'kapasite' );
 			$this->assertSame( $pid, $c[3], 'ürün' );
-			$this->assertSame( array( 'start', 'label', 'seatsLeft', 'capacity' ), array_keys( $c[0] ), 'kapasite > 1: dilim kalan koltuk ve kapasiteyi taşır' );
+			$this->assertSame( array( 'start', 'label', 'end', 'seatsLeft', 'capacity' ), array_keys( $c[0] ), 'kapasite > 1: dilim kalan koltuk ve kapasiteyi taşır' );
 		}
 
 		$this->book( $pid, '2026-11-17T07:00:00Z' ); // 3/3 — durum olayı sürümü artırır.
@@ -219,7 +220,7 @@ class SeatsAvailabilityTest extends TemziloTestCase {
 		$this->set_capacity( $pid, 3 );
 		$this->book( $pid, '2026-11-17T07:00:00Z' );
 		foreach ( $this->get( $pid )['slots'] as $slot ) {
-			$this->assertSame( array( 'start', 'label', 'seatsLeft', 'capacity' ), array_keys( $slot ), 'kapasite > 1: yalnız bu iki alan eklenir' );
+			$this->assertSame( array( 'start', 'label', 'end', 'seatsLeft', 'capacity' ), array_keys( $slot ), 'kapasite > 1: yalnız bu iki alan eklenir' );
 		}
 
 		add_filter( 'mhmtemzilo_availability_slot', array( $this, 'add_seats_field' ), 10, 2 );

@@ -34,6 +34,7 @@ class SlotCalculatorTest extends TemziloTestCase {
 		);
 		update_option( 'timezone_string', 'Europe/Istanbul' );
 		update_option( 'gmt_offset', 0 );
+		update_option( 'time_format', 'H:i' ); // Etiketler site saat biçimini izler (1.3.1); bu sınıf 24 sa ile yazıldı.
 		// Pzt 2026-11-16 09:00 İstanbul.
 		Clock::freeze( new \DateTimeImmutable( '2026-11-16T06:00:00Z' ) );
 		$day = array(
@@ -418,5 +419,51 @@ class SlotCalculatorTest extends TemziloTestCase {
 		$this->assertNotContains( '00:30', $next );
 		$this->assertContains( '01:00', $next );
 		$this->assertNotNull( $p );
+	}
+
+	public function test_labels_follow_site_time_format(): void {
+		update_option( 'time_format', 'g:i a' );
+		$slots = SlotCalculator::seatSlots( $this->product( 60 ), '2026-11-17' );
+		$this->assertSame( '10:00 am', $slots[0]['label'] );
+		$this->assertSame( '11:00 am', $slots[0]['end'], 'bitiş: başlangıç + süre, site biçiminde' );
+		$this->assertSame( '1:00 pm', $slots[2]['label'] );
+		$admin = SlotCalculator::adminSlots( 60, 0, '2026-11-17' );
+		$this->assertSame( '10:00 am', $admin[0]['label'] );
+	}
+
+	public function test_first_open_day_skips_lead_time(): void {
+		// Pzt 09:00 + 24 sa ön süre: pazartesi boş, salı 10:00 ilk aday.
+		$this->assertSame( '2026-11-17', SlotCalculator::firstOpenDay( $this->product( 30 ), '2026-11-16', '2026-11-30' ) );
+	}
+
+	public function test_first_open_day_skips_closed_weekend(): void {
+		Clock::freeze( new \DateTimeImmutable( '2026-11-20T06:00:00Z' ) ); // Cuma 09:00; cumartesi-pazar kapalı.
+		$this->assertSame( '2026-11-23', SlotCalculator::firstOpenDay( $this->product( 30 ), '2026-11-20', '2026-12-04' ) );
+	}
+
+	public function test_first_open_day_counts_an_open_exception(): void {
+		Clock::freeze( new \DateTimeImmutable( '2026-11-20T06:00:00Z' ) );
+		ExceptionRepository::add(
+			array(
+				'date'      => '2026-11-21',
+				'type'      => 'open',
+				'from_time' => '10:00',
+				'to_time'   => '12:00',
+			)
+		);
+		$this->assertSame( '2026-11-21', SlotCalculator::firstOpenDay( $this->product( 30 ), '2026-11-20', '2026-12-04' ) );
+	}
+
+	public function test_first_open_day_is_empty_when_nothing_is_open(): void {
+		Clock::freeze( new \DateTimeImmutable( '2026-11-20T06:00:00Z' ) );
+		// Ufuk cumartesi-pazarla biter: aralıkta açık gün yok.
+		$this->assertSame( '', SlotCalculator::firstOpenDay( $this->product( 30 ), '2026-11-20', '2026-11-22' ) );
+	}
+
+	public function test_empty_time_format_falls_back_to_24_hours(): void {
+		update_option( 'time_format', '' );
+		$slots = SlotCalculator::seatSlots( $this->product( 60 ), '2026-11-17' );
+		$this->assertSame( '10:00', $slots[0]['label'] );
+		$this->assertSame( '11:00', $slots[0]['end'] );
 	}
 }

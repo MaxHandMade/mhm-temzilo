@@ -40,6 +40,7 @@ $mhmtemzilo_contact_text = __( 'Changes are no longer possible online. Please co
 		'timezone'       => $mhmtemzilo_i['timezone'],
 		'policy'         => $mhmtemzilo_i['policy'],
 		'days'           => $mhmtemzilo_i['days'],
+		'firstDay'       => $mhmtemzilo_i['firstDay'] ?? '',
 		'current'        => $mhmtemzilo_i['current'],
 		'deadline'       => $mhmtemzilo_i['deadline'],
 		'cancelDeadline' => $mhmtemzilo_i['cancelDeadline'] ?? '',

@@ -222,14 +222,17 @@ export default function App( {
 		setFailure( '' );
 		setLive( '' );
 		setPicked( null );
-		setDay( ( prev ) => prev || days[ 0 ]?.date || '' );
+		// The server names the first day with candidate times (lead time, opening hours); the strip still starts today.
+		setDay( ( prev ) => prev || booking.firstDay || days[ 0 ]?.date || '' );
 		setPhase( 'move' );
 	}
 
 	useEffect( () => {
 		if ( 'move' !== phase && 'cancel' !== phase && focusBack.current ) {
-			focusBack.current.current?.focus();
+			const opener = focusBack.current.current;
 			focusBack.current = null;
+			// The opener is gone after a cancel (no actions left): the result line takes focus, not <body>.
+			( opener?.isConnected ? opener : liveRef.current )?.focus();
 		}
 	}, [ phase ] );
 
@@ -473,6 +476,7 @@ export default function App( {
 				className={ `mhmtemzilo-manage__live${ failure ? ' is-error' : '' }` }
 				aria-live="polite"
 				role="status"
+				tabIndex={ -1 }
 			>
 				{ live }
 			</div>

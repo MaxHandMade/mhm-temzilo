@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Temzilo – Service Appointments for WooCommerce 1.3.0\n"
+"Project-Id-Version: MHM Temzilo – Service Appointments for WooCommerce 1.3.1\n"
 "Report-Msgid-Bugs-To: https://wpalemi.com\n"
 "Last-Translator: MaxHandMade\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T10:38:29+00:00\n"
+"POT-Creation-Date: 2026-12-16T22:12:31+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-temzilo\n"
@@ -39,20 +39,20 @@ msgid "MHM Temzilo is missing its dependencies (vendor/). Run composer install."
 msgstr ""
 
 #: src/Admin/Csv.php:71
-#: src/Privacy/Exporter.php:168
+#: src/Privacy/Exporter.php:219
 #: build/admin/schedule.js:9
 msgid "Date"
 msgstr ""
 
 #: src/Admin/Csv.php:72
-#: src/Privacy/Exporter.php:169
+#: src/Privacy/Exporter.php:220
 #: build/admin/appointments.js:2
 #: build/admin/detail.js:4
 msgid "Time"
 msgstr ""
 
 #: src/Admin/Csv.php:73
-#: src/Privacy/Exporter.php:170
+#: src/Privacy/Exporter.php:221
 #: templates/emails/mhmtemzilo-booking-details.php:26
 #: templates/emails/plain/mhmtemzilo-booking-details.php:20
 #: build/admin/appointments.js:3
@@ -64,24 +64,24 @@ msgid "Service"
 msgstr ""
 
 #: src/Admin/Csv.php:74
-#: src/Privacy/Exporter.php:171
+#: src/Privacy/Exporter.php:222
 msgid "Name"
 msgstr ""
 
 #: src/Admin/Csv.php:75
-#: src/Privacy/Exporter.php:172
+#: src/Privacy/Exporter.php:223
 #: build/admin/appointments.js:3
 msgid "Phone"
 msgstr ""
 
 #: src/Admin/Csv.php:76
-#: src/Privacy/Exporter.php:173
+#: src/Privacy/Exporter.php:224
 #: build/admin/appointments.js:3
 msgid "Email"
 msgstr ""
 
 #: src/Admin/Csv.php:77
-#: src/Privacy/Exporter.php:174
+#: src/Privacy/Exporter.php:225
 msgid "Appointment status"
 msgstr ""
 
@@ -90,14 +90,14 @@ msgid "Payment status"
 msgstr ""
 
 #: src/Admin/Csv.php:79
-#: src/Privacy/Exporter.php:142
-#: src/Privacy/Exporter.php:175
+#: src/Privacy/Exporter.php:193
+#: src/Privacy/Exporter.php:226
 msgid "Order no"
 msgstr ""
 
 #: src/Admin/Csv.php:80
-#: src/Privacy/Exporter.php:143
-#: src/Privacy/Exporter.php:183
+#: src/Privacy/Exporter.php:194
+#: src/Privacy/Exporter.php:234
 msgid "Answers"
 msgstr ""
 
@@ -132,6 +132,7 @@ msgstr ""
 
 #: src/Admin/Csv.php:145
 #: build/admin/appointments.js:1
+#: build/admin/appointments.js:6
 #: build/admin/detail.js:1
 msgid "Awaiting transfer"
 msgstr ""
@@ -170,10 +171,10 @@ msgid "Temzilo"
 msgstr ""
 
 #: src/Admin/Menu.php:180
-#: src/Front/OrderDisplay.php:717
-#: src/Front/OrderDisplay.php:761
-#: src/Front/OrderDisplay.php:787
-#: src/Privacy/Exporter.php:84
+#: src/Front/OrderDisplay.php:730
+#: src/Front/OrderDisplay.php:774
+#: src/Front/OrderDisplay.php:800
+#: src/Privacy/Exporter.php:94
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/setup.js:17
@@ -186,7 +187,7 @@ msgid "Setup"
 msgstr ""
 
 #: src/Admin/Menu.php:248
-#: src/Privacy/Exporter.php:70
+#: src/Privacy/Exporter.php:78
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:12
 msgid "Appointments"
@@ -287,19 +288,19 @@ msgstr ""
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr ""
 
-#: src/Availability/RestController.php:143
+#: src/Availability/RestController.php:146
 msgid "Too many requests. Please try again in a moment."
 msgstr ""
 
-#: src/Availability/RestController.php:149
+#: src/Availability/RestController.php:152
 msgid "Product not found."
 msgstr ""
 
-#: src/Availability/RestController.php:169
+#: src/Availability/RestController.php:172
 msgid "Past dates cannot be requested."
 msgstr ""
 
-#: src/Availability/RestController.php:173
+#: src/Availability/RestController.php:176
 msgid "The end date cannot be before the start date."
 msgstr ""
 
@@ -426,68 +427,68 @@ msgstr ""
 msgid "Database update pending. Booking questions are switched off until the update finishes; bookings keep working."
 msgstr ""
 
-#: src/Front/OrderDisplay.php:476
+#: src/Front/OrderDisplay.php:489
 msgid "Awaiting payment, your time slot is being held."
 msgstr ""
 
-#: src/Front/OrderDisplay.php:480
+#: src/Front/OrderDisplay.php:493
 msgid "Your appointment is confirmed."
 msgstr ""
 
-#: src/Front/OrderDisplay.php:482
+#: src/Front/OrderDisplay.php:495
 msgid "We could not keep this time. The shop will contact you to arrange a new time or a refund."
 msgstr ""
 
-#: src/Front/OrderDisplay.php:550
+#: src/Front/OrderDisplay.php:563
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Held"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:551
+#: src/Front/OrderDisplay.php:564
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Confirmed"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:552
+#: src/Front/OrderDisplay.php:565
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Completed"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:553
+#: src/Front/OrderDisplay.php:566
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "No-show"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:554
+#: src/Front/OrderDisplay.php:567
 #: build/admin/appointments.js:1
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:1
 msgid "Cancelled"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:555
+#: src/Front/OrderDisplay.php:568
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Expired"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:556
+#: src/Front/OrderDisplay.php:569
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Conflict"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:557
+#: src/Front/OrderDisplay.php:570
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Superseded"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:831
+#: src/Front/OrderDisplay.php:844
 msgid "Open appointment details"
 msgstr ""
 
@@ -719,7 +720,6 @@ msgid "No"
 msgstr ""
 
 #: src/Notify/Format.php:136
-#: build/admin/appointments.js:6
 msgid "Awaiting payment"
 msgstr ""
 
@@ -744,7 +744,7 @@ msgid "Booking"
 msgstr ""
 
 #: src/Privacy/Eraser.php:43
-#: src/Privacy/Exporter.php:43
+#: src/Privacy/Exporter.php:46
 msgid "MHM Temzilo appointments"
 msgstr ""
 
@@ -758,32 +758,32 @@ msgstr ""
 msgid "Some booking answers could not be removed from order #%d. Remove them manually."
 msgstr ""
 
-#: src/Privacy/Exporter.php:81
+#: src/Privacy/Exporter.php:91
 msgid "Appointment history"
 msgstr ""
 
-#: src/Privacy/Exporter.php:85
+#: src/Privacy/Exporter.php:95
 msgid "Event"
 msgstr ""
 
-#: src/Privacy/Exporter.php:86
+#: src/Privacy/Exporter.php:96
 msgid "Recorded by"
 msgstr ""
 
-#: src/Privacy/Exporter.php:87
+#: src/Privacy/Exporter.php:97
 msgid "Recorded at (UTC)"
 msgstr ""
 
-#: src/Privacy/Exporter.php:88
+#: src/Privacy/Exporter.php:98
 #: build/admin/detail.js:19
 msgid "Details"
 msgstr ""
 
-#: src/Privacy/Exporter.php:139
+#: src/Privacy/Exporter.php:190
 msgid "Appointment answers (order without booking)"
 msgstr ""
 
-#: src/Privacy/Exporter.php:176
+#: src/Privacy/Exporter.php:227
 msgid "Created (UTC)"
 msgstr ""
 
@@ -1059,7 +1059,7 @@ msgid "Ranges on the same day must not overlap."
 msgstr ""
 
 #: src/SelfService/RestController.php:197
-#: templates/front/appointment-manage.php:71
+#: templates/front/appointment-manage.php:72
 #: build/front/manage.js:6
 msgid "This link has expired or is not valid. Request a new one."
 msgstr ""
@@ -1072,65 +1072,65 @@ msgstr ""
 msgid "We have emailed a secure link to the address on this order. It works for 30 minutes."
 msgstr ""
 
-#: src/SelfService/RestController.php:305
+#: src/SelfService/RestController.php:307
 msgid "Customer cancelled. No payment will be collected on site."
 msgstr ""
 
-#: src/SelfService/RestController.php:306
+#: src/SelfService/RestController.php:308
 msgid "Customer cancelled; refund in WooCommerce if needed."
 msgstr ""
 
 #. translators: 1: payment follow-up sentence, 2: booking ID, 3: appointment date and time.
-#: src/SelfService/RestController.php:311
+#: src/SelfService/RestController.php:313
 #, php-format
 msgid "MHM Temzilo: %1$s Booking #%2$d (%3$s) was cancelled by the customer."
 msgstr ""
 
-#: src/SelfService/RestController.php:327
+#: src/SelfService/RestController.php:329
 msgid "Your appointment has been cancelled."
 msgstr ""
 
-#: src/SelfService/RestController.php:351
+#: src/SelfService/RestController.php:353
 msgid "The requested time is not in a valid format."
 msgstr ""
 
-#: src/SelfService/RestController.php:361
+#: src/SelfService/RestController.php:363
 msgid "This time was just taken. Please choose another time."
 msgstr ""
 
-#: src/SelfService/RestController.php:363
+#: src/SelfService/RestController.php:365
 msgid "Another appointment in this order already starts at this time. Please choose another time."
 msgstr ""
 
 #. translators: 1: booking ID, 2: previous date and time, 3: new date and time.
-#: src/SelfService/RestController.php:377
+#: src/SelfService/RestController.php:381
 #, php-format
 msgid "Customer moved booking #%1$d from %2$s to %3$s"
 msgstr ""
 
-#: src/SelfService/RestController.php:395
+#: src/SelfService/RestController.php:399
 msgid "Your appointment has been moved."
 msgstr ""
 
-#: src/SelfService/RestController.php:522
+#: src/SelfService/RestController.php:526
 msgid "Too many requests. Please try again later."
 msgstr ""
 
-#: src/SelfService/RestController.php:534
+#: src/SelfService/RestController.php:538
 #: templates/front/appointment-manage.php:18
 #: build/front/manage.js:12
 msgid "Changes are no longer possible online. Please contact the shop."
 msgstr ""
 
-#: src/SelfService/RestController.php:544
+#: src/SelfService/RestController.php:548
 msgid "This time cannot be booked. Please choose another time."
 msgstr ""
 
-#: src/SelfService/RestController.php:549
+#: src/SelfService/RestController.php:567
 msgid "This appointment changed in the meantime. Please reload the page."
 msgstr ""
 
-#: src/SelfService/RestController.php:554
+#: src/SelfService/RestController.php:572
 msgid "We could not save your change right now. Please try again in a moment."
 msgstr ""
 
@@ -1336,33 +1336,33 @@ msgid "(opens in a new tab)"
 msgstr ""
 
 #: templates/front/appointment-manage.php:28
-#: templates/front/appointment-manage.php:94
+#: templates/front/appointment-manage.php:95
 #: build/front/manage.js:12
 msgid "Contact the shop"
 msgstr ""
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:79
+#: templates/front/appointment-manage.php:80
 #: build/front/manage.js:7
 #, php-format,js-format
 msgid "You can cancel this appointment until %s."
 msgstr ""
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:82
+#: templates/front/appointment-manage.php:83
 #: build/front/manage.js:8
 #, php-format,js-format
 msgid "You can change the time of this appointment until %s."
 msgstr ""
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:85
+#: templates/front/appointment-manage.php:86
 #: build/front/manage.js:9
 #, php-format,js-format
 msgid "You can change or cancel this appointment until %s."
 msgstr ""
 
-#: templates/front/appointment-manage.php:101
+#: templates/front/appointment-manage.php:102
 msgid "Your answers"
 msgstr ""
 

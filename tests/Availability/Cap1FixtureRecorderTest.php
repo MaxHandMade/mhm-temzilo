@@ -19,6 +19,7 @@ class Cap1FixtureRecorderTest extends TemziloTestCase {
 
 	public function set_up(): void {
 		parent::set_up();
+		update_option( 'time_format', 'H:i' ); // Fikstür 24 sa biçimiyle kaydedildi; etiketler 1.3.1'den beri site biçimini izler.
 		$_SERVER['REMOTE_ADDR'] = '203.0.113.77';
 		global $wp_rest_server; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- çekirdek küresel.
 		$wp_rest_server = new \WP_REST_Server(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
@@ -46,7 +47,10 @@ class Cap1FixtureRecorderTest extends TemziloTestCase {
 		);
 		$res = rest_do_request( $req );
 		$this->assertSame( 200, $res->get_status() );
-		return (string) wp_json_encode( $res->get_data(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n";
+		$data = $res->get_data();
+		// 1.3.1 dilimlere `end` ekledi (bitiş, site saat biçiminde); 1.0.3 fikstüründe yok, eşitlik onun dışında aranır.
+		$data['slots'] = array_map( static fn( array $s ): array => array_diff_key( $s, array( 'end' => true ) ), $data['slots'] );
+		return (string) wp_json_encode( $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n";
 	}
 
 	public function test_cap1_availability_matches_recorded_1_0_3_fixture(): void {

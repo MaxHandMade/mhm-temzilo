@@ -30,6 +30,7 @@ class RestControllerTest extends TemziloTestCase {
 		);
 		update_option( 'timezone_string', 'Europe/Istanbul' );
 		update_option( 'gmt_offset', 0 );
+		update_option( 'time_format', 'H:i' ); // Etiketler site saat biçimini izler (1.3.1); bu sınıf 24 sa ile yazıldı.
 		// Pzt 2026-11-16 09:00 İstanbul.
 		Clock::freeze( new \DateTimeImmutable( '2026-11-16T06:00:00Z' ) );
 		$day = array(
@@ -111,6 +112,7 @@ class RestControllerTest extends TemziloTestCase {
 		$this->assertSame( 4, $data['days'][0]['free'] );
 		$this->assertSame( array( '10:00', '10:30', '11:00', '11:30' ), array_column( $data['slots'], 'label' ) );
 		$this->assertSame( '2026-11-17T07:00:00Z', $data['slots'][0]['start'] );
+		$this->assertSame( '10:30', $data['slots'][0]['end'] );
 	}
 
 	public function test_range_clamped_to_horizon(): void {
@@ -195,7 +197,7 @@ class RestControllerTest extends TemziloTestCase {
 		foreach ( $data['slots'] as $s ) {
 			$k = array_keys( $s );
 			sort( $k );
-			$this->assertSame( array( 'label', 'start' ), $k );
+			$this->assertSame( array( 'end', 'label', 'start' ), $k, '1.3.1: bitiş site biçiminde (G4)' );
 		}
 	}
 
@@ -348,6 +350,6 @@ class RestControllerTest extends TemziloTestCase {
 				'day'     => '2026-11-17',
 			)
 		)->get_data();
-		$this->assertSame( array( 'start', 'label' ), array_keys( $data['slots'][0] ) );
+		$this->assertSame( array( 'start', 'label', 'end' ), array_keys( $data['slots'][0] ) );
 	}
 }

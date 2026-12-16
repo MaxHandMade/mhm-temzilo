@@ -108,6 +108,23 @@ function takenMessage( lost ) {
 }
 
 /**
+ * "–end" for a pick's range: the server's `end` (site time format); a 24-hour label without it is computed; any other
+ * label (a filter dropped `end` on a 12-hour site) gets no end rather than a wrong one.
+ *
+ * @param {{label:string,end?:string}} slot     Slot from the API.
+ * @param {number}                     duration Session length in minutes.
+ * @return {string} "–11:00 am", or ''.
+ */
+function rangeEnd( slot, duration ) {
+	if ( slot.end ) {
+		return `–${ slot.end }`;
+	}
+	return /^\d{1,2}:\d{2}$/.test( slot.label )
+		? `–${ endLabel( slot.label, duration ) }`
+		: '';
+}
+
+/**
  * The API lists today plus `horizon` days (`+horizonDays days`, inclusive), so the horizon is one less.
  *
  * @param {Array} days Days from the API.
@@ -629,8 +646,8 @@ function PickerBody( { item, ext, setExtensionData } ) {
 				date: activeDay,
 				label: slot.label,
 				long: `${ parts.long }, ${ slot.label }`,
-				range: `${ parts.short } · ${ slot.label }–${ endLabel(
-					slot.label,
+				range: `${ parts.short } · ${ slot.label }${ rangeEnd(
+					slot,
 					duration
 				) }`,
 			};
