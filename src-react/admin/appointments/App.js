@@ -181,7 +181,7 @@ export default function App() {
 						icon: 'calendar-alt',
 					},
 					{
-						label: __( 'Awaiting payment', 'mhm-temzilo' ),
+						label: __( 'Awaiting transfer', 'mhm-temzilo' ),
 						value: stats ? String( stats.awaiting_payment ) : '–',
 						icon: 'clock',
 					},

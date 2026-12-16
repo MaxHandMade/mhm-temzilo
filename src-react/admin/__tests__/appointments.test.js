@@ -170,6 +170,14 @@ test( 'list_renders_tabs_and_badges', async () => {
 	expect(
 		screen.getByText( 'Pay on site', { selector: '.mhmui-stat-card *' } )
 	).toBeInTheDocument();
+	// G8: the counter holds bank transfers only (held + awaiting_transfer), so it says so.
+	expect(
+		screen
+			.getByText( 'Awaiting transfer', {
+				selector: '.mhmui-stat-card *',
+			} )
+			.closest( '.mhmui-stat-card' )
+	).toHaveTextContent( '1' );
 
 	// CSV export is a plain link with the nonce in the query.
 	expect(
