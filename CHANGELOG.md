@@ -3,6 +3,20 @@
 All notable changes to MHM Temzilo. Versions follow [Semantic Versioning](https://semver.org/). Versions before 1.2.0
 were released under an earlier name; their entries describe them as they shipped, with the old name removed.
 
+## 1.3.1 — 2026-12-17
+
+### Fixed
+- Tested with WordPress 7.2.
+- Times in the time pickers (checkout, change time, admin) follow the site's time format, like the order page and
+  emails.
+- The customer's change-time picker opens on the first day with free times instead of today.
+- After a customer cancels online, keyboard focus moves to the confirmation message.
+- The "Awaiting payment" counter on the Appointments screen is now called "Awaiting transfer": it counts held bank
+  transfers only.
+
+### Developers
+- `mhmtemzilo_availability_slot`: `$slot` also holds `end`, the end time in the site's time format.
+
 ## 1.3.0 — 2026-12-06
 
 ### Added

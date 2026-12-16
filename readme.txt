@@ -7,7 +7,7 @@ Requires PHP: 8.1
 Requires Plugins: woocommerce
 WC requires at least: 11.2
 WC tested up to: 11.3
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -159,6 +159,14 @@ To build the plugin from source, from a clean checkout run:
 
 == Changelog ==
 
+= 1.3.1 - 2026-12-17 =
+* Fixed: tested with WordPress 7.2.
+* Fixed: times in the time pickers (checkout, change time, admin) follow the site's time format, like the order page and emails.
+* Fixed: the customer's change-time picker opens on the first day with free times instead of today.
+* Fixed: after a customer cancels online, keyboard focus moves to the confirmation message.
+* Changed: the "Awaiting payment" counter on the Appointments screen is now called "Awaiting transfer"; it counts held bank transfers only.
+* Developers: the `mhmtemzilo_availability_slot` filter also receives `end`, the end time in the site's time format.
+
 = 1.3.0 - 2026-12-06 =
 * New: customers can change the time or cancel a confirmed appointment on their order page (guests get a one-time link by email). Off by default; you set the cut-off hours and the number of changes under Temzilo → Settings, and can override them per product. The shop is told by email.
 * New: booking questions. Add up to 10 questions to a product (text, long text, choice, checkbox). Answers are saved with the booking and shown in the shop and customer emails, the appointment detail, the order box, the appointment card and the CSV export.
@@ -183,6 +191,9 @@ To build the plugin from source, from a clean checkout run:
 Earlier versions were distributed privately under a different name. Version 1.2.0 and later install fresh: they do not read their data.
 
 == Upgrade Notice ==
+
+= 1.3.1 =
+WordPress 7.2 compatibility and small time-picker fixes. No database change.
 
 = 1.3.0 =
 Adds one database column (answers); no data is moved.
