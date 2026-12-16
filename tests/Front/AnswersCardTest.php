@@ -82,7 +82,8 @@ class AnswersCardTest extends TemziloTestCase {
 		$this->assertStringContainsString( '<summary>Your answers</summary>', $html );
 		$this->assertStringContainsString( '<dt>How many rooms?</dt><dd>3</dd>', $html );
 		$this->assertStringContainsString( '<dt>Pets &lt;u&gt;x&lt;/u&gt;</dt><dd>Yes</dd>', $html );
-		$this->assertStringContainsString( 'line1<br />', $html );
+		// WP 7.2 wp_kses rewrites nl2br's "<br />" as "<br>"; both are the same line break.
+		$this->assertMatchesRegularExpression( '#line1<br ?/?>#', $html );
 		$this->assertStringContainsString( 'line2 &lt;i&gt;z&lt;/i&gt;', $html );
 		$this->assertStringNotContainsString( 'mhmtemzilo-manage', $html, 'gri kutu / düğme yok' );
 	}
