@@ -39,6 +39,7 @@ class CustomerSlotsTest extends TemziloTestCase {
 		);
 		update_option( 'timezone_string', 'Europe/Istanbul' );
 		update_option( 'gmt_offset', 0 );
+		update_option( 'time_format', 'H:i' ); // Etiketler site saat biçimini izler (1.3.1); bu sınıf 24 sa ile yazıldı.
 		Clock::freeze( new \DateTimeImmutable( '2026-11-16T06:00:00Z' ) );
 		$day  = array(
 			array(
@@ -204,5 +205,12 @@ class CustomerSlotsTest extends TemziloTestCase {
 			$this->assertTrue( SlotCalculator::isBookable( $p, $start ), $s['start'] );
 		}
 		$this->assertSame( '2027-03-28T06:00:00Z', $slots[0]['start'], 'DST sonrası CEST = UTC+2' );
+	}
+
+	public function test_labels_follow_site_time_format(): void {
+		update_option( 'time_format', 'g:i a' );
+		$p = $this->product();
+		$r = $this->book( $p, '2026-11-19T07:00:00Z' );
+		$this->assertSame( '10:00 am', SlotCalculator::customerSlots( $p, $r, self::DAY, array() )[0]['label'] );
 	}
 }

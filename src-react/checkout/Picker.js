@@ -629,10 +629,10 @@ function PickerBody( { item, ext, setExtensionData } ) {
 				date: activeDay,
 				label: slot.label,
 				long: `${ parts.long }, ${ slot.label }`,
-				range: `${ parts.short } · ${ slot.label }–${ endLabel(
-					slot.label,
-					duration
-				) }`,
+				// The server sends `end` in the site's time format; a 12-hour label cannot be parsed back.
+				range: `${ parts.short } · ${ slot.label }–${
+					slot.end || endLabel( slot.label, duration )
+				}`,
 			};
 			if ( ! multi ) {
 				return [ pick ];

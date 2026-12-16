@@ -224,6 +224,36 @@ describe( 'manage screen', () => {
 		).toBeNull();
 	} );
 
+	it( 'opens the picker on the first open day the server names (G3)', async () => {
+		apiFetch.mockResolvedValue( { slots } );
+		mount( {
+			booking: {
+				...booking,
+				days: [ '2026-12-15', '2026-12-16', '2026-12-17' ],
+				firstDay: '2026-12-17',
+			},
+		} );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Change time' } )
+		);
+		await screen.findByRole( 'button', { name: '12:00' } );
+		expect( apiFetch ).toHaveBeenCalledWith( {
+			path: '/mhmtemzilo/v1/manage/7/slots?day=2026-12-17',
+		} );
+	} );
+
+	it( 'falls back to the first listed day without a first open day', async () => {
+		apiFetch.mockResolvedValue( { slots } );
+		mount( { booking: { ...booking, firstDay: '' } } );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Change time' } )
+		);
+		await screen.findByRole( 'button', { name: '12:00' } );
+		expect( apiFetch ).toHaveBeenCalledWith( {
+			path: '/mhmtemzilo/v1/manage/7/slots?day=2026-12-16',
+		} );
+	} );
+
 	it( 'moves focus to the result line after a successful cancel (G5)', async () => {
 		apiFetch.mockResolvedValue( {
 			message: 'Your appointment has been cancelled.',

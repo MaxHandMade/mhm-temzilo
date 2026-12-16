@@ -222,7 +222,8 @@ export default function App( {
 		setFailure( '' );
 		setLive( '' );
 		setPicked( null );
-		setDay( ( prev ) => prev || days[ 0 ]?.date || '' );
+		// The server names the first day with candidate times (lead time, opening hours); the strip still starts today.
+		setDay( ( prev ) => prev || booking.firstDay || days[ 0 ]?.date || '' );
 		setPhase( 'move' );
 	}
 

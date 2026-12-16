@@ -577,7 +577,7 @@ test( 'placed_before_payment_step_inside_checkout_form', async () => {
 	document.body.appendChild( form );
 	render(
 		<PlacedPicker
-			cart={ cart() }
+			cart={ cart( { max: 4, pricing: 'per_slot' } ) }
 			checkoutExtensionData={ { setExtensionData: jest.fn() } }
 		/>,
 		{ container: form.querySelector( '#tail' ) }
@@ -606,7 +606,7 @@ test( 'host_moves_before_payment_step_that_mounts_later', async () => {
 	document.body.appendChild( form );
 	render(
 		<PlacedPicker
-			cart={ cart() }
+			cart={ cart( { max: 4, pricing: 'per_slot' } ) }
 			checkoutExtensionData={ { setExtensionData: jest.fn() } }
 		/>,
 		{ container: form.querySelector( '#tail' ) }
@@ -758,7 +758,7 @@ test( 'host_without_anchor_waits_in_form_and_moves_later', async () => {
 	document.body.appendChild( form );
 	render(
 		<PlacedPicker
-			cart={ cart() }
+			cart={ cart( { max: 4, pricing: 'per_slot' } ) }
 			checkoutExtensionData={ { setExtensionData: jest.fn() } }
 		/>,
 		{ container: form.querySelector( '#tail' ) }
@@ -794,7 +794,7 @@ test( 'host_removed_and_observer_disconnected_on_unmount', async () => {
 	const observe = jest.spyOn( window.MutationObserver.prototype, 'observe' );
 	const { unmount } = render(
 		<PlacedPicker
-			cart={ cart() }
+			cart={ cart( { max: 4, pricing: 'per_slot' } ) }
 			checkoutExtensionData={ { setExtensionData: jest.fn() } }
 		/>,
 		{ container: form.querySelector( '#tail' ) }
@@ -950,4 +950,42 @@ test( 'ink_vars_follow_theme_class_toggle_and_observer_disconnects', async () =>
 	document.body.removeAttribute( 'style' );
 	document.body.removeAttribute( 'class' );
 	sheet.remove();
+} );
+
+test( 'pick_range_uses_the_server_end_label_in_site_format', async () => {
+	apiFetch.mockImplementation( ( { path: requestPath } ) => {
+		const day = new URL( requestPath, 'http://x.test' ).searchParams.get(
+			'day'
+		);
+		return Promise.resolve( {
+			timezone: 'Europe/Istanbul',
+			tz_label: 'Europe/Istanbul (UTC+03:00)',
+			days: DAYS,
+			slots: day
+				? [
+						{
+							start: '2026-11-16T07:00:00Z',
+							label: '10:00 am',
+							end: '11:00 am',
+						},
+					]
+				: [],
+		} );
+	} );
+	render(
+		<Picker
+			cart={ cart( { max: 4, pricing: 'per_slot' } ) }
+			checkoutExtensionData={ { setExtensionData: jest.fn() } }
+		/>
+	);
+	await waitFor( () => timeButton( '10:00 am' ) );
+	fireEvent.click( timeButton( '10:00 am' ) );
+	expect( screen.getByText( /10:00 am–11:00 am/ ) ).toBeInTheDocument();
+} );
+
+test( 'pick_range_falls_back_to_the_computed_end_without_end_label', async () => {
+	setup( { max: 4, pricing: 'per_slot' } );
+	await waitFor( () => timeButton( '10:00' ) );
+	fireEvent.click( timeButton( '10:00' ) );
+	expect( screen.getByText( /10:00–11:00/ ) ).toBeInTheDocument();
 } );

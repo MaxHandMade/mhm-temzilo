@@ -102,7 +102,8 @@ final class SlotCalculator {
 		foreach ( self::with_seats( $p, $rules, self::candidates( $p, $day, WeeklySchedule::load(), ExceptionRepository::between( $localDate, $localDate ) ), $occupancy, $capacity ) as $c ) {
 			$out[] = array(
 				'start'     => $c[0]->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
-				'label'     => $c[0]->setTimezone( $tz )->format( 'H:i' ),
+				'label'     => self::timeLabel( $c[0] ),
+				'end'       => self::timeLabel( $c[0]->modify( '+' . $p->durationMin . ' minutes' ) ),
 				'seatsLeft' => $c[1],
 			);
 		}
@@ -146,7 +147,7 @@ final class SlotCalculator {
 			}
 			$slot = array(
 				'start' => $start->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
-				'label' => $start->setTimezone( $tz )->format( 'H:i' ),
+				'label' => self::timeLabel( $start ),
 			);
 			if ( $limit > 1 ) {
 				$slot['seatsLeft'] = $left;
@@ -209,7 +210,7 @@ final class SlotCalculator {
 	 * @param int      $productId          Ebeveyn ürün (K3 sahipliği; 0 = bilinmiyor → her doluluk yabancı).
 	 * @param int|null $capacity           Gelenin kapasitesi: ekleme = ürünün şimdiki, saat değişimi = rezervasyonun `capacity`'si (null = şimdiki).
 	 * @param int|null $current            Ürünün şimdiki kapasitesi (istek başına bir kez; null = burada okunur).
-	 * @return list<array{start:string,label:string,seatsLeft:int}> `start` ISO-8601 UTC (`Z`), `label` yerel "HH:MM".
+	 * @return list<array{start:string,label:string,seatsLeft:int}> `start` ISO-8601 UTC (`Z`), `label` yerel saat, site biçiminde.
 	 */
 	public static function adminSlots( int $durationMin, int $bufferMin, string $localDate, int $excludeReservation = 0, int $productId = 0, ?int $capacity = null, ?int $current = null ): array {
 		$tz  = wp_timezone();
@@ -233,13 +234,48 @@ final class SlotCalculator {
 				if ( $left > 0 ) {
 					$out[] = array(
 						'start'     => $start->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
-						'label'     => $start->format( 'H:i' ),
+						'label'     => self::timeLabel( $start ),
 						'seatsLeft' => $left,
 					);
 				}
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Aralıkta aday başlangıcı olan ilk yerel gün (haftalık düzen + istisnalar + ön süre + ufuk); doluluk OKUNMAZ — sayfa
+	 * çiziminde sorgu yükü olmasın diye. Müşteri "yönet" seçicisi bu güne açılır (G3). Yoksa ''.
+	 *
+	 * @param BookableProduct $p        Ürün.
+	 * @param string          $fromDate Y-m-d (yerel, dahil).
+	 * @param string          $toDate   Y-m-d (yerel, dahil).
+	 */
+	public static function firstOpenDay( BookableProduct $p, string $fromDate, string $toDate ): string {
+		$tz   = wp_timezone();
+		$from = \DateTimeImmutable::createFromFormat( '!Y-m-d', $fromDate, $tz );
+		$to   = \DateTimeImmutable::createFromFormat( '!Y-m-d', $toDate, $tz );
+		if ( ! $from || ! $to || $to < $from ) {
+			return '';
+		}
+		$weekly     = WeeklySchedule::load();
+		$exceptions = self::group_exceptions( ExceptionRepository::between( $from->format( 'Y-m-d' ), $to->format( 'Y-m-d' ) ) );
+		for ( $d = $from; $d <= $to; $d = $d->modify( '+1 day' ) ) {
+			$date = $d->format( 'Y-m-d' );
+			if ( self::candidates( $p, $d, $weekly, $exceptions[ $date ] ?? array() ) ) {
+				return $date;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Dilim saati, siparişteki kart ve e-postalarla aynı site saat biçiminde (G4).
+	 *
+	 * @param \DateTimeImmutable $at An.
+	 */
+	private static function timeLabel( \DateTimeImmutable $at ): string {
+		return wp_date( (string) get_option( 'time_format', 'H:i' ), $at->getTimestamp() );
 	}
 
 	/**
