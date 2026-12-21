@@ -517,9 +517,16 @@ class PrivacyAnswersTest extends TemziloTestCase {
 	 * Tersi (1.2.1 davranışı): ilerleme varken tur sınırı aşılırsa devam işi kurulur.
 	 */
 	public function test_continuation_job_is_scheduled_when_progress_was_made_and_cap_hit(): void {
+		global $wpdb;
 		$this->make_bookings( 2001, 'eski@example.test', self::OLD );
+		// Bir kez yük altında 1569 sayıldı (12-17, nedeni bulunamadı): düşerse satır mı eksik, yazım mı başarısız ayrılsın.
+		$left = static fn(): int => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE customer_name <> '' AND ends_at < '2024-11-16 06:00:00'", Schema::table( 'reservations' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- test ölçümü.
+		$this->assertSame( 2001, $left(), 'kurulum: eşik öncesi dolu satır' );
 
-		$this->assertSame( 2000, Retention::run() );
+		$done = Retention::run();
+
+		$this->assertSame( 1, $left(), "kalan dolu satır; run() = {$done}; son DB hatası: {$wpdb->last_error}" );
+		$this->assertSame( 2000, $done );
 
 		$this->assertSame( 1, $this->pending_more() );
 	}
