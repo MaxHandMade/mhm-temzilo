@@ -7,7 +7,7 @@
  * Requires PHP:         8.1
  * Requires Plugins:     woocommerce
  * WC requires at least: 11.2
- * WC tested up to:      11.3
+ * WC tested up to:      11.4
  * Author:               MaxHandMade
  * Author URI:           https://wpalemi.com
  * License:              GPL-2.0-or-later

@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.1
 Requires Plugins: woocommerce
 WC requires at least: 11.2
-WC tested up to: 11.3
+WC tested up to: 11.4
 Stable tag: 1.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
