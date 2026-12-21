@@ -1050,7 +1050,7 @@ final class RestController {
 	}
 
 	/**
-	 * İptal edilmiş, ödenmiş randevuda mağazaya iade yönlendirmesi (yalnız metin). İptalden sonra bir iade yapıldıysa ya da
+	 * İptal edilmiş, ödenmiş randevuda mağazaya iade yönlendirmesi (yalnız metin). İptalden sonra bu randevunun kalemi (ya da kalem belirtilmeden) iade edildiyse ya da
 	 * iade edilecek tutar kalmadıysa null.
 	 *
 	 * @param Reservation                    $r      Rezervasyon.
@@ -1073,7 +1073,13 @@ final class RestController {
 		}
 		foreach ( $order->get_refunds() as $refund ) {
 			$created = $refund->get_date_created();
-			if ( null !== $created && $created->getTimestamp() >= $cancelled_at ) {
+			if ( null === $created || $created->getTimestamp() < $cancelled_at ) {
+				continue;
+			}
+			// İade kalem belirtiyorsa ve bu randevunun kalemi içinde değilse başka bir hizmetindir. Kalemsiz (yalnız tutar) iade
+			// kiminki bilinemez: çift iade önermemek için ipucu susar.
+			$lines = array_map( static fn( $i ): int => absint( $i->get_meta( '_refunded_item_id' ) ), $refund->get_items( array( 'line_item', 'fee', 'shipping' ) ) );
+			if ( ! $lines || null === $r->orderItemId || in_array( $r->orderItemId, $lines, true ) ) {
 				return null; // Mağaza iptalden sonra iade yaptı: iş bitti.
 			}
 		}

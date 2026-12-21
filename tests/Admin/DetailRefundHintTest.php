@@ -7,6 +7,7 @@
 
 namespace MhmTemzilo\Tests\Admin;
 
+use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Tests\Support\CheckoutFixtures;
 use MhmTemzilo\Tests\Support\LifecycleFixtures;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
@@ -100,6 +101,62 @@ class DetailRefundHintTest extends TemziloTestCase {
 		$this->cancel( $ids[0] ); // Donuk saat: 2026-11-16 06:00Z.
 		$this->refund( $oid, 1.0, '2026-11-16T06:05:00+00:00' );
 		$this->assertNull( $this->detail( $ids[0] )['refund_hint'] );
+	}
+
+	/**
+	 * İki hizmetli siparişte ikisi de iptal: yalnız birinin kalemi iade edilince ötekinin ipucu kalır, yoksa ikinci iade unutulur.
+	 */
+	public function test_a_refund_of_another_line_does_not_hide_the_hint(): void {
+		$order = wc_create_order();
+		$this->assertInstanceOf( \WC_Order::class, $order );
+		$items = array();
+		$ids   = array();
+		foreach ( array( '2026-11-17T07:00:00Z', '2026-11-18T07:00:00Z' ) as $slot ) {
+			$pid  = $this->bookable();
+			$item = new \WC_Order_Item_Product();
+			$item->set_product_id( $pid );
+			$item->set_quantity( 1 );
+			$item->set_subtotal( '50' );
+			$item->set_total( '50' );
+			$order->add_item( $item );
+			$order->set_total( (string) ( 50 * ( count( $items ) + 1 ) ) );
+			$order->save();
+			$items[] = $item->get_id();
+			$ids[]   = ReservationRepository::claim(
+				array(
+					'product_id'    => $pid,
+					'order_id'      => $order->get_id(),
+					'order_item_id' => $item->get_id(),
+					'slots'         => array( new \DateTimeImmutable( $slot ) ),
+					'duration'      => 30,
+					'status'        => 'confirmed',
+					'payment_state' => 'paid',
+				)
+			)[0];
+		}
+		$this->cancel( $ids[0] );
+		$this->cancel( $ids[1] );
+
+		$refund = wc_create_refund(
+			array(
+				'order_id'     => $order->get_id(),
+				'amount'       => '50',
+				'date_created' => '2026-11-16T06:05:00+00:00',
+				'line_items'   => array(
+					$items[0] => array(
+						'qty'          => 1,
+						'refund_total' => 50,
+					),
+				),
+			)
+		);
+		$this->assertInstanceOf( \WC_Order_Refund::class, $refund );
+		$this->assertNull( $this->detail( $ids[0] )['refund_hint'], 'iade edilen randevu' );
+		$this->assertStringContainsString( self::PAID, $this->detail( $ids[1] )['refund_hint']['text'] ?? '', 'iade edilmeyen randevu' );
+
+		// Kalem belirtmeyen iade hangi randevuya ait bilinemez: çift iade önermemek için ikisi de susar.
+		$this->refund( $order->get_id(), 1.0, '2026-11-16T06:06:00+00:00' );
+		$this->assertNull( $this->detail( $ids[1] )['refund_hint'] );
 	}
 
 	public function test_an_earlier_refund_does_not_hide_the_hint(): void {
