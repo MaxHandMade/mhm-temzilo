@@ -280,7 +280,7 @@ final class OrderDisplay {
 				'timezone' => $when['timezone'],
 				'policy'   => null !== $bp ? trim( $bp->policyText ) : '',
 				'days'     => $days,
-				'firstDay' => null !== $bp ? self::firstDay( $bp, $days ) : '',
+				'firstDay' => '',
 				'current'  => $when['date'] . ', ' . $when['time'],
 			);
 			$item['deadline'] = self::deadlineText( $earliest );
@@ -290,6 +290,9 @@ final class OrderDisplay {
 			if ( $guest ? $valid : $member ) {
 				$item['state'] = 'manage';
 				$item['auth']  = $valid ? $auth : '';
+				if ( null !== $bp && $decisions[ Policy::RESCHEDULE ]->allowed ) {
+					$item['firstDay'] = self::firstDay( $bp, $days ); // Takvimi tarar: yalnız seçici açılabiliyorsa.
+				}
 				if ( $guest ) {
 					// Belirteç oturum ortasında dolarsa 404 sonrası "yeni bağlantı" istenebilsin (anahtar zaten adreste).
 					$item['key'] = (string) $o->get_order_key();
