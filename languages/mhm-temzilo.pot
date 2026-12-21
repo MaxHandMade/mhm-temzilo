@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Temzilo – Service Appointments for WooCommerce 1.3.1\n"
+"Project-Id-Version: MHM Temzilo – Service Appointments for WooCommerce 1.4.0\n"
 "Report-Msgid-Bugs-To: https://wpalemi.com\n"
 "Last-Translator: MaxHandMade\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-16T22:12:31+00:00\n"
+"POT-Creation-Date: 2026-12-21T23:36:55+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-temzilo\n"
@@ -171,9 +171,9 @@ msgid "Temzilo"
 msgstr ""
 
 #: src/Admin/Menu.php:180
-#: src/Front/OrderDisplay.php:730
-#: src/Front/OrderDisplay.php:774
-#: src/Front/OrderDisplay.php:800
+#: src/Front/OrderDisplay.php:738
+#: src/Front/OrderDisplay.php:782
+#: src/Front/OrderDisplay.php:808
 #: src/Privacy/Exporter.php:94
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
@@ -206,19 +206,19 @@ msgstr ""
 msgid "This screen needs JavaScript."
 msgstr ""
 
-#: src/Admin/RestController.php:448
+#: src/Admin/RestController.php:449
 msgid "The download link has expired. Reload the page and try again."
 msgstr ""
 
-#: src/Admin/RestController.php:532
+#: src/Admin/RestController.php:533
 msgid "Customer name is required."
 msgstr ""
 
-#: src/Admin/RestController.php:592
+#: src/Admin/RestController.php:593
 msgid "This appointment was changed in the meantime. Reload and try again."
 msgstr ""
 
-#: src/Admin/RestController.php:622
+#: src/Admin/RestController.php:623
 msgid "An appointment can be marked completed or no-show only after it has started."
 msgstr ""
 
@@ -229,62 +229,68 @@ msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in confli
 msgstr ""
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:648
+#: src/Admin/RestController.php:649
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr ""
 
+#. translators: 1: booking ID, 2: booking date and time, 3: administrator display name, 4: sentence about the payment.
+#: src/Admin/RestController.php:652
+#, php-format
+msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. %4$s"
+msgstr ""
+
 #. translators: 1: number of hours, 2: new deadline (local date and time), 3: administrator display name
-#: src/Admin/RestController.php:702
+#: src/Admin/RestController.php:703
 #, php-format
 msgid "MHM Temzilo: the bank-transfer payment deadline was extended by %1$d hours to %2$s by %3$s."
 msgstr ""
 
 #. translators: %s: parameter name
-#: src/Admin/RestController.php:746
+#: src/Admin/RestController.php:747
 #, php-format
 msgid "Missing parameter(s): %s"
 msgstr ""
 
-#: src/Admin/RestController.php:831
+#: src/Admin/RestController.php:832
 msgid "Only an administrator can change whether booking data is deleted on uninstall."
 msgstr ""
 
 #. translators: %d: product ID
-#: src/Admin/RestController.php:1019
+#: src/Admin/RestController.php:1020
 #, php-format
 msgid "Product #%d"
 msgstr ""
 
-#: src/Admin/RestController.php:1091
+#: src/Admin/RestController.php:1124
 msgid "an administrator"
 msgstr ""
 
-#: src/Admin/RestController.php:1171
+#: src/Admin/RestController.php:1204
 msgid "That time is no longer available."
 msgstr ""
 
-#: src/Admin/RestController.php:1179
+#: src/Admin/RestController.php:1212
 msgid "Too many pending bookings."
 msgstr ""
 
-#: src/Admin/RestController.php:1181
+#: src/Admin/RestController.php:1214
 msgid "This booking is being updated. Please try again in a moment."
 msgstr ""
 
-#: src/Admin/RestController.php:1200
+#: src/Admin/RestController.php:1233
 msgid "Not found."
 msgstr ""
 
-#: src/Admin/RestController.php:1205
+#: src/Admin/RestController.php:1238
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr ""
 
-#: src/Admin/RestController.php:1210
+#: src/Admin/RestController.php:1243
 msgid "This appointment cannot be changed in its current status."
 msgstr ""
 
-#: src/Admin/RestController.php:1215
+#: src/Admin/RestController.php:1248
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr ""
 
@@ -427,68 +433,68 @@ msgstr ""
 msgid "Database update pending. Booking questions are switched off until the update finishes; bookings keep working."
 msgstr ""
 
-#: src/Front/OrderDisplay.php:489
+#: src/Front/OrderDisplay.php:497
 msgid "Awaiting payment, your time slot is being held."
 msgstr ""
 
-#: src/Front/OrderDisplay.php:493
+#: src/Front/OrderDisplay.php:501
 msgid "Your appointment is confirmed."
 msgstr ""
 
-#: src/Front/OrderDisplay.php:495
+#: src/Front/OrderDisplay.php:503
 msgid "We could not keep this time. The shop will contact you to arrange a new time or a refund."
 msgstr ""
 
-#: src/Front/OrderDisplay.php:563
+#: src/Front/OrderDisplay.php:571
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Held"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:564
+#: src/Front/OrderDisplay.php:572
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Confirmed"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:565
+#: src/Front/OrderDisplay.php:573
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Completed"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:566
+#: src/Front/OrderDisplay.php:574
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "No-show"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:567
+#: src/Front/OrderDisplay.php:575
 #: build/admin/appointments.js:1
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:1
 msgid "Cancelled"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:568
+#: src/Front/OrderDisplay.php:576
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Expired"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:569
+#: src/Front/OrderDisplay.php:577
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Conflict"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:570
+#: src/Front/OrderDisplay.php:578
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Superseded"
 msgstr ""
 
-#: src/Front/OrderDisplay.php:844
+#: src/Front/OrderDisplay.php:852
 msgid "Open appointment details"
 msgstr ""
 
@@ -575,37 +581,37 @@ msgstr ""
 msgid "[{site_title}] Booking conflict: set a new time manually (order #{order_number})"
 msgstr ""
 
-#: src/Notify/Email/AdminCustomerChange.php:38
+#: src/Notify/Email/AdminCustomerChange.php:39
 msgid "Customer changed booking"
 msgstr ""
 
-#: src/Notify/Email/AdminCustomerChange.php:39
+#: src/Notify/Email/AdminCustomerChange.php:40
 msgid "Sent to the shop when a customer cancels or moves their own booking."
 msgstr ""
 
-#: src/Notify/Email/AdminCustomerChange.php:54
+#: src/Notify/Email/AdminCustomerChange.php:55
 msgid "moved"
 msgstr ""
 
-#: src/Notify/Email/AdminCustomerChange.php:54
+#: src/Notify/Email/AdminCustomerChange.php:55
 msgid "cancelled"
 msgstr ""
 
 #. translators: 1: previous date and time, 2: new date and time.
-#: src/Notify/Email/AdminCustomerChange.php:64
+#: src/Notify/Email/AdminCustomerChange.php:65
 #, php-format
 msgid "The customer moved this booking from %1$s to %2$s."
 msgstr ""
 
-#: src/Notify/Email/AdminCustomerChange.php:66
-msgid "The customer cancelled this booking. The order itself was not changed; refund it in WooCommerce if needed."
+#: src/Notify/Email/AdminCustomerChange.php:67
+msgid "The customer cancelled this booking."
 msgstr ""
 
-#: src/Notify/Email/AdminCustomerChange.php:73
+#: src/Notify/Email/AdminCustomerChange.php:79
 msgid "[{site_title}] Customer {change_type}: {booking_date} (order #{order_number})"
 msgstr ""
 
-#: src/Notify/Email/AdminCustomerChange.php:80
+#: src/Notify/Email/AdminCustomerChange.php:86
 msgid "Customer changed a booking"
 msgstr ""
 
@@ -874,75 +880,75 @@ msgstr ""
 msgid "Questions are available after the database update finishes. Open any WordPress admin screen to let it run."
 msgstr ""
 
-#: src/Product/ProductTab.php:215
+#: src/Product/ProductTab.php:216
 #: build/admin/settings.js:3
 msgid "Customer changes"
 msgstr ""
 
-#: src/Product/ProductTab.php:219
+#: src/Product/ProductTab.php:220
 msgid "Online changes"
 msgstr ""
 
-#: src/Product/ProductTab.php:222
+#: src/Product/ProductTab.php:223
 msgid "Use the general setting (on)"
 msgstr ""
 
-#: src/Product/ProductTab.php:223
+#: src/Product/ProductTab.php:224
 msgid "Use the general setting (off)"
 msgstr ""
 
-#: src/Product/ProductTab.php:224
+#: src/Product/ProductTab.php:225
 msgid "Allowed for this service"
 msgstr ""
 
-#: src/Product/ProductTab.php:225
+#: src/Product/ProductTab.php:226
 msgid "Not allowed for this service"
 msgstr ""
 
-#: src/Product/ProductTab.php:232
+#: src/Product/ProductTab.php:233
 msgid "Cancel up to (hours)"
 msgstr ""
 
 #. translators: %d: the general setting in hours.
-#: src/Product/ProductTab.php:240
-#: src/Product/ProductTab.php:256
+#: src/Product/ProductTab.php:241
+#: src/Product/ProductTab.php:257
 #, php-format
 msgid "%d (general setting)"
 msgstr ""
 
-#: src/Product/ProductTab.php:248
+#: src/Product/ProductTab.php:249
 msgid "Change time up to (hours)"
 msgstr ""
 
-#: src/Product/ProductTab.php:261
+#: src/Product/ProductTab.php:262
 msgid "Leave empty to use the general setting."
 msgstr ""
 
-#: src/Product/ProductTab.php:349
+#: src/Product/ProductTab.php:350
 msgid "Temzilo: the slot length must be a multiple of 15 minutes (15 to 480)."
 msgstr ""
 
-#: src/Product/ProductTab.php:354
+#: src/Product/ProductTab.php:355
 msgid "Temzilo: the slot counts must be 1 ≤ minimum ≤ maximum ≤ 10."
 msgstr ""
 
-#: src/Product/ProductTab.php:357
+#: src/Product/ProductTab.php:358
 msgid "Temzilo: the earliest booking time cannot be negative."
 msgstr ""
 
-#: src/Product/ProductTab.php:360
+#: src/Product/ProductTab.php:361
 msgid "Temzilo: the latest booking day must be between 1 and 62 days ahead."
 msgstr ""
 
-#: src/Product/ProductTab.php:364
+#: src/Product/ProductTab.php:365
 msgid "Temzilo: the capacity must be a whole number from 1 to 50."
 msgstr ""
 
-#: src/Product/ProductTab.php:369
+#: src/Product/ProductTab.php:370
 msgid "Temzilo: the cancel and reschedule deadlines must be between 0 and 720 hours."
 msgstr ""
 
-#: src/Product/ProductTab.php:378
+#: src/Product/ProductTab.php:379
 msgid "Temzilo: the questions could not be read. Nothing was saved."
 msgstr ""
 
@@ -964,6 +970,28 @@ msgstr ""
 #: src/Product/Questions.php:101
 #, php-format
 msgid "Temzilo: text limits add up to %1$s characters; keep the total at %2$s or less. Nothing was saved."
+msgstr ""
+
+#: src/Reservation/RefundHint.php:63
+msgid "The customer paid for this booking. Refund it in WooCommerce if your policy allows it."
+msgstr ""
+
+#. translators: %s: money amount with currency, e.g. "€50.00".
+#: src/Reservation/RefundHint.php:66
+#, php-format
+msgid "This booking's share of the order: %s."
+msgstr ""
+
+#: src/Reservation/RefundHint.php:70
+msgid "No payment will be collected on site."
+msgstr ""
+
+#: src/Reservation/RefundHint.php:72
+msgid "No payment was taken for this booking, so there is nothing to refund."
+msgstr ""
+
+#: src/Reservation/RefundHint.php:74
+msgid "The order itself was not changed; refund it in WooCommerce if needed."
 msgstr ""
 
 #: src/Schedule/ExceptionRepository.php:67
@@ -1058,79 +1086,71 @@ msgstr ""
 msgid "Ranges on the same day must not overlap."
 msgstr ""
 
-#: src/SelfService/RestController.php:197
-#: templates/front/appointment-manage.php:72
+#: src/SelfService/RestController.php:198
+#: templates/front/appointment-manage.php:78
 #: build/front/manage.js:6
 msgid "This link has expired or is not valid. Request a new one."
 msgstr ""
 
-#: src/SelfService/RestController.php:228
+#: src/SelfService/RestController.php:229
 msgid "We could not send the email. Please contact the shop."
 msgstr ""
 
-#: src/SelfService/RestController.php:231
+#: src/SelfService/RestController.php:232
 msgid "We have emailed a secure link to the address on this order. It works for 30 minutes."
 msgstr ""
 
-#: src/SelfService/RestController.php:307
-msgid "Customer cancelled. No payment will be collected on site."
-msgstr ""
-
-#: src/SelfService/RestController.php:308
-msgid "Customer cancelled; refund in WooCommerce if needed."
-msgstr ""
-
-#. translators: 1: payment follow-up sentence, 2: booking ID, 3: appointment date and time.
-#: src/SelfService/RestController.php:313
+#. translators: 1: booking ID, 2: appointment date and time, 3: sentence about the payment.
+#: src/SelfService/RestController.php:311
 #, php-format
-msgid "MHM Temzilo: %1$s Booking #%2$d (%3$s) was cancelled by the customer."
+msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by the customer. %3$s"
 msgstr ""
 
-#: src/SelfService/RestController.php:329
+#: src/SelfService/RestController.php:327
 msgid "Your appointment has been cancelled."
 msgstr ""
 
-#: src/SelfService/RestController.php:353
+#: src/SelfService/RestController.php:351
 msgid "The requested time is not in a valid format."
 msgstr ""
 
-#: src/SelfService/RestController.php:363
+#: src/SelfService/RestController.php:361
 msgid "This time was just taken. Please choose another time."
 msgstr ""
 
-#: src/SelfService/RestController.php:365
+#: src/SelfService/RestController.php:363
 msgid "Another appointment in this order already starts at this time. Please choose another time."
 msgstr ""
 
 #. translators: 1: booking ID, 2: previous date and time, 3: new date and time.
-#: src/SelfService/RestController.php:381
+#: src/SelfService/RestController.php:379
 #, php-format
 msgid "Customer moved booking #%1$d from %2$s to %3$s"
 msgstr ""
 
-#: src/SelfService/RestController.php:399
+#: src/SelfService/RestController.php:397
 msgid "Your appointment has been moved."
 msgstr ""
 
-#: src/SelfService/RestController.php:526
+#: src/SelfService/RestController.php:524
 msgid "Too many requests. Please try again later."
 msgstr ""
 
-#: src/SelfService/RestController.php:538
+#: src/SelfService/RestController.php:536
 #: templates/front/appointment-manage.php:18
 #: build/front/manage.js:12
 msgid "Changes are no longer possible online. Please contact the shop."
 msgstr ""
 
-#: src/SelfService/RestController.php:548
+#: src/SelfService/RestController.php:546
 msgid "This time cannot be booked. Please choose another time."
 msgstr ""
 
-#: src/SelfService/RestController.php:567
+#: src/SelfService/RestController.php:565
 msgid "This appointment changed in the meantime. Please reload the page."
 msgstr ""
 
-#: src/SelfService/RestController.php:572
+#: src/SelfService/RestController.php:570
 msgid "We could not save your change right now. Please try again in a moment."
 msgstr ""
 
@@ -1336,33 +1356,33 @@ msgid "(opens in a new tab)"
 msgstr ""
 
 #: templates/front/appointment-manage.php:28
-#: templates/front/appointment-manage.php:95
+#: templates/front/appointment-manage.php:101
 #: build/front/manage.js:12
 msgid "Contact the shop"
 msgstr ""
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:80
+#: templates/front/appointment-manage.php:86
 #: build/front/manage.js:7
 #, php-format,js-format
 msgid "You can cancel this appointment until %s."
 msgstr ""
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:83
+#: templates/front/appointment-manage.php:89
 #: build/front/manage.js:8
 #, php-format,js-format
 msgid "You can change the time of this appointment until %s."
 msgstr ""
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:86
+#: templates/front/appointment-manage.php:92
 #: build/front/manage.js:9
 #, php-format,js-format
 msgid "You can change or cancel this appointment until %s."
 msgstr ""
 
-#: templates/front/appointment-manage.php:102
+#: templates/front/appointment-manage.php:108
 msgid "Your answers"
 msgstr ""
 
@@ -1868,6 +1888,10 @@ msgstr ""
 #: build/admin/detail.js:16
 #, js-format
 msgid "Appointment: %1$s, %2$s"
+msgstr ""
+
+#: build/admin/detail.js:16
+msgid "Open the order"
 msgstr ""
 
 #: build/admin/detail.js:16

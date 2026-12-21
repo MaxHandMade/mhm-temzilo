@@ -7,7 +7,7 @@ Requires PHP: 8.1
 Requires Plugins: woocommerce
 WC requires at least: 11.2
 WC tested up to: 11.4
-Stable tag: 1.3.1
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,14 @@ by email, valid for 30 minutes. The emails themselves only link to the order pag
 A customer cancellation frees the time but never changes the WooCommerce order. It does not refund anything: the shop
 refunds in WooCommerce if it wants to. The shop is told by email.
 
+= A customer cancelled. Do I have to refund? =
+
+That is your decision; Temzilo never moves money. The email to the shop, the order note and the appointment screen tell
+you where you stand: the customer paid, was going to pay on site, or the booking was free. For a paid booking they also
+name its share of the order (after discounts, tax included) when it can be worked out, so you know how much to refund
+when the order holds several bookings. Open the order and use WooCommerce's own Refund button. Refunding the whole order cancels
+all of its bookings.
+
 = I customised the email templates. Will the booking answers show up? =
 
 Not until you copy the new template. Overridden templates keep working as they are, but the answers are printed by the
@@ -159,6 +167,13 @@ To build the plugin from source, from a clean checkout run:
 
 == Changelog ==
 
+= 1.4.0 - 2026-12-22 =
+* New: after a cancellation, the shop email, the order note and the appointment screen say whether the customer paid, was going to pay on site or paid nothing, and name the booking's share of a paid order when it can be worked out. Temzilo never creates a refund.
+* New: the screen of a cancelled, paid appointment links to the order until you refund it.
+* Fixed: a policy text or a product name with an HTML entity (for example `&quot;`) no longer hides the customer's change and cancel buttons, and such a question no longer opens the question editor empty.
+* Fixed: on sites without an object cache, requests that arrive at the same moment are all counted by the rate limit.
+* Fixed: the setup wizard preview shows start times in the site's time format.
+
 = 1.3.1 - 2026-12-17 =
 * Fixed: tested with WordPress 7.2.
 * Fixed: times in the time pickers (checkout, change time, admin) follow the site's time format, like the order page and emails.
@@ -191,6 +206,9 @@ To build the plugin from source, from a clean checkout run:
 Earlier versions were distributed privately under a different name. Version 1.2.0 and later install fresh: they do not read their data.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+After a cancellation the shop sees whether money has to go back and how much. Also fixes missing change and cancel buttons when a policy text contains an HTML entity.
 
 = 1.3.1 =
 WordPress 7.2 compatibility and small time-picker fixes. No database change.

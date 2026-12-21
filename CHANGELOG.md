@@ -3,6 +3,21 @@
 All notable changes to MHM Temzilo. Versions follow [Semantic Versioning](https://semver.org/). Versions before 1.2.0
 were released under an earlier name; their entries describe them as they shipped, with the old name removed.
 
+## 1.4.0 — 2026-12-22
+
+### Added
+- After a cancellation, the shop email, the order note and the appointment screen say whether the customer paid, was
+  going to pay on site or paid nothing, and name the booking's share of a paid order when it can be worked out. Temzilo
+  never creates a refund.
+- The screen of a cancelled, paid appointment links to the order until the shop refunds it.
+
+### Fixed
+- A policy text or a product name with an HTML entity (for example `&quot;`) no longer hides the customer's change and
+  cancel buttons, and such a question no longer opens the question editor empty.
+- On sites without an object cache, requests that arrive at the same moment are all counted by the rate limit.
+- The setup wizard preview shows start times in the site's time format.
+- The first bookable day is looked up only when the customer can open the time picker.
+
 ## 1.3.1 — 2026-12-17
 
 ### Fixed

@@ -343,7 +343,6 @@ class ManageCardTest extends TemziloTestCase {
 	 * edebilen müşteri için takvim taranmaz.
 	 */
 	public function test_first_open_day_is_computed_only_when_the_picker_can_open(): void {
-		global $wpdb;
 		$scans     = 0;
 		$table     = \MhmTemzilo\Db\Schema::table( 'exceptions' );
 		$count     = static function ( $sql ) use ( &$scans, $table ) {
