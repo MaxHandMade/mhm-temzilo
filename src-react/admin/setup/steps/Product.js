@@ -8,7 +8,7 @@ import { _n, __, sprintf } from '@wordpress/i18n';
 
 import { api } from '../../shared/api';
 import { formatMoney, parseMoney, priceToText, PRICE_MAX } from '../money';
-import { startsFor } from '../preview';
+import { startsFor, timeText } from '../preview';
 import ChoiceCard from '../ui/ChoiceCard';
 import Counter from '../ui/Counter';
 import { InfoIcon } from '../ui/icons';
@@ -239,7 +239,7 @@ function Preview( { wiz, price, minutes } ) {
 							}
 							return (
 								<span key={ s } className={ cls }>
-									{ s }
+									{ timeText( s ) }
 								</span>
 							);
 						} ) }
@@ -255,7 +255,9 @@ function Preview( { wiz, price, minutes } ) {
 					<div className="mhmtemzilo-product__lines">
 						<div>
 							<span>{ __( 'Selected', 'mhm-temzilo' ) }</span>
-							<strong>{ picked.join( ', ' ) }</strong>
+							<strong>
+								{ picked.map( timeText ).join( ', ' ) }
+							</strong>
 						</div>
 						<div>
 							<span>{ __( 'In cart', 'mhm-temzilo' ) }</span>

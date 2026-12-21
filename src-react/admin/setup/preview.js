@@ -2,7 +2,22 @@
  * Customer-facing preview maths for the Working hours step. Appointment starts follow the appointment length:
  * a range 16:00–22:00 with 60-minute appointments starts at 16:00, 17:00 … 21:00.
  */
+import { getSettings, gmdateI18n } from '@wordpress/date';
+
 import { fromMinutes, toMinutes } from '../schedule/validate';
+
+/**
+ * A start time as the customer sees it: the site's time format (Settings → General), like the checkout.
+ *
+ * @param {string} hhmm "HH:MM".
+ * @return {string} Text, e.g. "4:00 pm".
+ */
+export function timeText( hhmm ) {
+	return gmdateI18n(
+		getSettings().formats.time || 'H:i',
+		`2000-01-01T${ hhmm }:00Z`
+	);
+}
 
 /**
  * Start times of one day.

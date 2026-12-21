@@ -5,10 +5,11 @@ import '@testing-library/jest-dom';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
+import { getSettings, setSettings } from '@wordpress/date';
 
 import App from '../setup/App';
 import { PRESETS } from '../setup/presets';
-import { startsFor, weeklyCount } from '../setup/preview';
+import { startsFor, timeText, weeklyCount } from '../setup/preview';
 
 jest.mock( '@wordpress/api-fetch', () => jest.fn() );
 
@@ -58,7 +59,14 @@ function route( request ) {
 const puts = ( path ) =>
 	calls.filter( ( c ) => c.method === 'PUT' && c.path.endsWith( path ) );
 
+const siteTimeFormat = ( time ) =>
+	setSettings( {
+		...getSettings(),
+		formats: { ...getSettings().formats, time },
+	} );
+
 beforeEach( () => {
+	siteTimeFormat( 'H:i' );
 	document.documentElement.lang = 'en';
 	calls = [];
 	putError = '';
@@ -193,6 +201,31 @@ test( 'hours_preview_counts', async () => {
 	expect(
 		weeklyCount( PRESETS.find( ( p ) => p.id === 'evening' ).days, 60 )
 	).toEqual( { perDayMax: 6, perWeek: 36, lastStart: '21:00' } );
+} );
+
+test( 'hours_preview_uses_the_site_time_format', async () => {
+	siteTimeFormat( 'g:i a' );
+	setup.rules.durationDefault = 60;
+	openStep( 2 );
+	await userEvent.click(
+		await screen.findByRole( 'button', { name: 'Evenings 16–22, Mon–Sat' } )
+	);
+	const preview = screen.getByRole( 'complementary' );
+	expect( within( preview ).getByText( '4:00 pm' ) ).toBeVisible();
+	expect(
+		within( preview ).getByText( 'Last start' ).parentElement
+	).toHaveTextContent( '9:00 pm' );
+	expect( preview ).not.toHaveTextContent( '16:00' );
+} );
+
+test( 'time_text_does_not_depend_on_the_browser_time_zone', () => {
+	siteTimeFormat( 'g:i A' );
+	expect( timeText( '00:15' ) ).toBe( '12:15 AM' );
+	siteTimeFormat( 'G \\h i' );
+	expect( timeText( '09:05' ) ).toBe( '9 h 05' );
+	// The server also falls back when the option is saved empty (SlotCalculator::timeLabel).
+	siteTimeFormat( '' );
+	expect( timeText( '09:05' ) ).toBe( '09:05' );
 } );
 
 test( 'hours_existing_schedule_shown_no_preset_selected', async () => {
