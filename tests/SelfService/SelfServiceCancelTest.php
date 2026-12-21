@@ -69,8 +69,7 @@ class SelfServiceCancelTest extends TemziloTestCase {
 		$this->assertCount( 1, $this->sent_of( 'mhmappt_customer_cancelled' ), 'müşteriye iptal e-postası' );
 
 		$notes = implode( "\n", $this->notes( $oid ) );
-		$this->assertStringContainsString( 'the customer', $notes );
-		$this->assertStringContainsString( 'Customer cancelled; refund in WooCommerce if needed', $notes );
+		$this->assertStringContainsString( 'was cancelled by the customer. The customer paid for this booking. Refund it in WooCommerce if your policy allows it.', $notes );
 		$this->assertStringNotContainsString( 'Ayşe', $notes, 'ad yazılmaz' );
 
 		$this->assertSame( array( array( $id, 'cancel', array() ) ), $this->changed );
@@ -81,7 +80,7 @@ class SelfServiceCancelTest extends TemziloTestCase {
 		$this->assertSame( 200, $this->cancel( $ids[0], array( 'auth' => $this->token( $oid ) ) )->get_status() );
 		$notes = implode( "\n", $this->notes( $oid ) );
 		$this->assertStringContainsString( 'No payment will be collected on site', $notes );
-		$this->assertStringNotContainsString( 'refund in WooCommerce', $notes );
+		$this->assertStringNotContainsStringIgnoringCase( 'refund it in WooCommerce', $notes );
 	}
 
 	/**

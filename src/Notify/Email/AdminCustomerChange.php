@@ -8,6 +8,7 @@
 namespace MhmTemzilo\Notify\Email;
 
 use MhmTemzilo\Notify\Format;
+use MhmTemzilo\Reservation\RefundHint;
 use MhmTemzilo\Reservation\Reservation;
 
 defined( 'ABSPATH' ) || exit;
@@ -63,7 +64,12 @@ final class AdminCustomerChange extends BookingEmail {
 			/* translators: 1: previous date and time, 2: new date and time. */
 			return sprintf( __( 'The customer moved this booking from %1$s to %2$s.', 'mhm-temzilo' ), Format::whenAt( $this->from ), Format::when( $this->reservations[0] ) );
 		}
-		return __( 'The customer cancelled this booking. The order itself was not changed; refund it in WooCommerce if needed.', 'mhm-temzilo' );
+		$text = __( 'The customer cancelled this booking.', 'mhm-temzilo' );
+		if ( $this->reservations ) {
+			$order = $this->object instanceof \WC_Order ? $this->object : null;
+			$text .= ' ' . RefundHint::sentence( $this->reservations[0], $order );
+		}
+		return $text;
 	}
 
 	/**

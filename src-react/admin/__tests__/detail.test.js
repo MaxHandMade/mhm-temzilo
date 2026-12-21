@@ -195,6 +195,35 @@ test( 'detail_shows_customer_answers_only_when_present', async () => {
 	expect( screen.queryByText( 'Customer answers' ) ).toBeNull();
 } );
 
+test( 'refund_hint_links_to_the_order_only_when_the_server_sends_one', async () => {
+	const { unmount } = render( <App id={ 7 } /> );
+	await screen.findByText( 'Ada Lovelace' );
+	expect( screen.queryByText( 'Open the order' ) ).toBeNull();
+	unmount();
+
+	current = detail( {
+		status: 'cancelled',
+		payment_state: 'paid',
+		refund_hint: { text: 'Refund it: €50.00.' },
+	} );
+	const second = render( <App id={ 7 } /> );
+	expect( await screen.findByText( /Refund it: €50\.00\./ ) ).toBeVisible();
+	expect(
+		screen.getByRole( 'link', { name: 'Open the order' } )
+	).toHaveAttribute( 'href', 'http://x.test/order/11617' );
+	second.unmount();
+
+	// No permission to edit the order: the text stays, the link goes.
+	current = detail( {
+		status: 'cancelled',
+		order: { id: 11617, url: '' },
+		refund_hint: { text: 'Refund it: €50.00.' },
+	} );
+	render( <App id={ 7 } /> );
+	expect( await screen.findByText( /Refund it: €50\.00\./ ) ).toBeVisible();
+	expect( screen.queryByText( 'Open the order' ) ).toBeNull();
+} );
+
 test( 'detail_over_24h_has_no_warning', async () => {
 	current = detail( { minutes_to_start: 3000, reschedule_count: 0 } );
 	render( <App id={ 7 } /> );

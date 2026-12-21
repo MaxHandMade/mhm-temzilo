@@ -86,7 +86,8 @@ class CustomerChangeEmailsTest extends TemziloTestCase {
 		$this->assertSame( 'admin@example.org', $cancel[0]['to'] );
 		$this->assertStringContainsString( 'Customer cancelled: ', $cancel[0]['subject'] );
 		$this->assertStringContainsString( '(order #', $cancel[0]['subject'] );
-		$this->assertStringContainsString( 'The customer cancelled this booking. The order itself was not changed; refund it in WooCommerce if needed.', $cancel[0]['body'] );
+		$this->assertStringContainsString( 'The customer cancelled this booking. No payment will be collected on site.', $cancel[0]['body'] );
+		$this->assertStringNotContainsStringIgnoringCase( 'refund', $cancel[0]['body'], 'işletmede ödenecek randevuda iade istenmez' );
 
 		$this->sent = array();
 		$from       = new \DateTimeImmutable( '2026-11-18T08:00:00Z' );
@@ -96,6 +97,22 @@ class CustomerChangeEmailsTest extends TemziloTestCase {
 		$this->assertStringContainsString( 'Customer moved: ', $move[0]['subject'] );
 		$this->assertStringContainsString( 'The customer moved this booking from ' . Format::whenAt( $from ) . ' to ' . Format::when( $r ) . '.', $move[0]['body'] );
 		$this->assertStringNotContainsString( 'refund it in WooCommerce', $move[0]['body'] );
+	}
+
+	public function test_admin_customer_cancel_mail_follows_the_payment_state(): void {
+		[ , $paid ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null );
+		Emails::customerChanged( ReservationRepository::find( $paid[0] ), 'cancel', null );
+		$this->assertStringContainsString( 'The customer paid for this booking. Refund it in WooCommerce if your policy allows it.', $this->sent_of( 'mhmappt_admin_customer_change' )[0]['body'] );
+
+		$this->sent     = array();
+		[ $oid, $free ] = $this->booked_order( 'bacs', 'confirmed', 'free', null, array( '2026-11-17T08:00:00Z' ) );
+		$order          = wc_get_order( $oid );
+		$order->set_total( '0' );
+		$order->save();
+		Emails::customerChanged( ReservationRepository::find( $free[0] ), 'cancel', null );
+		$body = $this->sent_of( 'mhmappt_admin_customer_change' )[0]['body'];
+		$this->assertStringContainsString( 'No payment was taken for this booking, so there is nothing to refund.', $body );
+		$this->assertStringNotContainsString( 'Refund it in WooCommerce', $body );
 	}
 
 	public function test_view_or_change_text_only_when_can_manage(): void {

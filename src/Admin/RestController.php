@@ -22,6 +22,7 @@ use MhmTemzilo\Reservation\Capacity;
 use MhmTemzilo\Reservation\EventLog;
 use MhmTemzilo\Reservation\HoldQuotaException;
 use MhmTemzilo\Reservation\LockBusyException;
+use MhmTemzilo\Reservation\RefundHint;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SeatPolicy;
@@ -638,19 +639,19 @@ final class RestController {
 		}
 		if ( 'cancelled' === $to && null !== $current->orderId ) {
 			// Çakışmalı randevu saat tutmaz: notu "saat boşaldı" demez (1.0.1).
-			self::order_note(
-				$current->orderId,
-				sprintf(
-					'conflict' === $current->status
-						/* translators: 1: booking ID, 2: booking date and time, 3: administrator display name */
-						? __( 'MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in conflict and held no time slot, so no time was freed. The order itself was not changed; cancel or refund it in WooCommerce if needed.', 'mhm-temzilo' )
-						/* translators: 1: booking ID, 2: booking date and time, 3: administrator display name */
-						: __( 'MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed.', 'mhm-temzilo' ),
-					$current->id,
-					Format::when( $current ),
-					self::actor_name()
-				)
-			);
+			$order = Fresh::order( $current->orderId );
+			$order = $order instanceof \WC_Order ? $order : null;
+			if ( 'conflict' === $current->status ) {
+				/* translators: 1: booking ID, 2: booking date and time, 3: administrator display name */
+				$note = __( 'MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in conflict and held no time slot, so no time was freed. The order itself was not changed; cancel or refund it in WooCommerce if needed.', 'mhm-temzilo' );
+			} elseif ( RefundHint::CHECK === RefundHint::for( $current, $order )['kind'] ) {
+				/* translators: 1: booking ID, 2: booking date and time, 3: administrator display name */
+				$note = __( 'MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed.', 'mhm-temzilo' );
+			} else {
+				/* translators: 1: booking ID, 2: booking date and time, 3: administrator display name, 4: sentence about the payment. */
+				$note = __( 'MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. %4$s', 'mhm-temzilo' );
+			}
+			self::order_note( $current->orderId, sprintf( $note, $current->id, Format::when( $current ), self::actor_name(), RefundHint::sentence( $current, $order ) ) );
 		}
 		$fresh = ReservationRepository::find( $id );
 		return null === $fresh ? self::not_found() : new \WP_REST_Response( self::detail( $fresh ) );
@@ -1044,7 +1045,39 @@ final class RestController {
 			'reschedule_count' => $r->rescheduleCount,
 			'sequence'         => $r->sequence,
 			'hold_expires_at'  => null === $r->holdExpiresAt ? null : $r->holdExpiresAt->setTimezone( $utc )->format( self::UTC_FMT ),
+			'refund_hint'      => self::refund_hint( $r, $events ),
 		);
+	}
+
+	/**
+	 * İptal edilmiş, ödenmiş randevuda mağazaya iade yönlendirmesi (yalnız metin). İptalden sonra bir iade yapıldıysa ya da
+	 * iade edilecek tutar kalmadıysa null.
+	 *
+	 * @param Reservation                    $r      Rezervasyon.
+	 * @param array<int,array<string,mixed>> $events `detail()` olayları (`created_at` UTC).
+	 * @return array{text:string}|null
+	 */
+	private static function refund_hint( Reservation $r, array $events ): ?array {
+		if ( 'cancelled' !== $r->status || null === $r->orderId ) {
+			return null;
+		}
+		$order = wc_get_order( $r->orderId );
+		if ( ! $order instanceof \WC_Order || RefundHint::REFUND !== RefundHint::for( $r, $order )['kind'] || (float) $order->get_remaining_refund_amount() <= 0.0 ) {
+			return null;
+		}
+		$cancelled_at = 0;
+		foreach ( $events as $e ) {
+			if ( 'status' === $e['type'] && 'cancelled' === ( ( (array) $e['data'] )['to'] ?? '' ) ) {
+				$cancelled_at = max( $cancelled_at, (int) strtotime( (string) $e['created_at'] ) );
+			}
+		}
+		foreach ( $order->get_refunds() as $refund ) {
+			$created = $refund->get_date_created();
+			if ( null !== $created && $created->getTimestamp() >= $cancelled_at ) {
+				return null; // Mağaza iptalden sonra iade yaptı: iş bitti.
+			}
+		}
+		return array( 'text' => RefundHint::sentence( $r, $order ) );
 	}
 
 	// ------------------------------------------------------------------------------------------------ yardımcılar
