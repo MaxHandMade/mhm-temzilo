@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Kova + özne başına sabit pencere sayacı. Anahtar: mhmappt_{kova}_{md5(özne)}_{floor(zaman/pencere)}.
- * Harici nesne önbelleği varsa wp_cache_add + wp_cache_incr (grup mhmappt), yoksa transient.
+ * Harici nesne önbelleği varsa wp_cache_add + wp_cache_incr (grup mhmappt), yoksa transient satırında tek ifadelik artış.
  */
 final class RateLimit {
 
@@ -36,10 +36,39 @@ final class RateLimit {
 			$n = wp_cache_incr( $key, 1, self::CACHE_GROUP );
 			$n = false === $n ? 1 : (int) $n;
 		} else {
-			$n = (int) get_transient( $key ) + 1;
-			set_transient( $key, $n, $ttl );
+			$n = self::increment( $key, $ttl );
 		}
 		return $n <= $limit;
+	}
+
+	/**
+	 * Nesne önbelleği yokken tek ifadede artırır (1.4.0): "oku, bir ekle, yaz" aynı anda gelen istekleri tek sayardı.
+	 * Satırlar WordPress transient biçimindedir; `get_transient()` okur, süresi dolunca WordPress siler.
+	 *
+	 * @param string $key Anahtar.
+	 * @param int    $ttl Ömür (sn).
+	 * @return int Yeni değer; veritabanı hatasında 0 (istek geçer).
+	 */
+	private static function increment( string $key, int $ttl ): int {
+		global $wpdb;
+		$name = '_transient_' . $key;
+		$done = $wpdb->query( $wpdb->prepare( 'INSERT INTO %i (option_name, option_value, autoload) VALUES (%s, \'1\', \'off\') ON DUPLICATE KEY UPDATE option_value = LAST_INSERT_ID(CAST(option_value AS UNSIGNED) + 1)', $wpdb->options, $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- atomik artış; WordPress API'sinde karşılığı yok, önbellek aşağıda güncellenir.
+		if ( ! $done ) {
+			return 0;
+		}
+		// Etkilenen satır: 1 = yeni satır, 2 = var olan artırıldı (yeni değer LAST_INSERT_ID ile döner).
+		$n = 1 === $done ? 1 : (int) $wpdb->insert_id;
+		if ( 1 === $done ) {
+			add_option( '_transient_timeout_' . $key, time() + $ttl, '', false );
+		}
+		// Bu sürecin seçenek önbelleği eski değeri ya da "yok" bilgisini tutuyor olabilir.
+		wp_cache_set( $name, (string) $n, 'options' );
+		$missing = wp_cache_get( 'notoptions', 'options' );
+		if ( is_array( $missing ) && isset( $missing[ $name ] ) ) {
+			unset( $missing[ $name ] );
+			wp_cache_set( 'notoptions', $missing, 'options' );
+		}
+		return $n;
 	}
 
 	/**

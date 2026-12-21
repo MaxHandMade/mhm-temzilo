@@ -75,6 +75,83 @@ class RateLimitTest extends TemziloTestCase {
 		$this->assertSame( 2, (int) get_transient( $key ) );
 	}
 
+	private static function transient_key( string $subject ): string {
+		return 'mhmappt_unit_' . md5( $subject ) . '_' . (int) floor( Clock::now()->getTimestamp() / 60 );
+	}
+
+	/**
+	 * (1.4.0) Aynı anda gelen başka isteğin artışı kaybolmaz: bu sürecin bellekteki eski değeri değil, tablodaki değer artar.
+	 */
+	public function test_a_parallel_hit_is_not_lost(): void {
+		global $wpdb;
+		$key = self::transient_key( 'subj-r' );
+		RateLimit::hit( 'unit', 'subj-r', 5, 60 );
+		$this->assertSame( 1, (int) get_transient( $key ) ); // Değer artık süreç belleğinde.
+		$wpdb->update( $wpdb->options, array( 'option_value' => '5' ), array( 'option_name' => '_transient_' . $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- test: başka süreç.
+
+		$this->assertFalse( RateLimit::hit( 'unit', 'subj-r', 5, 60 ), 'altıncı istek' );
+		$this->assertSame( 6, (int) get_transient( $key ) );
+		$this->assertFalse( RateLimit::peek( 'unit', 'subj-r', 5, 60 ) );
+	}
+
+	/**
+	 * (1.4.0) Başka süreç satırı bu süreç "yok" diye bellediğinde açmışsa da sayaç kaldığı yerden sürer.
+	 */
+	public function test_a_row_opened_by_another_request_is_continued(): void {
+		global $wpdb;
+		$key = self::transient_key( 'subj-n' );
+		$this->assertTrue( RateLimit::peek( 'unit', 'subj-n', 1, 60 ) ); // "Yok" bilgisi bellekte.
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- test: başka süreç.
+			$wpdb->options,
+			array(
+				'option_name'  => '_transient_' . $key,
+				'option_value' => '1',
+				'autoload'     => 'off',
+			)
+		);
+		$this->assertFalse( RateLimit::hit( 'unit', 'subj-n', 1, 60 ) );
+		$this->assertFalse( RateLimit::peek( 'unit', 'subj-n', 1, 60 ) );
+	}
+
+	/**
+	 * (1.4.0) Satırlar WordPress'in kendi süreli temizliğiyle silinebilir: süre satırı var, ikisi de otomatik yüklenmez.
+	 */
+	public function test_rows_expire_like_a_transient(): void {
+		global $wpdb;
+		$key = self::transient_key( 'subj-x' );
+		RateLimit::hit( 'unit', 'subj-x', 5, 60 );
+		RateLimit::hit( 'unit', 'subj-x', 5, 60 );
+		$timeout = (int) get_option( '_transient_timeout_' . $key );
+		$this->assertGreaterThan( time() + 60, $timeout );
+		$this->assertLessThanOrEqual( time() + 120, $timeout );
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT option_name, autoload FROM %i WHERE option_name LIKE %s', $wpdb->options, '%' . $wpdb->esc_like( $key ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- test.
+		$this->assertCount( 2, $rows );
+		foreach ( $rows as $row ) {
+			$this->assertSame( 'off', $row->autoload, $row->option_name );
+		}
+		update_option( '_transient_timeout_' . $key, time() - 1 );
+		delete_expired_transients( true );
+		wp_cache_flush();
+		$this->assertFalse( get_option( '_transient_' . $key ) );
+	}
+
+	/**
+	 * (1.4.0) Sayaç yazılamıyorsa istek geçer: hız sınırı müşteriyi veritabanı hatası yüzünden dışarıda bırakmaz.
+	 */
+	public function test_database_error_lets_the_request_through(): void {
+		global $wpdb;
+		$break = static fn( string $sql ): string => false !== strpos( $sql, 'mhmappt_unit_' ) && 0 === stripos( ltrim( $sql ), 'INSERT' ) ? 'INSERT INTO no_such_table_x VALUES (1)' : $sql;
+		add_filter( 'query', $break );
+		$quiet = $wpdb->suppress_errors( true );
+		try {
+			$this->assertTrue( RateLimit::hit( 'unit', 'subj-e', 1, 60 ) );
+			$this->assertTrue( RateLimit::hit( 'unit', 'subj-e', 1, 60 ) );
+		} finally {
+			$wpdb->suppress_errors( $quiet );
+			remove_filter( 'query', $break );
+		}
+	}
+
 	public function test_object_cache_path(): void {
 		wp_using_ext_object_cache( true );
 		try {
