@@ -107,6 +107,7 @@ final class RefundHint {
 		);
 		$want = max( 1, count( $rows ) );
 
+		$half   = 0.5 / 10 ** wc_get_price_decimals(); // Yarım kuruş payı: kayan nokta toplamı eşitliği kaçırmasın.
 		$units  = 0;
 		$amount = 0.0;
 		foreach ( $refunds as $refund ) {
@@ -124,13 +125,13 @@ final class RefundHint {
 				if ( null === $r->orderItemId || ! $line instanceof \WC_Order_Item_Product || absint( $line->get_meta( '_refunded_item_id' ) ) !== $r->orderItemId ) {
 					continue;
 				}
-				$qty     = (int) abs( $line->get_quantity() );
-				$units  += $qty > 0 ? $qty : (int) $after;
-				$amount += abs( (float) $line->get_total() + (float) $line->get_total_tax() );
+				$back    = abs( (float) $line->get_total() + (float) $line->get_total_tax() );
+				$whole   = null !== $due && $due > 0.0 ? (int) floor( ( $back + $half ) / $due ) : 0; // Adetsiz yazılmış tam tutar.
+				$units  += max( (int) abs( $line->get_quantity() ), $whole, (int) $after );
+				$amount += $back;
 			}
 		}
-		// Yarım kuruş payı: kayan nokta toplamı eşitliği kaçırmasın.
-		return $units >= $want || ( null !== $due && $due > 0.0 && $amount + 0.5 / 10 ** wc_get_price_decimals() >= $due * $want );
+		return $units >= $want || ( null !== $due && $due > 0.0 && $amount + $half >= $due * $want );
 	}
 
 	/**

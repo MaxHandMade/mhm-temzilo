@@ -251,6 +251,20 @@ class DetailRefundHintTest extends TemziloTestCase {
 	}
 
 	/**
+	 * Biri adetsiz ama tam tutarlı (iptalden önce), öteki adetli ve kesintili iki iade: iki randevu da kapanmıştır.
+	 */
+	public function test_a_full_amount_and_a_reduced_unit_settle_two_bookings(): void {
+		[ $oid, $item, $ids ] = $this->paid_line( array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ) );
+		$this->refund_line( $oid, $item, 0, 50.0, '2026-11-16T05:00:00+00:00' );
+		$this->cancel( $ids[0] );
+		$this->cancel( $ids[1] );
+		$this->assertSame( self::PAID, $this->detail( $ids[1] )['refund_hint']['text'] ?? '', 'biri hâlâ bekliyor' );
+		$this->refund_line( $oid, $item, 1, 40.0, '2026-11-16T06:05:00+00:00' );
+		$this->assertNull( $this->detail( $ids[0] )['refund_hint'] );
+		$this->assertNull( $this->detail( $ids[1] )['refund_hint'] );
+	}
+
+	/**
 	 * Mağaza kesintili iade edebilir (politika): iptalden sonra kaleme yapılan iade tutarı düşük de olsa iş bitmiştir.
 	 */
 	public function test_a_partial_refund_after_the_cancellation_settles_it(): void {
