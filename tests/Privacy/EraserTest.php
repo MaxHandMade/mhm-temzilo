@@ -10,7 +10,9 @@ namespace MhmTemzilo\Tests\Privacy;
 
 use MhmTemzilo\Admin\Csv;
 use MhmTemzilo\Admin\RestController;
+use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Privacy\Eraser;
+use MhmTemzilo\Privacy\Exporter;
 use MhmTemzilo\Reservation\EventLog;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Tests\Support\CheckoutFixtures;
@@ -57,7 +59,7 @@ class EraserTest extends TemziloTestCase {
 			array(
 				'items_removed'  => true,
 				'items_retained' => false,
-				'messages'       => array(),
+				'messages'       => array( $this->still_booked( $ids[0] ) ),
 				'done'           => true,
 			),
 			$out
@@ -251,6 +253,127 @@ class EraserTest extends TemziloTestCase {
 		$this->assertSame( '', $r->customerPhone );
 		$this->assertNull( $r->sessionHash );
 		$this->assertNull( $r->ipHash );
+	}
+
+	public function test_erasing_an_upcoming_booking_is_reported(): void {
+		$ahead     = $this->make_bookings( 1, 'ayse@example.test' )[0];
+		$past      = $this->make_bookings( 1, 'ayse@example.test', '2026-11-10T07:00:00Z' )[0];
+		$cancelled = $this->make_bookings( 1, 'ayse@example.test', '2026-12-02T07:00:00Z' )[0];
+		ReservationRepository::setStatus( $cancelled, 'cancelled' );
+
+		$out = Eraser::erase( 'ayse@example.test' );
+
+		$this->assertSame( array( $this->still_booked( $ahead ) ), $out['messages'] );
+		$this->assertFalse( $out['items_retained'] );
+		$this->assertSame( 3, $this->count_blank( array( $ahead, $past, $cancelled ) ) );
+	}
+
+	public function test_failed_erasure_does_not_claim_the_details_are_gone(): void {
+		$this->make_bookings( 1, 'ayse@example.test' );
+		$break = static fn( string $q ): string => str_contains( $q, "customer_name = ''" ) && str_starts_with( $q, 'UPDATE' ) ? 'BOZUK SORGU' : $q;
+		$quiet = $GLOBALS['wpdb']->suppress_errors( true );
+		add_filter( 'query', $break );
+		$out = Eraser::erase( 'ayse@example.test' );
+		remove_filter( 'query', $break );
+		$GLOBALS['wpdb']->suppress_errors( $quiet );
+		$this->assertTrue( $out['items_retained'] );
+		$this->assertStringNotContainsString( 'still booked', implode( ' ', $out['messages'] ) );
+	}
+
+	public function test_order_erasure_leaves_a_note(): void {
+		[ $order_id, $ids ] = $this->booked_order( TestCardGateway::ID, 'confirmed', 'paid', null, array( '2026-11-10T07:00:00Z', '2026-11-25T07:00:00Z' ) );
+		$order              = wc_get_order( $order_id );
+		$this->assertInstanceOf( \WC_Order::class, $order );
+		do_action( 'woocommerce_privacy_remove_order_personal_data', $order );
+		$notes = array_values( array_filter( $this->notes( $order_id ), static fn( string $n ): bool => str_contains( $n, 'still booked' ) ) );
+		$this->assertSame( array( $this->still_booked( $ids[1] ) ), $notes );
+	}
+
+	/** Siparişte düzeltilen adresin eskisi başkasınındır: o kişi ne randevuyu görür ne siler; eski kopya tablodan çıkar. */
+	public function test_old_address_does_not_reach_the_new_owner(): void {
+		[ $order_id, $ids ] = $this->booked_order( TestCardGateway::ID, 'confirmed', 'paid', null, array( '2026-11-25T07:00:00Z' ) );
+		$this->copy( $ids[0], 'eski@example.test' );
+		$this->bill( $order_id, 'yeni@example.test' );
+		$found = static fn( string $email ): bool => in_array( 'mhmtemzilo-reservation-' . $ids[0], array_column( Exporter::export( $email )['data'], 'item_id' ), true );
+		$this->assertFalse( $found( 'eski@example.test' ) );
+
+		$out = Eraser::erase( 'eski@example.test' );
+
+		$this->assertSame( array( array(), false, true ), array( $out['messages'], $out['items_retained'], $out['done'] ) );
+		$this->assertFalse( ReservationRepository::isAnonymised( $ids[0] ) );
+		$row = $this->raw_row( $ids[0] );
+		$this->assertSame( array( 'yeni@example.test', 'Ayşe Yılmaz', '+905551112233' ), array( $row['customer_email'], $row['customer_name'], $row['customer_phone'] ) );
+		$this->assertTrue( $found( 'yeni@example.test' ) );
+		Eraser::erase( 'yeni@example.test' );
+		$this->assertSame( 1, $this->count_blank( $ids ) );
+	}
+
+	/** Siparişi olmayan, silinmiş ya da anonimleştirilmiş randevuda satırdaki adres tek kayıttır: 1.4.1'deki gibi eşleşir. */
+	public function test_old_address_still_matches_without_an_order(): void {
+		$manual         = $this->make_bookings( 1, 'ayse@example.test' )[0];
+		[ $gone, $a ]   = $this->booked_order( TestCardGateway::ID, 'confirmed', 'paid', null, array( '2026-11-25T07:00:00Z' ) );
+		[ $hidden, $b ] = $this->booked_order( TestCardGateway::ID, 'confirmed', 'paid', null, array( '2026-11-26T07:00:00Z' ) );
+		foreach ( array( $a[0], $b[0] ) as $id ) {
+			$this->copy( $id, 'ayse@example.test' );
+		}
+		global $wpdb;
+		$wpdb->update( \MhmTemzilo\Db\Schema::table( 'reservations' ), array( 'order_id' => 999999 ), array( 'id' => $a[0] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- test kurgusu: siparişi kalmamış satır.
+		$this->bill( $gone, 'baska@example.test' );
+		$this->bill( $hidden, 'deleted@site.invalid', 'yes' );
+
+		$out = Eraser::erase( 'ayse@example.test' );
+
+		$this->assertCount( 3, $out['messages'] );
+		$this->assertSame( 3, $this->count_blank( array( $manual, $a[0], $b[0] ) ) );
+	}
+
+	/**
+	 * İletinin beklenen metni.
+	 *
+	 * @param int $id Rezervasyon.
+	 */
+	private function still_booked( int $id ): string {
+		$r = ReservationRepository::find( $id );
+		$this->assertNotNull( $r );
+		return sprintf( 'MHM Temzilo: appointment #%1$d (%2$s) is still booked. Its customer details were erased, so the customer gets no more emails about it. Cancel it if it should not take place.', $id, Format::when( $r ) );
+	}
+
+	/**
+	 * Satırdaki kopyayı doldurur.
+	 *
+	 * @param int    $id    Rezervasyon.
+	 * @param string $email E-posta.
+	 */
+	private function copy( int $id, string $email ): void {
+		global $wpdb;
+		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- test kurgusu.
+			\MhmTemzilo\Db\Schema::table( 'reservations' ),
+			array(
+				'customer_name'  => 'Ayşe Yılmaz',
+				'customer_email' => $email,
+				'customer_phone' => '+905551112233',
+			),
+			array( 'id' => $id )
+		);
+	}
+
+	/**
+	 * Siparişin fatura bilgisini yazar.
+	 *
+	 * @param int    $order_id   Sipariş.
+	 * @param string $email      E-posta.
+	 * @param string $anonymised WooCommerce'in `_anonymized` değeri.
+	 */
+	private function bill( int $order_id, string $email, string $anonymised = '' ): void {
+		$o = $this->order( $order_id );
+		$o->set_billing_first_name( 'Ayşe' );
+		$o->set_billing_last_name( 'Yılmaz' );
+		$o->set_billing_phone( '+905551112233' );
+		$o->set_billing_email( $email );
+		if ( '' !== $anonymised ) {
+			$o->update_meta_data( '_anonymized', $anonymised );
+		}
+		$o->save();
 	}
 
 	public function test_admin_list_and_csv_handle_blank_customer_fields(): void {

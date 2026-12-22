@@ -30,6 +30,7 @@ namespace MhmTemzilo\Reservation;
 
 use MhmTemzilo\Availability\Units;
 use MhmTemzilo\Db\Schema;
+use MhmTemzilo\Notify\Contact;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Support\Clock;
 
@@ -229,6 +230,33 @@ final class ReservationRepository {
 				$evt = Schema::table( 'events' );
 				self::guard( $wpdb->query( $wpdb->prepare( 'INSERT INTO %i (reservation_id, type, actor, data, created_at) SELECT r.id, %s, \'system\', \'{}\', %s FROM %i r WHERE r.id IN (' . implode( ',', array_fill( 0, count( $keep ), '%d' ) ) . ') AND NOT EXISTS (SELECT 1 FROM %i x WHERE x.reservation_id = r.id AND x.type = %s)', array_merge( array( $evt, self::ANONYMISED, Clock::now()->format( 'Y-m-d H:i:s' ), $res ), $keep, array( $evt, self::ANONYMISED ) ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
 				return count( $locked );
+			},
+			static fn(): array => array()
+		);
+	}
+
+	/**
+	 * Satırdaki müşteri kopyasını siparişin güncel bilgisiyle yazar: düzeltilmiş eski adres tablodan çıkar. Boşaltılmış alan
+	 * boş kalır (`Contact::of`); `updated_at` bilerek değişmez.
+	 *
+	 * @param int $id Rezervasyon.
+	 * @return bool Yazıldı mı (false = satır yok ya da zaten güncel).
+	 * @throws \RuntimeException Veritabanı hatası.
+	 */
+	public static function refreshContact( int $id ): bool {
+		return self::transact(
+			static function () use ( $id ): bool {
+				global $wpdb;
+				$r = self::lockById( $id );
+				if ( null === $r ) {
+					return false;
+				}
+				$now = Contact::of( $r );
+				if ( array( $r->customerName, $r->customerEmail, $r->customerPhone ) === array_values( $now ) ) {
+					return false;
+				}
+				self::guard( $wpdb->query( $wpdb->prepare( 'UPDATE %i SET customer_name = %s, customer_email = %s, customer_phone = %s WHERE id = %d', Schema::table( 'reservations' ), $now['name'], $now['email'], $now['phone'], $id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuza yazma; WordPress API'si yok.
+				return true;
 			},
 			static fn(): array => array()
 		);
