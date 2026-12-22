@@ -701,4 +701,44 @@ class SetupProductTest extends TemziloTestCase {
 		$this->assertSame( 403, $this->post( 'product', array( 'name' => 'X' ) )->get_status() );
 		$this->assertSame( 403, $this->post( 'state', array( 'dismissed' => true ) )->get_status() );
 	}
+
+	/**
+	 * İndirimli ürün: sihirbaz normal fiyatı gösterir ve aynen kaydeder; indirim korunur.
+	 */
+	public function test_sale_price_survives_the_wizard(): void {
+		$e = new \WC_Product_Simple();
+		$e->set_name( 'İndirimli' );
+		$e->set_regular_price( '100' );
+		$e->set_sale_price( '80' );
+		$id    = $e->save();
+		$shown = \MhmTemzilo\Setup\SetupRest::summary( wc_get_product( $id ) )['price'];
+		$this->assertSame( '100', $shown, 'sihirbaz normal fiyatı gösterir' );
+		$list = array_column( \MhmTemzilo\Setup\SetupRest::get()->get_data()['candidates'], 'price', 'id' );
+		$this->assertSame( '100', $list[ $id ] ?? null, 'ürün listesi de normal fiyatı taşır' );
+
+		$res = $this->post(
+			'product',
+			array(
+				'productId'   => $id,
+				'price'       => $shown,
+				'durationMin' => 60,
+				'multi'       => false,
+			)
+		);
+		$this->assertSame( 200, $res->get_status() );
+		$p = wc_get_product( $id );
+		$this->assertSame( array( '100', '80', '80' ), array( $p->get_regular_price(), $p->get_sale_price(), $p->get_price() ) );
+
+		$this->post(
+			'product',
+			array(
+				'productId'   => $id,
+				'price'       => '120',
+				'durationMin' => 60,
+				'multi'       => false,
+			)
+		);
+		$p = wc_get_product( $id );
+		$this->assertSame( array( '120', '80' ), array( $p->get_regular_price(), $p->get_sale_price() ), 'normal fiyat değişir, indirim kalır' );
+	}
 }

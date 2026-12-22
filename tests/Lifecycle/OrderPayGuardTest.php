@@ -408,4 +408,26 @@ class OrderPayGuardTest extends TemziloTestCase {
 		$this->assertSame( 1, wc_notice_count( 'error' ) );
 		$this->assertStringNotContainsString( 'internal detail', (string) ( wc_get_notices( 'error' )[0]['notice'] ?? '' ) );
 	}
+
+	/**
+	 * Koşullar kutusu işaretlenmeden gönderilen form: WooCommerce isteği reddeder, randevu da değişmez.
+	 */
+	public function test_unticked_terms_leave_the_booking_untouched(): void {
+		[ $oid, $ids ]        = $this->booked_order( 'temzilo_card' );
+		$_POST['terms-field'] = '1';
+		try {
+			$this->pay( $oid, 'cod' );
+			$this->assertSame( 1, wc_notice_count( 'error' ), 'WooCommerce koşullar hatası' );
+			$r = $this->row( $ids[0] );
+			$this->assertSame( array( 'held', 'pending' ), array( $r->status, $r->paymentState ) );
+			$this->assertNotNull( $r->holdExpiresAt, 'süreli tutma kalır' );
+			$this->assertCount( 1, ReservationRepository::forOrder( $oid ) );
+			wc_clear_notices();
+			$_POST['terms'] = 'on';
+			OrderPayGuard::beforePay( $this->order( $oid ) );
+			$this->assertSame( 'on_site', ReservationRepository::forOrder( $oid, true )[0]->paymentState, 'işaretliyken eskisi gibi alınır' );
+		} finally {
+			unset( $_POST['terms-field'], $_POST['terms'] );
+		}
+	}
 }

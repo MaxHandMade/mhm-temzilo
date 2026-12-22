@@ -13,12 +13,14 @@ use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Front\OrderDisplay;
 use MhmTemzilo\Notify\Emails;
 use MhmTemzilo\Product\BookableProduct;
+use MhmTemzilo\Reservation\ChangesUsedException;
 use MhmTemzilo\Reservation\LockBusyException;
 use MhmTemzilo\Reservation\RefundHint;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SameOrderStartException;
 use MhmTemzilo\Reservation\SlotTakenException;
+use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Support\Fresh;
 use MhmTemzilo\Support\RateLimit;
 
@@ -356,7 +358,9 @@ final class RestController {
 		}
 
 		try {
-			$done = ReservationRepository::reschedule( $r->id, $start, true, true, (int) $req['expect_sequence'], 'customer' );
+			$done = ReservationRepository::reschedule( $r->id, $start, true, true, (int) $req['expect_sequence'], 'customer', Rules::load()->maxCustomerReschedules );
+		} catch ( ChangesUsedException $e ) {
+			return self::notAllowed( 'changes_used' );
 		} catch ( SlotTakenException $e ) {
 			return new \WP_Error( 'mhmtemzilo_slot_taken', __( 'This time was just taken. Please choose another time.', 'mhm-temzilo' ), array( 'status' => 409 ) );
 		} catch ( SameOrderStartException $e ) {

@@ -305,4 +305,21 @@ class SelfServiceRescheduleTest extends TemziloTestCase {
 			)
 		);
 	}
+
+	/**
+	 * Hak kilit altında yeniden sayılır: izin denetimini aynı anda geçen ikinci taşıma yazılmaz.
+	 */
+	public function test_change_limit_is_rechecked_under_the_lock(): void {
+		\MhmTemzilo\Schedule\Rules::save( array( 'maxCustomerReschedules' => 1 ) );
+		[ , $ids ] = $this->guest_booking();
+		$s         = $this->seq( $ids[0] );
+		$this->assertTrue( ReservationRepository::reschedule( $ids[0], new \DateTimeImmutable( '2026-11-17T08:00:00Z' ), true, false, $s, 'customer', 1 ) );
+		try {
+			ReservationRepository::reschedule( $ids[0], new \DateTimeImmutable( '2026-11-17T09:00:00Z' ), true, false, $s + 1, 'customer', 1 );
+			$this->fail( 'ikinci müşteri taşıması reddedilmeliydi' );
+		} catch ( \MhmTemzilo\Reservation\ChangesUsedException $e ) {
+			$this->assertSame( '2026-11-17 08:00:00', ReservationRepository::find( $ids[0] )->startsAt->format( 'Y-m-d H:i:s' ) );
+		}
+		$this->assertTrue( ReservationRepository::reschedule( $ids[0], new \DateTimeImmutable( '2026-11-17T09:00:00Z' ), false, false ), 'yönetici sınırsız' );
+	}
 }

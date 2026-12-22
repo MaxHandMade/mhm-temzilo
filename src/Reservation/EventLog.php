@@ -87,4 +87,19 @@ final class EventLog {
 		}
 		return $out;
 	}
+
+	/**
+	 * Müşterinin kullandığı değişiklik hakkı: kendi taşımaları ve yöneticinin "müşteri istedi" diye saydığı taşımalar.
+	 *
+	 * @param int $id Rezervasyon.
+	 */
+	public static function customerChanges( int $id ): int {
+		$n = 0;
+		foreach ( self::for( $id ) as $e ) {
+			if ( 'rescheduled' === $e['type'] && ( 'customer' === ( $e['data']['by'] ?? '' ) || ! empty( $e['data']['counted'] ) ) ) {
+				++$n;
+			}
+		}
+		return $n;
+	}
 }

@@ -261,4 +261,40 @@ class SelfServicePolicyTest extends TemziloTestCase {
 		Clock::freeze( self::utc( '2026-12-20 09:00:00' ) );
 		$this->assertFalse( Policy::anyAllowed( $o ) );
 	}
+
+	/**
+	 * Randevuya kapatılan ürün kendi müşteri kurallarını korur; silinen üründe genel kurallar geçer.
+	 */
+	public function test_closed_product_keeps_its_own_customer_rules(): void {
+		Rules::save(
+			array(
+				'selfServiceOn'     => true,
+				'selfCancelOn'      => true,
+				'cancelCutoffHours' => 1,
+			)
+		);
+		Clock::freeze( self::utc( '2026-12-19 10:00:00' ) ); // 24 saat önce.
+		$o = wc_create_order();
+
+		$no = $this->product( array( '_mhmappt_self_service' => 'no' ) );
+		$r1 = $this->reservation( $no->get_id(), array( 'order_id' => $o->get_id() ) );
+		$no->update_meta_data( '_mhmappt_enabled', 'no' );
+		$no->save();
+		$this->assertSame( 'disabled', Policy::decide( $r1, Policy::CANCEL, $o )->reason );
+		$this->assertFalse( Policy::canManage( $r1, $o ) );
+
+		$late = $this->product( array( '_mhmappt_cancel_cutoff_hours' => '48' ) );
+		$r2   = $this->reservation(
+			$late->get_id(),
+			array(
+				'order_id' => $o->get_id(),
+				'slots'    => array( self::utc( '2026-12-20 12:00:00' ) ),
+			)
+		);
+		$late->update_meta_data( '_mhmappt_enabled', 'no' );
+		$late->save();
+		$this->assertSame( 'past_cutoff', Policy::decide( $r2, Policy::CANCEL, $o )->reason, 'ürünün 48 saati geçerli' );
+		$late->delete( true );
+		$this->assertTrue( Policy::decide( $r2, Policy::CANCEL, $o )->allowed, 'silinen ürün: genel kural (1 saat)' );
+	}
 }

@@ -61,6 +61,9 @@ final class ReservationRepository {
 	/** Oturum/IP başına en çok etkin `held` sipariş (spec §15.8). */
 	public const HOLD_QUOTA = 2;
 
+	/** IP başına en çok havale bekleyen sipariş: tutma bir gün sürer, aynı ağdaki başka müşteriler kart sınırına takılmasın. */
+	public const TRANSFER_HOLDS_PER_IP = 10;
+
 	/** Anonimleştirme işaret olayının türü (`scrubPersonal` yazar, `isAnonymised` okur). */
 	public const ANONYMISED = 'anonymised';
 
@@ -456,16 +459,18 @@ final class ReservationRepository {
 	 * @param string             $by             Kim taşıdı: admin|customer (olaya `by` olarak yazılır). `customer` iken kilit altında:
 	 *                                           durum `confirmed` değilse false; aynı siparişin başka etkin satırı yeni başlangıçtaysa
 	 *                                           SameOrderStartException. `admin` yolu denetimsiz (1.2.1 davranışı).
+	 * @param int|null           $maxChanges     Müşterinin toplam değişiklik hakkı (null = denetleme); yalnız `customer`.
 	 * @return bool Uygulandı mı (false = bayat karar, hiçbir şey yazılmadı).
 	 * @throws SameOrderStartException Müşteri taşıması: kardeş randevu aynı başlangıçta.
+	 * @throws ChangesUsedException Müşteri taşıması: değişiklik hakkı bitti.
 	 * @throws SlotTakenException Yeni saat dolu.
 	 * @throws \LogicException Rezervasyon yok ya da etkin değil.
 	 */
-	public static function reschedule( int $id, \DateTimeImmutable $newStartUtc, bool $countChange, bool $notify, ?int $expectSequence = null, string $by = 'admin' ): bool {
+	public static function reschedule( int $id, \DateTimeImmutable $newStartUtc, bool $countChange, bool $notify, ?int $expectSequence = null, string $by = 'admin', ?int $maxChanges = null ): bool {
 		$new_start = $newStartUtc->setTimezone( new \DateTimeZone( 'UTC' ) );
 		$buffer    = Rules::load()->bufferMin;
 		return self::transact(
-			static function () use ( $id, $new_start, $countChange, $notify, $expectSequence, $buffer, $by ): bool {
+			static function () use ( $id, $new_start, $countChange, $notify, $expectSequence, $buffer, $by, $maxChanges ): bool {
 				global $wpdb;
 				$r = self::lockById( $id );
 				// Müşteri yalnız onaylı randevuyu taşır; başka durum bayat karardır (yönetici yolu değişmez).
@@ -477,6 +482,10 @@ final class ReservationRepository {
 				}
 				if ( null !== $expectSequence && $expectSequence !== $r->sequence ) {
 					return false;
+				}
+				// Hak kilit altında yeniden sayılır: izin denetimini aynı anda geçen iki istek sınırı aşamaz.
+				if ( 'customer' === $by && null !== $maxChanges && EventLog::customerChanges( $id ) >= $maxChanges ) {
+					throw new ChangesUsedException();
 				}
 				if ( 'customer' === $by && self::siblingStartsAt( $r, $new_start ) ) {
 					throw new SameOrderStartException();
@@ -1003,14 +1012,16 @@ final class ReservationRepository {
 	}
 
 	/**
-	 * Dışa aktarma satırları: `superseded` dışındaki tüm satırlar, başlangıca göre artan. Tarihler yerel ve uçlar dahil.
+	 * Dışa aktarma satırlarının bir sayfası: `superseded` dışındaki tüm satırlar, (starts_at, id) artan. Tarihler yerel ve
+	 * uçlar dahil. Toplam sınır yoktur: çağıran son satırı vererek boş sayfaya kadar ilerler (anahtar kümesi sayfalaması).
 	 *
-	 * @param string|null $fromLocal Y-m-d (null = sınırsız).
-	 * @param string|null $toLocal   Y-m-d (null = sınırsız).
-	 * @param int         $limit     En çok satır.
+	 * @param string|null      $fromLocal Y-m-d (null = sınırsız).
+	 * @param string|null      $toLocal   Y-m-d (null = sınırsız).
+	 * @param int              $limit     Sayfa boyu.
+	 * @param Reservation|null $after     Önceki sayfanın son satırı (null = ilk sayfa).
 	 * @return list<Reservation>
 	 */
-	public static function exportRows( ?string $fromLocal, ?string $toLocal, int $limit = 10000 ): array {
+	public static function exportRows( ?string $fromLocal, ?string $toLocal, int $limit = 1000, ?Reservation $after = null ): array {
 		global $wpdb;
 		$res  = Schema::table( 'reservations' );
 		$tz   = wp_timezone();
@@ -1025,7 +1036,8 @@ final class ReservationRepository {
 			$d  = \DateTimeImmutable::createFromFormat( '!Y-m-d', $toLocal, $tz );
 			$to = $d ? $d->modify( '+1 day' )->setTimezone( $utc )->format( self::FMT ) : $to;
 		}
-		return self::hydrate( $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE status <> 'superseded' AND starts_at >= %s AND starts_at < %s ORDER BY starts_at ASC, id ASC LIMIT %d", $res, $from, $to, max( 1, $limit ) ), ARRAY_A ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
+		$last = null === $after ? $from : max( $from, $after->startsAt->format( self::FMT ) );
+		return self::hydrate( $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE status <> 'superseded' AND starts_at >= %s AND starts_at < %s AND (starts_at > %s OR id > %d) ORDER BY starts_at ASC, id ASC LIMIT %d", $res, $last, $to, $last, null === $after ? 0 : $after->id, max( 1, $limit ) ), ARRAY_A ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
 	}
 
 	/**
@@ -1233,6 +1245,8 @@ final class ReservationRepository {
 		}
 		$res = Schema::table( 'reservations' );
 		$now = Clock::now()->format( self::FMT );
+		// Oturumda her tür tutma birlikte sayılır. IP'de (ortak ağ: mobil operatör, ofis) havale ile diğerleri AYRI sayılır.
+		$transfer = 'awaiting_transfer' === $req['payment_state'];
 		foreach ( array(
 			'session' => 'session_hash',
 			'ip'      => 'ip_hash',
@@ -1240,21 +1254,24 @@ final class ReservationRepository {
 			if ( null === $req[ $col ] ) {
 				continue;
 			}
+			$max = 'ip' === $scope && $transfer ? self::TRANSFER_HOLDS_PER_IP : self::HOLD_QUOTA;
 			// Düz okuma (boşluk kilidi yok): oturum/IP adlı kilidi altındayız, anlık görüntü kilitten sonra başladı.
 			// Süresi geçmiş tutma (süpürücü geç kalmış) sayılmaz.
 			$n = (int) self::scalar(
 				$wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
 					$wpdb->prepare(
-						"SELECT COUNT(DISTINCT order_id) FROM %i WHERE %i = %s AND status = 'held' AND order_id <> %d AND (hold_expires_at IS NULL OR hold_expires_at > %s)",
+						"SELECT COUNT(DISTINCT order_id) FROM %i WHERE %i = %s AND status = 'held' AND order_id <> %d AND (hold_expires_at IS NULL OR hold_expires_at > %s) AND (%d = 1 OR (payment_state = 'awaiting_transfer') = %d)",
 						$res,
 						$col,
 						$req[ $col ],
 						$except,
-						$now
+						$now,
+						'session' === $scope ? 1 : 0,
+						$transfer ? 1 : 0
 					)
 				)
 			);
-			if ( $n >= self::HOLD_QUOTA ) {
+			if ( $n >= $max ) {
 				throw new HoldQuotaException( esc_html( $scope ), (int) $n );
 			}
 		}

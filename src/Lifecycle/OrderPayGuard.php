@@ -43,6 +43,11 @@ final class OrderPayGuard {
 		if ( ! $order instanceof \WC_Order || ! PaymentListener::isTemziloOrder( $order ) ) {
 			return;
 		}
+		// Koşullar kutusu işaretsiz: WooCommerce bu isteği az sonra kendisi reddeder (`WC_Form_Handler::pay_action`). Randevu
+		// önceden alınsaydı kapıda ödemede ödenmemiş sipariş süresiz onaylı randevu tutardı.
+		if ( ! empty( $_POST['terms-field'] ) && empty( $_POST['terms'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce'u kancadan önce WooCommerce doğrular; yalnız varlık denetimi, değer kullanılmaz.
+			return;
+		}
 		try {
 			self::expirePastHolds( $order->get_id() );
 			self::usePostedMethod( $order );

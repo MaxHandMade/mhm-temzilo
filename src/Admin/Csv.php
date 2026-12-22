@@ -27,6 +27,9 @@ final class Csv {
 
 	private const SEPARATOR = ';';
 
+	/** Tek sorguda okunan satır. */
+	private const PAGE = 1000;
+
 	/** Hücre başında her zaman önek gerektiren denetim karakterleri (spec: sekme, CR; ayrıca LF). */
 	private const CONTROL_LEADS = array( "\t", "\r", "\n" );
 
@@ -50,14 +53,24 @@ final class Csv {
 
 		$extra = self::extraColumns();
 		$lines = array( self::line( array_merge( self::headers(), array_keys( $extra ) ) ) );
-		foreach ( ReservationRepository::exportRows( $from, $to ) as $r ) {
-			$cells                    = array_map( array( self::class, 'cell' ), self::row( $r ) );
-			$cells[ self::PHONE_COL ] = self::phoneCell( $r->customerPhone ) ?? $cells[ self::PHONE_COL ];
-			foreach ( $extra as $make ) {
-				$cells[] = self::cell( self::extraValue( $make, $r ) );
+		wp_raise_memory_limit( 'admin' );
+		$last = null;
+		do {
+			$page = ReservationRepository::exportRows( $from, $to, self::PAGE, $last );
+			foreach ( $page as $r ) {
+				$cells                    = array_map( array( self::class, 'cell' ), self::row( $r ) );
+				$cells[ self::PHONE_COL ] = self::phoneCell( $r->customerPhone ) ?? $cells[ self::PHONE_COL ];
+				foreach ( $extra as $make ) {
+					$cells[] = self::cell( self::extraValue( $make, $r ) );
+				}
+				$lines[] = implode( self::SEPARATOR, $cells );
+				$last    = $r;
 			}
-			$lines[] = implode( self::SEPARATOR, $cells );
-		}
+			// Satır başına yüklenen siparişler bellekte birikmesin (kalıcı nesne önbelleğine dokunmaz).
+			if ( count( $page ) === self::PAGE && wp_cache_supports( 'flush_runtime' ) ) {
+				wp_cache_flush_runtime();
+			}
+		} while ( count( $page ) === self::PAGE );
 		return self::BOM . implode( "\r\n", $lines ) . "\r\n";
 	}
 
