@@ -9,6 +9,7 @@ namespace MhmTemzilo\Tests\Lifecycle;
 
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Lifecycle\HoldScheduler;
+use MhmTemzilo\Lifecycle\PaymentListener;
 use MhmTemzilo\Reservation\EventLog;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Support\Clock;
@@ -107,20 +108,16 @@ class OrderRevivedTest extends TemziloTestCase {
 		$this->assertSame( 'confirmed', $this->row( $ids[0] )->status );
 	}
 
-	/** Parası tamamen geri ödenmiş siparişin randevusu, durum elle ilerletilse de geri alınmaz. */
+	/** Parası tamamen geri ödenmiş siparişin randevusu, durum elle ilerletilse de kendiliğinden alınmaz; mağaza uyarılır (1.5.0 D). */
 	public function test_fully_refunded_order_does_not_get_its_booking_back(): void {
 		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null, array( self::SLOT ) );
 		$this->order( $oid )->update_status( 'processing' );
 		$this->order( $oid )->update_status( 'cancelled' );
-		wc_create_refund(
-			array(
-				'order_id' => $oid,
-				'amount'   => $this->order( $oid )->get_total(),
-			)
-		);
+		$this->refund( $oid );
 		$this->order( $oid )->update_status( 'completed' );
-		$this->assertSame( 'cancelled', $this->row( $ids[0] )->status );
-		$this->assertSame( array(), $this->conflicts );
+		$this->assertSame( array( 'conflict' ), $this->statuses( $ids ) );
+		$this->assertSame( 0, $this->units( $ids[0] ) );
+		$this->assertSame( array( 'refunded_order_active' ), array_column( $this->conflicts, 2 ) );
 	}
 
 	public function test_booking_cancelled_by_a_person_stays_cancelled(): void {
@@ -344,5 +341,232 @@ class OrderRevivedTest extends TemziloTestCase {
 		$this->order( $oid )->update_status( 'processing' );
 		$this->assertSame( array( 'conflict', 'confirmed' ), $this->statuses( $ids ) );
 		$this->assertSame( 0, $this->units( $ids[0] ) );
+	}
+
+	// ------------------------------------------------- iade edilmiş sipariş yeniden etkinleşir (1.5.0 D)
+
+	/**
+	 * Ödenmiş, onaylı randevulu sipariş; satırlar kaleme bağlı, saat başına 100.
+	 *
+	 * @param int      $hours Saat sayısı.
+	 * @param int|null $qty   Kalem adedi (null = saat sayısı).
+	 * @param float    $extra Aynı siparişteki öteki ürünün tutarı.
+	 * @return array{0:int,1:list<int>}
+	 */
+	private function paid_order( int $hours = 2, ?int $qty = null, float $extra = 0.0 ): array {
+		global $wpdb;
+		$slots         = array_slice( array( self::SLOT, '2026-11-18T08:00:00Z', '2026-11-18T09:00:00Z' ), 0, $hours );
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null, $slots );
+		$o             = $this->order( $oid );
+		$item          = array_values( $o->get_items() )[0];
+		$qty           = $qty ?? $hours;
+		$item->set_quantity( $qty );
+		$item->set_subtotal( (string) ( 100 * $qty ) );
+		$item->set_total( (string) ( 100 * $qty ) );
+		$item->save();
+		if ( $extra > 0 ) {
+			$other = new \WC_Order_Item_Product();
+			$other->set_name( 'Krem' );
+			$other->set_quantity( 1 );
+			$other->set_subtotal( (string) $extra );
+			$other->set_total( (string) $extra );
+			$o->add_item( $other );
+		}
+		$o->set_total( (string) ( 100 * $qty + $extra ) );
+		$o->save();
+		foreach ( $ids as $id ) {
+			$wpdb->update( Schema::table( 'reservations' ), array( 'order_item_id' => $item->get_id() ), array( 'id' => $id ) );
+		}
+		$this->order( $oid )->update_status( 'processing' );
+		return array( $oid, $ids );
+	}
+
+	/**
+	 * İade: tutarsız = kalan paranın tamamı; `$units` ya da `$on_line` verilirse randevu kalemine yazılır.
+	 *
+	 * @param int        $oid     Sipariş.
+	 * @param float|null $amount  Tutar.
+	 * @param int        $units   İade edilen adet.
+	 * @param bool       $on_line Tutar kaleme yazılsın mı.
+	 */
+	private function refund( int $oid, ?float $amount = null, int $units = 0, bool $on_line = false ): void {
+		$o    = $this->order( $oid );
+		$args = array(
+			'order_id' => $oid,
+			'amount'   => (string) ( $amount ?? $o->get_remaining_refund_amount() ),
+		);
+		if ( $units > 0 || $on_line ) {
+			$args['line_items'] = array(
+				array_key_first( $o->get_items() ) => array(
+					'qty'          => $units,
+					'refund_total' => (string) $amount,
+				),
+			);
+		}
+		$this->assertInstanceOf( \WC_Order_Refund::class, wc_create_refund( $args ) );
+	}
+
+	/**
+	 * Beklenen sonuç: durumlar + çakışma nedenleri (sırayla) + Temzilo notu sayısı; ardından ikinci "ödendi" sessizdir.
+	 *
+	 * @param int          $oid      Sipariş.
+	 * @param list<int>    $ids      Rezervasyonlar.
+	 * @param list<string> $statuses Durumlar.
+	 * @param list<string> $reasons  Çakışma nedenleri.
+	 */
+	private function assert_outcome( int $oid, array $ids, array $statuses, array $reasons ): void {
+		$text = array(
+			'refunded_order_active'        => 'had been fully refunded',
+			'partly_refunded_order_active' => 'part of this order had been refunded',
+		);
+		for ( $i = 0; $i < 2; $i++ ) {
+			$this->assertSame( $statuses, $this->statuses( $ids ) );
+			$this->assertSame( $reasons, array_column( $this->conflicts, 2 ) );
+			foreach ( $text as $reason => $needle ) {
+				$this->assertSame( in_array( $reason, $reasons, true ) ? 1 : 0, $this->noted( $oid, $needle ), $reason );
+			}
+			$this->assertCount( count( $reasons ), $this->sent_of( 'mhmappt_admin_conflict' ) );
+			foreach ( $this->sent_of( 'mhmappt_admin_conflict' ) as $mail ) {
+				$this->assertStringContainsString( self::FULL === $reasons ? 'otherwise cancel it' : 'cancel the others', $mail['body'] );
+				$this->assertStringNotContainsString( 'Refund the order', $mail['body'], 'parası zaten dönmüş' );
+			}
+			$this->assertSame( '', (string) $this->order( $oid )->get_meta( PaymentListener::META_REOPENED ) );
+			$this->order( $oid )->update_status( 'completed' );
+		}
+		foreach ( $ids as $k => $id ) {
+			$this->assertSame( 'confirmed' === $statuses[ $k ], $this->units( $id ) > 0 );
+		}
+	}
+
+	private const FULL   = array( 'refunded_order_active' );
+	private const PARTLY = array( 'partly_refunded_order_active' );
+
+	public function test_full_refund_after_cancel_warns(): void {
+		[ $oid, $ids ] = $this->paid_order();
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->refund( $oid );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assert_outcome( $oid, $ids, array( 'conflict', 'conflict' ), self::FULL );
+	}
+
+	public function test_full_refund_of_active_order_warns(): void {
+		[ $oid, $ids ] = $this->paid_order();
+		$this->refund( $oid );
+		$this->assertSame( 'refunded', $this->order( $oid )->get_status() );
+		$this->assertSame( array( 'cancelled', 'cancelled' ), $this->statuses( $ids ) );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assert_outcome( $oid, $ids, array( 'conflict', 'conflict' ), self::FULL );
+	}
+
+	public function test_kept_paid_status_after_full_refund_is_silent(): void {
+		add_filter( 'woocommerce_order_fully_refunded_status', '__return_empty_string' );
+		[ $oid, $ids ] = $this->paid_order();
+		$this->refund( $oid );
+		remove_filter( 'woocommerce_order_fully_refunded_status', '__return_empty_string' );
+		$this->assertSame( 'processing', $this->order( $oid )->get_status() );
+		$this->order( $oid )->update_status( 'completed' );
+		$this->assert_outcome( $oid, $ids, array( 'cancelled', 'cancelled' ), array() );
+	}
+
+	public function test_past_booking_is_not_reported(): void {
+		foreach ( array( 'cancelled', '' ) as $first ) {
+			Clock::freeze( new \DateTimeImmutable( '2026-11-16T06:00:00Z' ) );
+			$this->conflicts = array();
+			[ $oid, $ids ]   = $this->paid_order( 1 );
+			if ( $first ) {
+				$this->order( $oid )->update_status( $first );
+			}
+			$this->refund( $oid );
+			Clock::freeze( new \DateTimeImmutable( '2026-11-19T07:00:00Z' ) );
+			$this->order( $oid )->update_status( 'processing' );
+			$this->assert_outcome( $oid, $ids, array( 'cancelled' ), array() );
+		}
+	}
+
+	public function test_one_refunded_unit_books_nothing_and_warns(): void {
+		[ $oid, $ids ] = $this->paid_order();
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->refund( $oid, 100.0, 1 );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assert_outcome( $oid, $ids, array( 'conflict', 'conflict' ), self::PARTLY );
+	}
+
+	public function test_goodwill_refund_still_gives_all_times_back(): void {
+		[ $oid, $ids ] = $this->paid_order();
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->refund( $oid, 5.0 );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assert_outcome( $oid, $ids, array( 'confirmed', 'confirmed' ), array() );
+	}
+
+	public function test_refund_paid_in_parts_is_unclear(): void {
+		[ $oid, $ids ] = $this->paid_order();
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->refund( $oid, 60.0, 0, true );
+		$this->refund( $oid, 40.0, 0, true );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assert_outcome( $oid, $ids, array( 'conflict', 'conflict' ), self::PARTLY );
+	}
+
+	public function test_refund_of_the_hour_the_shop_cancelled_is_not_counted_twice(): void {
+		[ $oid, $ids ] = $this->paid_order( 3 );
+		$this->assertTrue( ReservationRepository::release( $ids[1], 'cancelled', array( 'reason' => 'admin' ) ) );
+		$this->refund( $oid, 100.0, 1 );
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assert_outcome( $oid, $ids, array( 'confirmed', 'cancelled', 'confirmed' ), array() );
+	}
+
+	public function test_refunded_then_pending_then_paid_warns(): void {
+		[ $oid, $ids ] = $this->paid_order();
+		$this->refund( $oid );
+		$this->order( $oid )->update_status( 'pending' );
+		$this->assertNotSame( '', (string) $this->order( $oid )->get_meta( PaymentListener::META_REOPENED ) );
+		$this->assertSame( array(), $this->conflicts, 'henüz ödenmedi' );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assert_outcome( $oid, $ids, array( 'conflict', 'conflict' ), self::FULL );
+	}
+
+	public function test_reopened_mark_goes_when_the_order_is_cancelled_instead(): void {
+		[ $oid ] = $this->paid_order();
+		$this->refund( $oid );
+		$this->order( $oid )->update_status( 'pending' );
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->assertSame( '', (string) $this->order( $oid )->get_meta( PaymentListener::META_REOPENED ) );
+		$this->assertSame( array(), $this->conflicts );
+	}
+
+	public function test_expired_row_of_a_refunded_order_is_not_booked(): void {
+		[ $oid, $ids ] = $this->booked_order( 'temzilo_card', 'held', 'pending', '+45 minutes', array( self::SLOT ) );
+		$this->assertTrue( ReservationRepository::release( $ids[0], 'expired' ) );
+		$this->refund( $oid );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assert_outcome( $oid, $ids, array( 'conflict' ), self::FULL );
+	}
+
+	public function test_plain_product_refund_without_line_is_unclear(): void {
+		[ $oid, $ids ] = $this->paid_order( 1, null, 100.0 );
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->refund( $oid, 100.0 );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assert_outcome( $oid, $ids, array( 'conflict' ), self::PARTLY );
+	}
+
+	public function test_fixed_price_line_refunded_is_settled(): void {
+		[ $oid, $ids ] = $this->paid_order( 2, 1, 50.0 );
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->refund( $oid, 100.0, 1 );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assert_outcome( $oid, $ids, array( 'cancelled', 'cancelled' ), array() );
+	}
+
+	/** Çakışma siparişle kapandı, sonra para tamamen iade edildi: tam iade kuralı önce gelir. */
+	public function test_full_refund_wins_over_the_earlier_conflict(): void {
+		[ $oid, $ids ] = $this->paid_order( 1 );
+		$this->into_conflict( $ids[0], 'superseded_paid' );
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->refund( $oid );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assert_outcome( $oid, $ids, array( 'conflict' ), self::FULL );
 	}
 }

@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 
 do_action( 'woocommerce_email_header', $email_heading, $email ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WC kancası.
 ?>
-<p><?php echo esc_html( \MhmTemzilo\Notify\Email\AdminConflict::reasonText( (string) $reason ) . ' ' . __( 'Refund the order or set a new time manually.', 'mhm-temzilo' ) ); ?></p>
+<p><?php echo esc_html( \MhmTemzilo\Notify\Email\AdminConflict::reasonText( (string) $reason ) . ' ' . \MhmTemzilo\Notify\Email\AdminConflict::adviceText( (string) $reason ) ); ?></p>
 <?php
 wc_get_template(
 	'emails/mhmtemzilo-booking-details.php',

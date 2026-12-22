@@ -22,7 +22,7 @@
 defined( 'ABSPATH' ) || exit;
 
 echo '= ' . esc_html( wp_strip_all_tags( $email_heading ) ) . " =\n\n";
-echo esc_html( wp_strip_all_tags( \MhmTemzilo\Notify\Email\AdminConflict::reasonText( (string) $reason ) . ' ' . __( 'Refund the order or set a new time manually.', 'mhm-temzilo' ) ) ) . "\n\n";
+echo esc_html( wp_strip_all_tags( \MhmTemzilo\Notify\Email\AdminConflict::reasonText( (string) $reason ) . ' ' . \MhmTemzilo\Notify\Email\AdminConflict::adviceText( (string) $reason ) ) ) . "\n\n";
 
 wc_get_template(
 	'emails/plain/mhmtemzilo-booking-details.php',
