@@ -11,7 +11,7 @@ use MhmTemzilo\Schedule\Rules;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase, WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- alan adları sözleşmeyle camelCase (spec §5).
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase, WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- alan ve yöntem adları sözleşmeyle camelCase (spec §5).
 
 /**
  * Bookable yerel tarihler: `bugün_yerel … bugün_yerel + horizonDays` (takvim günü, uçlar dahil); `leadHours` saat cinsinden anlıktır.

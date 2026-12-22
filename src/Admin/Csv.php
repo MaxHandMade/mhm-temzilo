@@ -68,11 +68,12 @@ final class Csv {
 				$lines[] = implode( self::SEPARATOR, $cells );
 				$last    = $r;
 			}
+			$full = count( $page ) === self::PAGE;
 			// Satır başına yüklenen siparişler bellekte birikmesin (kalıcı nesne önbelleğine dokunmaz).
-			if ( count( $page ) === self::PAGE && wp_cache_supports( 'flush_runtime' ) ) {
+			if ( $full && wp_cache_supports( 'flush_runtime' ) ) {
 				wp_cache_flush_runtime();
 			}
-		} while ( count( $page ) === self::PAGE );
+		} while ( $full );
 		return self::BOM . implode( "\r\n", $lines ) . "\r\n";
 	}
 

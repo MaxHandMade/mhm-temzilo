@@ -494,9 +494,13 @@ final class ReservationRepository {
 				$duration = (int) ( ( $r->endsAt->getTimestamp() - $r->startsAt->getTimestamp() ) / 60 );
 				$occ      = Schema::table( 'occupancy' );
 				$held     = (int) self::scalar( $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE reservation_id = %d', $occ, $id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
-				// Ara, eski birim sayısından korunur; birimi olmayan çakışma satırı güncel arayı alır.
-				$minutes = $held > 0 ? $held * Rules::STEP : $duration + ( $conflict ? $buffer : 0 );
-				$units   = Units::span( $new_start, $minutes, 0 );
+				if ( $held > 0 && $r->startsAt->getTimestamp() === $new_start->getTimestamp() ) {
+					$minutes = $held * Rules::STEP; // Yerinde kalıyor: molası da olduğu gibi kalır.
+				} else {
+					$minutes = Breaks::movingMinutes( $r, null === $r->orderId ? array() : self::forOrder( $r->orderId, true ), $held, $buffer );
+					self::handOverBreak( $r ); // Kabulden ÖNCE: yeni saat, önceki saate kalan molaya da çarpmamalı.
+				}
+				$units = Units::span( $new_start, $minutes, 0 );
 				// Taşımada kabul (K4): kendi satırları sayılmaz, satırın `capacity`'si sınıra girer ve yeniden damgalanmaz.
 				$seat = SeatPolicy::admit( Units::RESOURCE_ID, $r->productId, $new_start, $units, $r->capacity, $id );
 
@@ -569,6 +573,32 @@ final class ReservationRepository {
 	}
 
 	/**
+	 * İşlem içinde, satır kilitliyken ve birimleri silinmeden ÖNCE: arka arkaya saatlerin sonrakisi boşalıyorsa molası
+	 * öncekine geçer (`Breaks::handover`). Birimler silinip yeniden eklenmez, sahibi değişir; benzersiz anahtar etkilenmez.
+	 * Siparişin tamamını bırakan yollar ve tembel süre dolumu (isteyen o birimi alıyor) çağırmaz.
+	 *
+	 * @param Reservation $freed Boşalan satır.
+	 */
+	private static function handOverBreak( Reservation $freed ): void {
+		global $wpdb;
+		$buffer = Rules::load()->bufferMin;
+		if ( null === $freed->orderId || $buffer <= 0 ) {
+			return;
+		}
+		$plan = Breaks::handover( $freed, self::forOrder( $freed->orderId, true ), $buffer );
+		if ( null === $plan ) {
+			return;
+		}
+		// Yeni sahip kilit altında yeniden okunur: bu arada bırakıldıysa birimler sahipsiz kalmasın.
+		$to = self::lockById( $plan['to']->id );
+		if ( null === $to || ! $to->isActive() || $to->endsAt->getTimestamp() !== $plan['to']->endsAt->getTimestamp() ) {
+			return;
+		}
+		$in = implode( ',', array_fill( 0, count( $plan['units'] ), '%s' ) );
+		self::guard( $wpdb->query( $wpdb->prepare( "UPDATE %i SET reservation_id = %d WHERE resource_id = %d AND reservation_id = %d AND unit_start IN ({$in})", array_merge( array( Schema::table( 'occupancy' ), $to->id, Units::RESOURCE_ID, $freed->id ), $plan['units'] ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- `$in` yalnız yer tutucu; kendi doluluk tablomuza yazma, WordPress API'si yok.
+	}
+
+	/**
 	 * Durumu (ve isteğe bağlı ödeme durumunu) yazar. `held` dışı durumda tutma süresi temizlenir; FREEING durumuna geçişte
 	 * birimler de silinir (birim yalnız etkin satırda kalır). Durum aynıysa olay üretilmez.
 	 *
@@ -595,6 +625,7 @@ final class ReservationRepository {
 					throw new \LogicException( 'mhmtemzilo_reactivate_requires_claim' );
 				}
 				if ( in_array( $status, self::FREEING, true ) ) {
+					self::handOverBreak( $r );
 					self::deleteUnits( $id );
 				}
 				self::writeStatus( $r, $status, $paymentState, self::ctx( $ctx, $r->orderId ) );
@@ -624,6 +655,7 @@ final class ReservationRepository {
 				if ( ! self::expected( $r, $ctx ) ) {
 					return false;
 				}
+				self::handOverBreak( $r );
 				self::deleteUnits( $id );
 				self::writeStatus( $r, $status, null, self::ctx( $ctx, $r->orderId ) );
 				return true;
@@ -658,7 +690,9 @@ final class ReservationRepository {
 		$revive   = array_map( 'intval', (array) ( $ctx['cancelled_ids'] ?? array() ) );
 		$eligible = static fn( Reservation $r ): bool => in_array( $r->status, self::RECLAIMABLE, true ) || ( 'cancelled' === $r->status && in_array( $r->id, $revive, true ) );
 		// Yalnız çakışma iletisi için (ROLLBACK sonrası hangi dilimlerin dolu olduğu).
-		$for_err = array_values( array_filter( null === $orderId ? array( $row ) : self::forOrder( $orderId ), $eligible ) );
+		$known   = null === $orderId ? array( $row ) : self::forOrder( $orderId );
+		$for_err = array_values( array_filter( $known, $eligible ) );
+		$stayed  = array_values( array_filter( $known, static fn( Reservation $r ): bool => $r->isActive() ) );
 		return self::transact(
 			static function () use ( $id, $orderId, $ctx, $buffer, $payment, $eligible ): bool {
 				global $wpdb;
@@ -688,8 +722,17 @@ final class ReservationRepository {
 				$all     = array();
 				$refused = array();
 				$current = array();
+				$stay    = array_values( array_filter( $rows, static fn( Reservation $r ): bool => $r->isActive() ) );
+				$spans   = Breaks::spans( $targets, $stay, $buffer );
+				foreach ( $stay as $r ) {
+					// Bu saat boşalınca öndeki kardeşe geçen mola geri çekilir; ret olursa ROLLBACK geri getirir.
+					$gap = Breaks::gapAfter( $r, $targets );
+					if ( null !== $gap ) {
+						self::guard( $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE reservation_id = %d AND unit_start >= %s', Schema::table( 'occupancy' ), $r->id, $r->endsAt->modify( '+' . $gap . ' minutes' )->format( self::FMT ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi doluluk tablomuza yazma; WordPress API'si yok.
+					}
+				}
 				foreach ( $targets as $r ) {
-					$span                       = Units::span( $r->startsAt, self::minutes( $r ), $buffer );
+					$span                       = $spans[ $r->id ];
 					$current[ $r->productId ] ??= Capacity::forProduct( $r->productId );
 					try {
 						$seat = SeatPolicy::admit( Units::RESOURCE_ID, $r->productId, $r->startsAt, $span, $r->capacity, $r->id, null, $current[ $r->productId ] );
@@ -721,7 +764,7 @@ final class ReservationRepository {
 				}
 				return true;
 			},
-			static fn( string $unit ): array => self::takenFromSpans( self::rowSpans( $for_err, $buffer ), $unit, array_map( static fn( Reservation $r ): int => $r->id, $for_err ) ),
+			static fn( string $unit ): array => self::takenFromSpans( array_map( null, array_map( static fn( Reservation $r ): \DateTimeImmutable => $r->startsAt, $for_err ), Breaks::spans( $for_err, $stayed, $buffer ) ), $unit, array_map( static fn( Reservation $r ): int => $r->id, $known ) ),
 			null === $orderId ? array( self::resourceLock( Units::RESOURCE_ID ) ) : array( self::orderLock( $orderId ), self::resourceLock( Units::RESOURCE_ID ) )
 		);
 	}
@@ -1552,9 +1595,10 @@ final class ReservationRepository {
 		$current = Capacity::forProduct( $req['product_id'] );
 		$plan    = array();
 		$refused = array();
-		foreach ( $req['slots'] as $slot ) {
+		$spans   = Units::runs( $req['slots'], $req['duration'], $req['buffer'] );
+		foreach ( $req['slots'] as $i => $slot ) {
 			try {
-				$p = SeatPolicy::place( Units::RESOURCE_ID, $req['product_id'], $slot, Units::span( $slot, $req['duration'], $req['buffer'] ), $carry ?? $current, null, $sameOrderId, $current );
+				$p = SeatPolicy::place( Units::RESOURCE_ID, $req['product_id'], $slot, $spans[ $i ], $carry ?? $current, null, $sameOrderId, $current );
 			} catch ( SlotTakenException $e ) {
 				$refused = array_merge( $refused, $e->taken );
 				continue;
@@ -1621,6 +1665,7 @@ final class ReservationRepository {
 		$units    = array(); // Birim + sahibi rezervasyon + koltuk.
 		$all      = array();
 		$customer = $req['customer'];
+		$spans    = Units::runs( $req['slots'], $req['duration'], $req['buffer'] );
 		// Şema v5 sütunu yalnız göç bittiyse yazılır; aksi hâlde 1.2.1 sütun kümesi (spec §3.0.1).
 		$answers = Schema::columnsReady() ? array( 'answers' => self::encodeAnswers( $req['answers'] ) ) : array();
 		foreach ( $req['slots'] as $i => $slot ) {
@@ -1660,7 +1705,7 @@ final class ReservationRepository {
 			);
 			$id    = (int) $wpdb->insert_id;
 			$ids[] = $id;
-			foreach ( Units::span( $slot, $req['duration'], $req['buffer'] ) as $u ) {
+			foreach ( $spans[ $i ] as $u ) {
 				$units[] = array( $u, $id, $plan[ $i ]['seat'] );
 				$all[]   = $u;
 			}
@@ -2011,26 +2056,7 @@ final class ReservationRepository {
 	 * @return list<\DateTimeImmutable>
 	 */
 	private static function takenSlots( array $req, string $unit, array $exclude ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		$spans = array();
-		foreach ( $req['slots'] as $slot ) {
-			$spans[] = array( $slot, Units::span( $slot, $req['duration'], $req['buffer'] ) );
-		}
-		return self::takenFromSpans( $spans, $unit, $exclude );
-	}
-
-	/**
-	 * Satırların (kendi süresi + ara) dilim/birim çiftleri.
-	 *
-	 * @param list<Reservation> $rows   Satırlar.
-	 * @param int               $buffer Ara (dk).
-	 * @return list<array{0:\DateTimeImmutable,1:list<\DateTimeImmutable>}>
-	 */
-	private static function rowSpans( array $rows, int $buffer ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		$spans = array();
-		foreach ( $rows as $r ) {
-			$spans[] = array( $r->startsAt, Units::span( $r->startsAt, self::minutes( $r ), $buffer ) );
-		}
-		return $spans;
+		return self::takenFromSpans( array_map( null, $req['slots'], Units::runs( $req['slots'], $req['duration'], $req['buffer'] ) ), $unit, $exclude );
 	}
 
 	/**
@@ -2088,15 +2114,6 @@ final class ReservationRepository {
 			return $out;
 		}
 		return $fallback ? $fallback : array_map( static fn( array $s ): \DateTimeImmutable => $s[0], $spans );
-	}
-
-	/**
-	 * Satırın süresi (dk, ara hariç).
-	 *
-	 * @param Reservation $r Satır.
-	 */
-	private static function minutes( Reservation $r ): int {
-		return (int) ( ( $r->endsAt->getTimestamp() - $r->startsAt->getTimestamp() ) / 60 );
 	}
 
 	/**

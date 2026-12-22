@@ -255,7 +255,8 @@ class CsvTest extends TemziloTestCase {
 		$total = 10050;
 		for ( $at = 0; $at < $total; $at += 670 ) {
 			$rows = array();
-			for ( $n = $at; $n < min( $total, $at + 670 ); $n++ ) {
+			$end  = min( $total, $at + 670 );
+			for ( $n = $at; $n < $end; $n++ ) {
 				$rows[] = $wpdb->prepare( "(1, 0, '', %s, %s, 'completed', 'manual', '', %s, 'x', %s, '2026-01-01 00:00:00', '2026-01-01 00:00:00', 1)", gmdate( 'Y-m-d H:i:s', 1767225600 + 3600 * intdiv( $n, 7 ) ), gmdate( 'Y-m-d H:i:s', 1767227400 + 3600 * intdiv( $n, 7 ) ), 'K' . $n, md5( (string) $n ) );
 			}
 			$wpdb->query( "INSERT INTO $t (product_id, variation_id, location_text, starts_at, ends_at, status, payment_state, customer_email, customer_name, product_name, token, created_at, updated_at, capacity) VALUES " . implode( ',', $rows ) ); // phpcs:ignore WordPress.DB -- test verisi.

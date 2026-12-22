@@ -23,6 +23,8 @@ use MhmTemzilo\Tests\Support\TemziloTestCase;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- test kurgusu özel tabloyu doğrudan yazar.
 
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Reservation alanları sözleşmeyle camelCase.
+
 class CorrectedContactTest extends TemziloTestCase {
 
 	use CheckoutFixtures;

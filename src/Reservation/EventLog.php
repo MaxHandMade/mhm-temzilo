@@ -12,7 +12,7 @@ use MhmTemzilo\Support\Clock;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- imzalar sözleşmeyle $reservationId.
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- imzalar ve yöntem adları sözleşmeyle camelCase.
 
 /**
  * Olay satırı ekler/okur. `actor` = oturumdaki kullanıcı kimliği, yoksa `system`.

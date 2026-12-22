@@ -56,7 +56,7 @@ final class Eraser {
 	public static function erase( string $email, int $page = 1 ): array {
 		global $wpdb;
 		unset( $page );
-		$res = Schema::table( 'reservations' );
+		$res              = Schema::table( 'reservations' );
 		[ $where, $args ] = Owner::where( $email );
 		$ids              = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT r.id FROM %i r WHERE {$where} ORDER BY r.id ASC LIMIT %d", array_merge( array( $res ), $args, array( self::PAGE ) ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon/olay tablolarımız (WP kişisel veri aracı); WordPress API'si yok, tek seferlik sayfalı erişim.
 

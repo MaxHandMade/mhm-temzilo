@@ -145,6 +145,19 @@ class OrderRevivedTest extends TemziloTestCase {
 		$this->assertSame( 1, $this->noted( $oid, 'cancelled by an administrator' ) );
 	}
 
+	public function test_taken_back_order_still_warns_about_the_time_the_admin_cancelled(): void {
+		[ $oid, $ids ] = $this->partly_cancelled(
+			function ( int $oid ): void {
+				$this->order( $oid )->update_status( 'cancelled' );
+			}
+		);
+		$this->order( $oid )->update_status( 'completed' );
+		$status = array_count_values( array_map( fn( int $id ): string => $this->row( $id )->status, $ids ) );
+		$this->assertSame( array( 1, 2 ), array( $status['cancelled'] ?? 0, $status['confirmed'] ?? 0 ) );
+		$this->assertCount( 1, $this->conflicts, 'yalnız iptal edilen saat için, bir kez' );
+		$this->assertSame( 'admin_cancelled_paid', $this->conflicts[0][2] );
+	}
+
 	public function test_partly_cancelled_order_with_lowered_quantity_is_silent(): void {
 		$this->partly_cancelled(
 			function ( int $oid ): void {

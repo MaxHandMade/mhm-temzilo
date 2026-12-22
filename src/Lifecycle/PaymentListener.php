@@ -97,7 +97,7 @@ final class PaymentListener {
 	 */
 	public static function onPaid( $orderId ): void {
 		$orderId = (int) $orderId;
-		$state = self::settleState( $orderId );
+		$state   = self::settleState( $orderId );
 		if ( null === $state ) {
 			return;
 		}
@@ -279,13 +279,16 @@ final class PaymentListener {
 	 * @param int    $orderId Sipariş.
 	 * @param string $state   Yazılacak ödeme durumu: paid | on_site.
 	 * @throws LockBusyException Sipariş kilidi alınamadı.
+	 * @throws \LogicException Satır yeniden almaya uygun değil (arada iptal edildi).
 	 */
 	private static function settlePaid( int $orderId, string $state ): bool {
 		$rows = ReservationRepository::forOrder( $orderId );
 		if ( ! $rows ) {
 			return true;
 		}
-		$by = static fn( string ...$statuses ): array => array_values( array_filter( $rows, static fn( Reservation $r ): bool => in_array( $r->status, $statuses, true ) ) );
+		$by = static function ( string ...$statuses ) use ( &$rows ): array {
+			return array_values( array_filter( $rows, static fn( Reservation $r ): bool => in_array( $r->status, $statuses, true ) ) );
+		};
 
 		$stable = true;
 		foreach ( $by( 'held' ) as $r ) {
@@ -307,7 +310,11 @@ final class PaymentListener {
 		$expired = $by( 'expired' );
 		$undone  = array_values( array_filter( $by( 'cancelled' ), static fn( Reservation $r ): bool => 'order' === ( self::lastCancel( $r->id )['reason'] ?? null ) ) );
 		if ( $expired || $undone ) {
-			return self::takeBack( $orderId, $expired, $undone, $state ) && $stable;
+			$stable = self::takeBack( $orderId, $expired, $undone, $state ) && $stable;
+			$rows   = ReservationRepository::forOrder( $orderId );
+			if ( ! $stable || ! $by( 'held', 'confirmed' ) ) {
+				return $stable;
+			}
 		}
 		if ( 'paid' !== $state ) {
 			return $stable; // Kapıda ödemede para gelmedi: aşağıdaki "ödeme geldi" uyarıları geçersiz.
@@ -356,6 +363,8 @@ final class PaymentListener {
 	 * @param list<Reservation> $undone  Siparişle birlikte iptal edilmiş satırlar.
 	 * @param string            $state   Yazılacak ödeme durumu.
 	 * @return bool false = satır arada değişti, yeniden oku.
+	 * @throws LockBusyException Sipariş kilidi alınamadı.
+	 * @throws \LogicException Satır yeniden almaya uygun değil (arada iptal edildi).
 	 */
 	private static function takeBack( int $orderId, array $expired, array $undone, string $state ): bool { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$now    = Clock::now();
