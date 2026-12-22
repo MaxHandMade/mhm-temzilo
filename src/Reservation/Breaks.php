@@ -21,16 +21,47 @@ defined( 'ABSPATH' ) || exit;
 final class Breaks {
 
 	/**
-	 * Taşınan rezervasyonun yeni yerinde kaplayacağı süre (dk). Eski birim sayısı korunur; arkasında aynı siparişin saati
+	 * Taşınan rezervasyon `$start`'ta ne kaplar? Kardeş saatin hemen önüne gelirse molasızdır (molayı o saat taşır); hemen
+	 * arkasına gelirse öndekinin molası kalkar, mola kendisine geçer (K-015). Yanında kardeş yoksa eski birim sayısı korunur
+	 * (`alone`). Tam bitişik değilse (arada molasından kısa boşluk) katılım sayılmaz, saat dolu kalır.
+	 *
+	 * @param Reservation        $r        Taşınan rezervasyon.
+	 * @param list<Reservation>  $siblings Siparişin birim tutan satırları (kendisi olabilir, sayılmaz).
+	 * @param \DateTimeImmutable $start    Yeni başlangıç.
+	 * @param int                $held     Tuttuğu birim sayısı.
+	 * @param int                $buffer   Güncel ara (dk).
+	 * @return array{minutes:int,before:?Reservation} Kaplayacağı süre (dk) ve molası kalkacak öndeki kardeş.
+	 */
+	public static function place( Reservation $r, array $siblings, \DateTimeImmutable $start, int $held, int $buffer ): array {
+		$duration = self::minutes( $r );
+		$from     = $start->getTimestamp();
+		$before   = null;
+		$next     = false;
+		foreach ( $siblings as $s ) {
+			if ( $s->id === $r->id ) {
+				continue;
+			}
+			$next   = $next || $s->startsAt->getTimestamp() === $from + $duration * MINUTE_IN_SECONDS;
+			$before = $before ?? ( $s->endsAt->getTimestamp() === $from ? $s : null );
+		}
+		$minutes = $before ? max( $held * Rules::STEP, $duration + $buffer ) : self::alone( $r, $siblings, $held, $buffer );
+		return array(
+			'minutes' => $next ? $duration : $minutes,
+			'before'  => $before,
+		);
+	}
+
+	/**
+	 * Yeni yerinde yanında kardeş saat olmayan satırın süresi (dk). Eski birim sayısı korunur; arkasında aynı siparişin saati
 	 * olduğu için molasız (ya da kısa molalı) duran satır yeni yerinde güncel molayı alır. Birimi olmayan satır: süre, yalnız
 	 * `conflict` satırda güncel mola ile.
 	 *
 	 * @param Reservation       $r        Taşınan rezervasyon.
-	 * @param list<Reservation> $siblings Siparişin birim tutan satırları (kendisi olabilir, sayılmaz).
+	 * @param list<Reservation> $siblings Siparişin birim tutan satırları.
 	 * @param int               $held     Tuttuğu birim sayısı.
 	 * @param int               $buffer   Güncel ara (dk).
 	 */
-	public static function movingMinutes( Reservation $r, array $siblings, int $held, int $buffer ): int {
+	private static function alone( Reservation $r, array $siblings, int $held, int $buffer ): int {
 		$duration = self::minutes( $r );
 		if ( $held <= 0 ) {
 			return $duration + ( 'conflict' === $r->status ? $buffer : 0 );

@@ -500,8 +500,12 @@ final class ReservationRepository {
 				if ( $held > 0 && $r->startsAt->getTimestamp() === $new_start->getTimestamp() ) {
 					$minutes = $held * Rules::STEP; // Yerinde kalıyor: molası da olduğu gibi kalır.
 				} else {
-					$minutes = Breaks::movingMinutes( $r, null === $r->orderId ? array() : self::occupying( $r->orderId ), $held, $buffer );
+					$place   = Breaks::place( $r, null === $r->orderId ? array() : self::occupying( $r->orderId ), $new_start, $held, $buffer );
+					$minutes = $place['minutes'];
 					self::handOverBreak( $r ); // Kabulden ÖNCE: yeni saat, önceki saate kalan molaya da çarpmamalı.
+					if ( null !== $place['before'] ) {
+						self::dropBreak( $place['before'] ); // Ret olursa işlem geri alınır, mola yerinde kalır.
+					}
 				}
 				$units = Units::span( $new_start, $minutes, 0 );
 				// Taşımada kabul (K4): kendi satırları sayılmaz, satırın `capacity`'si sınıra girer ve yeniden damgalanmaz.
@@ -609,6 +613,21 @@ final class ReservationRepository {
 		}
 		$in = implode( ',', array_fill( 0, count( $plan['units'] ), '%s' ) );
 		self::guard( $wpdb->query( $wpdb->prepare( "UPDATE %i SET reservation_id = %d WHERE resource_id = %d AND reservation_id = %d AND unit_start IN ({$in})", array_merge( array( Schema::table( 'occupancy' ), $to->id, Units::RESOURCE_ID, $freed->id ), $plan['units'] ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- `$in` yalnız yer tutucu; kendi doluluk tablomuza yazma, WordPress API'si yok.
+	}
+
+	/**
+	 * İşlem içinde: arkasına aynı siparişin saati gelen satırın molasını siler (`Breaks::place`). Satır kilit altında yeniden
+	 * okunur; artık yer tutmuyorsa ya da bitişi değiştiyse dokunulmaz (kabul, güncel doluluğa göre karar verir).
+	 *
+	 * @param Reservation $before Yeni saatin hemen önündeki kardeş.
+	 */
+	private static function dropBreak( Reservation $before ): void {
+		global $wpdb;
+		$row = self::lockById( $before->id );
+		if ( null === $row || ! self::isOccupying( $row ) || $row->endsAt->getTimestamp() !== $before->endsAt->getTimestamp() ) {
+			return;
+		}
+		self::guard( $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE reservation_id = %d AND unit_start >= %s', Schema::table( 'occupancy' ), $row->id, $row->endsAt->format( self::FMT ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi doluluk tablomuza yazma, WordPress API'si yok.
 	}
 
 	/**

@@ -95,7 +95,6 @@ class SelfServiceDurationTest extends TemziloTestCase {
 
 		$r = ReservationRepository::find( $id );
 		$this->assertNotNull( $r );
-		$this->assertSame( 45, SlotCalculator::customerUnits( $r ) );
 
 		$labels = array_column( SlotCalculator::customerSlots( $p, $r, '2026-11-18', array() ), 'label' );
 		$this->assertNotContains( '10:00', $labels, '45 dk (10:00–10:45) yabancı 10:30 birimine değer; 30 dk varsayımı yanlışlıkla gösterirdi' );

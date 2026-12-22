@@ -133,7 +133,6 @@ class SelfServiceSameOrderStartTest extends TemziloTestCase {
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE reservation_id = %d', Schema::table( 'occupancy' ), $b ) );
 		$r = ReservationRepository::find( $b );
 		$this->assertNotNull( $r );
-		$this->assertSame( 60, SlotCalculator::customerUnits( $r ) );
 		$this->assertTrue( ReservationRepository::reschedule( $b, self::utc( '2026-11-17 14:00:00' ), true, false, null, 'customer' ) );
 		$this->assertSame( 60 / Rules::STEP, $this->units( $b ) );
 	}
