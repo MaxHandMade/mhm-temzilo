@@ -7,7 +7,7 @@ Requires PHP: 8.1
 Requires Plugins: woocommerce
 WC requires at least: 11.2
 WC tested up to: 11.4
-Stable tag: 1.4.1
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,6 +41,8 @@ never booked by more customers than the product allows (one by default).
 * Appointment detail: change the time (the new time is locked before the old one is released), cancel, mark completed or
   no-show, extend a bank-transfer payment window, full history.
 * Add appointments by hand (phone or walk-in bookings).
+* Calendar subscription: see your confirmed appointments in Google Calendar, Apple Calendar or Outlook through a secret
+  address that you add once. Cancelled appointments are removed at the next refresh. Off by default.
 * Working hours per weekday with several ranges, closed days and extra opening hours, booking rules (length, earliest and
   latest booking, break between appointments, payment hold times, reminder time).
 * Per-product settings on the product's Temzilo tab: slot length, minimum and maximum number of slots, per-slot or fixed
@@ -71,6 +73,10 @@ MHM Temzilo works with any payment method that supports the WooCommerce Checkout
 
 * WordPress personal data export and erasure include appointments and their history.
 * Personal details of past appointments are anonymised after a retention period you choose (default 24 months).
+* When you erase the details of a customer whose appointment is still ahead, WordPress shows you which appointment stays
+  booked, so you can cancel it.
+* The calendar subscription is off by default. Anyone who knows its secret address can see the appointments. The
+  customer's name is included only if you turn that on; phone number and email address never are.
 * Deleting the plugin keeps your data unless you turn on "Delete all Temzilo data when the plugin is deleted".
 * Booking answers are personal data: they are stored on the order and with the booking, are included in the WordPress
   export, and are erased or anonymised together with the booking (including after the retention period). Please do not
@@ -146,6 +152,14 @@ One link goes to a third party, and only when a customer clicks it: the "Google 
 
 No customer name, email address or phone number is part of the link. Nothing is sent until the customer clicks, and the customer then decides in Google Calendar whether to save the event. This is a service of Google LLC: [Terms of Service](https://policies.google.com/terms) · [Privacy Policy](https://policies.google.com/privacy).
 
+The calendar subscription is off by default. If you turn it on in Temzilo → Settings, your site offers a list of your appointments at a secret address. If you give that address to a calendar service or app (for example Google Calendar, Apple Calendar or Outlook), that service fetches the list from your site, on its own schedule. The list covers appointments from the last 30 days on and contains:
+
+* the service name, the start and end time, and the location, if you set one on the product,
+* the order number and your site name,
+* the customer's name, only if you turn on "Also show the customer's name".
+
+Phone numbers, email addresses and booking answers are never part of the list. Your site sends nothing by itself; the terms of the calendar service you choose apply to what it fetches. You can create a new address at any time, which stops the old one, or turn the subscription off.
+
 The calendar file (.ics) in the emails and on the appointment card is created on your own site and is not sent to any service.
 
 == Languages ==
@@ -166,6 +180,18 @@ To build the plugin from source, from a clean checkout run:
 `composer install --no-dev && npm ci && npm run build`
 
 == Changelog ==
+
+= 1.5.0 - 2026-12-23 =
+* New: calendar subscription. Turn it on in Temzilo → Settings and add the secret address to Google Calendar, Apple Calendar or Outlook; your confirmed appointments appear there. Off by default.
+* Fixed: when a break is set, a time that was moved away can be moved back next to the other times of the same order, also in front of them or between them.
+* Fixed: the break after a completed or no-show appointment stays when the next time of the same order is cancelled or moved.
+* Fixed: when you turn on reminders or change the reminder time, appointments that are already booked follow the new setting.
+* Fixed: when a refunded order becomes active again, its times are not booked again without telling you. You get an order note and an email, and decide. This also applies when only part of the order was refunded and it is not clear which times the customer keeps.
+* Fixed: cancelling or deleting an order also closes its appointments that are marked as conflict.
+* Fixed: erasing a customer's personal data tells you which upcoming appointments stay booked.
+* Fixed: when the email address in an order was corrected, the personal data tools no longer give or erase that appointment for the old address.
+* Fixed: a time that stayed blocked after an interrupted database connection becomes free again by itself.
+* Developers: `mhmtemzilo_conflict` can also carry the reasons `refunded_order_active` and `partly_refunded_order_active`.
 
 = 1.4.1 - 2026-12-22 =
 * Fixed: when a cancelled order is paid later, its appointment is booked again if the time is still free, with an order note. If the time is taken, the shop gets a warning email. An appointment that you or the customer cancelled is never booked again, but you are told that money arrived for it, also when only some of the times in the order were cancelled.
@@ -192,17 +218,12 @@ To build the plugin from source, from a clean checkout run:
 * Fixed: when nothing was paid (free or pay on site), the customer who cancels online is no longer told about refunding a payment.
 * Fixed: order items no longer show an empty "Appointment:" line when all their appointments are cancelled.
 
-= 1.3.1 - 2026-12-17 =
-* Fixed: tested with WordPress 7.2.
-* Fixed: times in the time pickers (checkout, change time, admin) follow the site's time format, like the order page and emails.
-* Fixed: the customer's change-time picker opens on the first bookable day (opening hours and lead time) instead of today.
-* Fixed: after a customer cancels online, keyboard focus moves to the confirmation message.
-* Fixed: the "Awaiting payment" counter on the Appointments screen is now called "Awaiting transfer"; it counts held bank transfers only.
-* Developers: the `mhmtemzilo_availability_slot` filter also receives `end`, the end time in the site's time format.
-
 Older versions are listed in the [full changelog](https://github.com/MaxHandMade/mhm-temzilo/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+See your appointments in your own calendar app (off by default), and fixes for moved times, reminders and refunded orders. No database change.
 
 = 1.4.1 =
 Customers can book back-to-back times when you use a break, and a cancelled order that is paid later gets its appointment back or a warning. No database change.

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Temzilo 1.4.1\n"
+"Project-Id-Version: MHM Temzilo 1.5.0\n"
 "Report-Msgid-Bugs-To: https://wpalemi.com\n"
 "Last-Translator: machine translation (Claude), pending native review\n"
 "Language-Team: French (France)\n"
@@ -39,20 +39,20 @@ msgid "MHM Temzilo is missing its dependencies (vendor/). Run composer install."
 msgstr "Il manque les dépendances de MHM Temzilo (vendor/). Exécutez composer install."
 
 #: src/Admin/Csv.php:87
-#: src/Privacy/Exporter.php:221
+#: src/Privacy/Exporter.php:222
 #: build/admin/schedule.js:9
 msgid "Date"
 msgstr "Date"
 
 #: src/Admin/Csv.php:88
-#: src/Privacy/Exporter.php:222
+#: src/Privacy/Exporter.php:223
 #: build/admin/appointments.js:2
 #: build/admin/detail.js:4
 msgid "Time"
 msgstr "Heure"
 
 #: src/Admin/Csv.php:89
-#: src/Privacy/Exporter.php:223
+#: src/Privacy/Exporter.php:224
 #: templates/emails/mhmtemzilo-booking-details.php:26
 #: templates/emails/plain/mhmtemzilo-booking-details.php:20
 #: build/admin/appointments.js:3
@@ -64,24 +64,24 @@ msgid "Service"
 msgstr "Service"
 
 #: src/Admin/Csv.php:90
-#: src/Privacy/Exporter.php:224
+#: src/Privacy/Exporter.php:225
 msgid "Name"
 msgstr "Nom"
 
 #: src/Admin/Csv.php:91
-#: src/Privacy/Exporter.php:225
+#: src/Privacy/Exporter.php:226
 #: build/admin/appointments.js:3
 msgid "Phone"
 msgstr "Téléphone"
 
 #: src/Admin/Csv.php:92
-#: src/Privacy/Exporter.php:226
+#: src/Privacy/Exporter.php:227
 #: build/admin/appointments.js:3
 msgid "Email"
 msgstr "E-mail"
 
 #: src/Admin/Csv.php:93
-#: src/Privacy/Exporter.php:227
+#: src/Privacy/Exporter.php:228
 msgid "Appointment status"
 msgstr "État du rendez-vous"
 
@@ -90,8 +90,8 @@ msgid "Payment status"
 msgstr "État du paiement"
 
 #: src/Admin/Csv.php:95
-#: src/Privacy/Exporter.php:195
-#: src/Privacy/Exporter.php:228
+#: src/Privacy/Exporter.php:196
+#: src/Privacy/Exporter.php:229
 msgid "Order no"
 msgstr "N° de commande"
 
@@ -160,7 +160,7 @@ msgstr "Temzilo"
 #: src/Front/OrderDisplay.php:766
 #: src/Front/OrderDisplay.php:810
 #: src/Front/OrderDisplay.php:836
-#: src/Privacy/Exporter.php:96
+#: src/Privacy/Exporter.php:97
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/setup.js:17
@@ -173,7 +173,7 @@ msgid "Setup"
 msgstr "Configuration"
 
 #: src/Admin/Menu.php:248
-#: src/Privacy/Exporter.php:80
+#: src/Privacy/Exporter.php:81
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:12
 msgid "Appointments"
@@ -192,85 +192,85 @@ msgstr "Chargement…"
 msgid "This screen needs JavaScript."
 msgstr "Cet écran nécessite JavaScript."
 
-#: src/Admin/RestController.php:450
+#: src/Admin/RestController.php:473
 msgid "The download link has expired. Reload the page and try again."
 msgstr "Le lien de téléchargement a expiré. Rechargez la page et réessayez."
 
-#: src/Admin/RestController.php:534
+#: src/Admin/RestController.php:557
 msgid "Customer name is required."
 msgstr "Le nom du client est obligatoire."
 
-#: src/Admin/RestController.php:594
+#: src/Admin/RestController.php:617
 msgid "This appointment was changed in the meantime. Reload and try again."
 msgstr "Ce rendez-vous a été modifié entre-temps. Rechargez et réessayez."
 
-#: src/Admin/RestController.php:624
+#: src/Admin/RestController.php:647
 msgid "An appointment can be marked completed or no-show only after it has started."
 msgstr "Un rendez-vous ne peut être marqué comme terminé ou absent qu’après son début."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:647
+#: src/Admin/RestController.php:670
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in conflict and held no time slot, so no time was freed. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo : la réservation #%1$d (%2$s) a été annulée par %3$s. Elle était en conflit et ne bloquait aucun créneau, aucun créneau n’a donc été libéré. La commande elle-même n’a pas été modifiée ; annulez-la ou remboursez-la dans WooCommerce si nécessaire."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:650
+#: src/Admin/RestController.php:673
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo : la réservation #%1$d (%2$s) a été annulée par %3$s. Le créneau est de nouveau libre. La commande elle-même n’a pas été modifiée ; annulez-la ou remboursez-la dans WooCommerce si nécessaire."
 
 #. translators: 1: number of hours, 2: new deadline (local date and time), 3: administrator display name
-#: src/Admin/RestController.php:704
+#: src/Admin/RestController.php:727
 #, php-format
 msgid "MHM Temzilo: the bank-transfer payment deadline was extended by %1$d hours to %2$s by %3$s."
 msgstr "MHM Temzilo : le délai de paiement par virement bancaire a été prolongé de %1$d heures jusqu’au %2$s par %3$s."
 
 #. translators: %s: parameter name
-#: src/Admin/RestController.php:748
+#: src/Admin/RestController.php:771
 #, php-format
 msgid "Missing parameter(s): %s"
 msgstr "Paramètre(s) manquant(s) : %s"
 
-#: src/Admin/RestController.php:833
+#: src/Admin/RestController.php:856
 msgid "Only an administrator can change whether booking data is deleted on uninstall."
 msgstr "Seul un administrateur ou une administratrice peut choisir si les données de réservation sont supprimées lors de la désinstallation."
 
 #. translators: %d: product ID
-#: src/Admin/RestController.php:1022
+#: src/Admin/RestController.php:1065
 #, php-format
 msgid "Product #%d"
 msgstr "Produit #%d"
 
-#: src/Admin/RestController.php:1120
+#: src/Admin/RestController.php:1163
 msgid "an administrator"
 msgstr "un administrateur ou une administratrice"
 
-#: src/Admin/RestController.php:1200
+#: src/Admin/RestController.php:1243
 msgid "That time is no longer available."
 msgstr "Ce créneau n’est plus disponible."
 
-#: src/Admin/RestController.php:1208
+#: src/Admin/RestController.php:1251
 msgid "Too many pending bookings."
 msgstr "Trop de réservations en attente."
 
-#: src/Admin/RestController.php:1210
+#: src/Admin/RestController.php:1253
 msgid "This booking is being updated. Please try again in a moment."
 msgstr "Cette réservation est en cours de mise à jour. Veuillez réessayer dans un instant."
 
-#: src/Admin/RestController.php:1229
+#: src/Admin/RestController.php:1272
 msgid "Not found."
 msgstr "Introuvable."
 
-#: src/Admin/RestController.php:1234
+#: src/Admin/RestController.php:1277
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr "Ce créneau est en dehors des horaires de travail ou ne correspond pas à la grille de 15 minutes."
 
-#: src/Admin/RestController.php:1239
+#: src/Admin/RestController.php:1282
 msgid "This appointment cannot be changed in its current status."
 msgstr "Ce rendez-vous ne peut pas être modifié dans son état actuel."
 
-#: src/Admin/RestController.php:1244
+#: src/Admin/RestController.php:1287
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr "Seul un blocage provisoire par virement bancaire non expiré peut être prolongé."
 
@@ -453,11 +453,11 @@ msgstr "PayTR marque les paiements réussis comme « %s », ce que WooCommerce n
 msgid "Your checkout page does not use the Checkout block, so bookable services cannot be purchased. Switch the checkout page to the Checkout block."
 msgstr "Votre page de validation de commande n’utilise pas le bloc « Validation de la commande », les services réservables ne peuvent donc pas être achetés. Passez la page de validation de commande au bloc « Validation de la commande »."
 
-#: src/Lifecycle/HoldScheduler.php:126
+#: src/Lifecycle/HoldScheduler.php:127
 msgid "MHM Temzilo: the booking hold ended before the payment was confirmed. The time slot has been released; the order was not cancelled because its payment method is not a bank transfer. If the payment is completed, the slot is booked again when free, otherwise it is marked as a conflict."
 msgstr "MHM Temzilo : le blocage provisoire de la réservation a pris fin avant la confirmation du paiement. Le créneau a été libéré ; la commande n’a pas été annulée car son moyen de paiement n’est pas un virement bancaire. Si le paiement est finalisé, le créneau sera de nouveau réservé s’il est libre, sinon il sera marqué comme conflit."
 
-#: src/Lifecycle/HoldScheduler.php:303
+#: src/Lifecycle/HoldScheduler.php:321
 msgid "MHM Temzilo: the bank transfer was not received before the booking deadline. The time slot has been released and the order cancelled."
 msgstr "MHM Temzilo : le virement bancaire n’a pas été reçu avant la date limite de réservation. Le créneau a été libéré et la commande annulée."
 
@@ -473,28 +473,28 @@ msgstr "Le créneau que vous avez choisi n’est plus disponible. Veuillez <a hr
 msgid "This order has been replaced by a newer order and can no longer be paid. Please <a href=\"%s\">go to the checkout page</a> to place a new order."
 msgstr "Cette commande a été remplacée par une commande plus récente et ne peut plus être payée. Veuillez <a href=\"%s\">vous rendre sur la page de validation de commande</a> pour passer une nouvelle commande."
 
-#: src/Lifecycle/PaymentListener.php:393
+#: src/Lifecycle/PaymentListener.php:533
 msgid "MHM Temzilo: payment arrived after the booking hold expired. The time slot was still free and has been booked again."
 msgstr "MHM Temzilo : le paiement est arrivé après l’expiration du blocage provisoire de la réservation. Le créneau était encore libre et a été réservé à nouveau."
 
-#: src/Lifecycle/PaymentListener.php:490
+#: src/Lifecycle/PaymentListener.php:624
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled by an administrator before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr "MHM Temzilo : le paiement est arrivé pour une réservation annulée par un administrateur ou une administratrice avant l’arrivée du paiement. Le créneau n’a pas été réservé à nouveau. Remboursez la commande ou définissez manuellement un nouveau créneau."
 
-#: src/Lifecycle/PaymentListener.php:527
+#: src/Lifecycle/PaymentListener.php:662
 msgid "MHM Temzilo: payment arrived for a booking that had been replaced by a newer order. The time slot was not booked again. Refund or reschedule manually."
 msgstr "MHM Temzilo : le paiement est arrivé pour une réservation qui avait été remplacée par une commande plus récente. Le créneau n’a pas été réservé à nouveau. Remboursez ou reprogrammez manuellement."
 
-#: src/Lifecycle/PaymentListener.php:530
+#: src/Lifecycle/PaymentListener.php:667
 msgid "MHM Temzilo: payment arrived after the booking hold expired and the time slot is taken by another booking. Refund or reschedule manually."
 msgstr "MHM Temzilo : le paiement est arrivé après l’expiration du blocage provisoire de la réservation et le créneau est pris par une autre réservation. Remboursez ou reprogrammez manuellement."
 
-#: src/Lifecycle/PaymentListener.php:586
+#: src/Lifecycle/PaymentListener.php:724
 msgid "MHM Temzilo: the booking could not be updated after repeated attempts because the order was busy. Check the booking of this order manually."
 msgstr "MHM Temzilo : la réservation n’a pas pu être mise à jour après plusieurs tentatives car la commande était occupée. Vérifiez manuellement la réservation de cette commande."
 
 #: src/Notify/Email/AdminConflict.php:21
-#: src/Notify/Email/AdminConflict.php:59
+#: src/Notify/Email/AdminConflict.php:81
 msgid "Booking conflict"
 msgstr "Conflit de réservation"
 
@@ -502,23 +502,23 @@ msgstr "Conflit de réservation"
 msgid "Sent to the shop when a paid order could not keep its time slot. Refund or set a new time manually."
 msgstr "Envoyé à la boutique lorsqu’une commande payée n’a pas pu conserver son créneau. Remboursez ou définissez manuellement un nouveau créneau."
 
-#: src/Notify/Email/AdminConflict.php:34
+#: src/Notify/Email/AdminConflict.php:35
 msgid "Payment arrived for a booking that had been replaced by a newer order, so the time slot was not booked again."
 msgstr "Le paiement est arrivé pour une réservation qui avait été remplacée par une commande plus récente, le créneau n’a donc pas été réservé à nouveau."
 
-#: src/Notify/Email/AdminConflict.php:37
+#: src/Notify/Email/AdminConflict.php:38
 msgid "Payment arrived for bookings that had been replaced by a newer order or cancelled by an administrator, so the time slots were not booked again."
 msgstr "Le paiement est arrivé pour des réservations qui avaient été remplacées par une commande plus récente ou annulées par un administrateur ou une administratrice, les créneaux n’ont donc pas été réservés à nouveau."
 
-#: src/Notify/Email/AdminConflict.php:40
+#: src/Notify/Email/AdminConflict.php:41
 msgid "Payment arrived for a booking that was cancelled by an administrator, so the time slot was not booked again."
 msgstr "Le paiement est arrivé pour une réservation annulée par un administrateur ou une administratrice, le créneau n’a donc pas été réservé à nouveau."
 
-#: src/Notify/Email/AdminConflict.php:45
+#: src/Notify/Email/AdminConflict.php:52
 msgid "Payment arrived after the booking hold expired and the time slot is now taken by another booking."
 msgstr "Le paiement est arrivé après l’expiration du blocage provisoire de la réservation et le créneau est désormais pris par une autre réservation."
 
-#: src/Notify/Email/AdminConflict.php:52
+#: src/Notify/Email/AdminConflict.php:74
 msgid "[{site_title}] Booking conflict: set a new time manually (order #{order_number})"
 msgstr "[{site_title}] Conflit de réservation : définissez manuellement un nouveau créneau (commande n° {order_number})"
 
@@ -626,41 +626,41 @@ msgstr "Ajouté manuellement"
 msgid "%1$s (%2$s)"
 msgstr "%1$s (%2$s)"
 
-#: src/Notify/Ics.php:103
+#: src/Notify/Ics.php:112
 msgid "Booking"
 msgstr "Réservation"
 
-#: src/Privacy/Eraser.php:43
+#: src/Privacy/Eraser.php:44
 #: src/Privacy/Exporter.php:46
 msgid "MHM Temzilo appointments"
 msgstr "Rendez-vous MHM Temzilo"
 
-#: src/Privacy/Eraser.php:79
+#: src/Privacy/Eraser.php:152
 msgid "MHM Temzilo: some appointment records could not be anonymised. Please try again."
 msgstr "MHM Temzilo : certains enregistrements de rendez-vous n’ont pas pu être anonymisés. Veuillez réessayer."
 
-#: src/Privacy/Exporter.php:93
+#: src/Privacy/Exporter.php:94
 msgid "Appointment history"
 msgstr "Historique des rendez-vous"
 
-#: src/Privacy/Exporter.php:97
+#: src/Privacy/Exporter.php:98
 msgid "Event"
 msgstr "Évènement"
 
-#: src/Privacy/Exporter.php:98
+#: src/Privacy/Exporter.php:99
 msgid "Recorded by"
 msgstr "Enregistré par"
 
-#: src/Privacy/Exporter.php:99
+#: src/Privacy/Exporter.php:100
 msgid "Recorded at (UTC)"
 msgstr "Enregistré le (UTC)"
 
-#: src/Privacy/Exporter.php:100
+#: src/Privacy/Exporter.php:101
 #: build/admin/detail.js:19
 msgid "Details"
 msgstr "Détails"
 
-#: src/Privacy/Exporter.php:229
+#: src/Privacy/Exporter.php:230
 msgid "Created (UTC)"
 msgstr "Créé le (UTC)"
 
@@ -788,38 +788,38 @@ msgid "Could not delete the exception."
 msgstr "Impossible de supprimer l’exception."
 
 #. translators: %d: maximum appointment length in minutes.
-#: src/Schedule/Rules.php:155
+#: src/Schedule/Rules.php:195
 #, php-format
 msgid "The appointment length must be at most %d minutes."
 msgstr "La durée du rendez-vous ne doit pas dépasser %d minutes."
 
 #. translators: %d: step in minutes.
-#: src/Schedule/Rules.php:192
+#: src/Schedule/Rules.php:232
 #, php-format
 msgid "The appointment length must be a multiple of %d minutes."
 msgstr "La durée du rendez-vous doit être un multiple de %d minutes."
 
 #. translators: %d: step in minutes.
-#: src/Schedule/Rules.php:194
+#: src/Schedule/Rules.php:234
 #, php-format
 msgid "The buffer must be a multiple of %d minutes."
 msgstr "Le temps tampon doit être un multiple de %d minutes."
 
-#: src/Schedule/Rules.php:199
+#: src/Schedule/Rules.php:239
 msgid "The appointment length must be at least 15 minutes."
 msgstr "La durée du rendez-vous doit être d’au moins 15 minutes."
 
-#: src/Schedule/Rules.php:202
+#: src/Schedule/Rules.php:242
 #: build/admin/schedule.js:13
 msgid "The latest booking day must be between 1 and 62 days ahead."
 msgstr "Le jour de réservation le plus éloigné doit être compris entre 1 et 62 jours à l’avance."
 
-#: src/Schedule/Rules.php:205
+#: src/Schedule/Rules.php:245
 #: build/admin/schedule.js:13
 msgid "The card payment hold must be at least 15 minutes."
 msgstr "Le blocage provisoire pour paiement par carte doit durer au moins 15 minutes."
 
-#: src/Schedule/Rules.php:208
+#: src/Schedule/Rules.php:248
 msgid "Hour and month values are out of range (data retention: 1 to 120 months)."
 msgstr "Les valeurs d’heures et de mois sont hors limites (conservation des données : 1 à 120 mois)."
 
@@ -915,8 +915,7 @@ msgstr[1] "%1$d moyens de paiement activés : %2$s."
 msgid "Turn one on in WooCommerce → Settings → Payments."
 msgstr "Activez-en un dans WooCommerce → Réglages → Paiements."
 
-#: templates/emails/mhmtemzilo-admin-conflict.php:26
-#: templates/emails/plain/mhmtemzilo-admin-conflict.php:25
+#: src/Notify/Email/AdminConflict.php:67
 msgid "Refund the order or set a new time manually."
 msgstr "Remboursez la commande ou définissez manuellement un nouveau créneau."
 
@@ -1022,6 +1021,7 @@ msgid "Google Calendar"
 msgstr "Google Agenda"
 
 #: templates/front/appointment-card.php:56
+#: build/admin/settings.js:3
 #: build/admin/setup.js:1
 msgid "(opens in a new tab)"
 msgstr "(s’ouvre dans un nouvel onglet)"
@@ -2897,8 +2897,8 @@ msgid "You can choose at most %d times; remove one to add another."
 msgstr "Vous pouvez choisir au maximum %d créneaux ; retirez-en un pour en ajouter un autre."
 
 #: src/Admin/Csv.php:96
-#: src/Privacy/Exporter.php:196
-#: src/Privacy/Exporter.php:236
+#: src/Privacy/Exporter.php:197
+#: src/Privacy/Exporter.php:237
 msgid "Answers"
 msgstr "Réponses"
 
@@ -2937,7 +2937,7 @@ msgstr "Réponses aux questions du service, indexées par ID de question."
 msgid "Database update pending. Booking questions are switched off until the update finishes; bookings keep working."
 msgstr "Mise à jour de la base de données en attente. Les questions de rendez-vous sont désactivées jusqu’à la fin de la mise à jour ; les rendez-vous continuent de fonctionner."
 
-#: src/Lifecycle/PaymentListener.php:491
+#: src/Lifecycle/PaymentListener.php:625
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr "MHM Temzilo : le paiement est arrivé pour un rendez-vous annulé avant la réception du paiement. Le créneau n’a pas été réservé de nouveau. Remboursez la commande ou définissez manuellement un nouveau créneau."
 
@@ -2998,12 +2998,12 @@ msgid "No"
 msgstr "Non"
 
 #. translators: %d: order number
-#: src/Privacy/Eraser.php:118
+#: src/Privacy/Eraser.php:126
 #, php-format
 msgid "Some booking answers could not be removed from order #%d. Remove them manually."
 msgstr "Certaines réponses de rendez-vous n’ont pas pu être supprimées de la commande n°%d. Supprimez-les manuellement."
 
-#: src/Privacy/Exporter.php:192
+#: src/Privacy/Exporter.php:193
 msgid "Appointment answers (order without booking)"
 msgstr "Réponses du rendez-vous (commande sans rendez-vous)"
 
@@ -3087,11 +3087,11 @@ msgstr "Temzilo : deux questions partagent le même ID interne. Rien n’a ét�
 msgid "Temzilo: text limits add up to %1$s characters; keep the total at %2$s or less. Nothing was saved."
 msgstr "Temzilo : les limites de texte totalisent %1$s caractères ; gardez le total à %2$s ou moins. Rien n’a été enregistré."
 
-#: src/Schedule/Rules.php:212
+#: src/Schedule/Rules.php:252
 msgid "The customer cancel and reschedule deadlines must be between 0 and 720 hours."
 msgstr "Les délais d’annulation et de report du client doivent être compris entre 0 et 720 heures."
 
-#: src/Schedule/Rules.php:216
+#: src/Schedule/Rules.php:256
 msgid "The number of customer reschedules must be between 0 and 10."
 msgstr "Le nombre de reports par le client doit être compris entre 0 et 10."
 
@@ -3461,7 +3461,7 @@ msgid "Off by default: deleting the plugin keeps appointments, working hours and
 msgstr "Inactif par défaut : la suppression de l’extension conserve les rendez-vous, les horaires de travail et les réglages. Si activé, la suppression de l’extension les supprime définitivement. Les commandes WooCommerce sont conservées ; seules les réponses de réservation qui y sont stockées sont supprimées."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name, 4: sentence about the payment.
-#: src/Admin/RestController.php:653
+#: src/Admin/RestController.php:676
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. %4$s"
 msgstr "MHM Temzilo : la réservation #%1$d (%2$s) a été annulée par %3$s. Le créneau est de nouveau libre. %4$s"
@@ -3502,14 +3502,133 @@ msgstr "MHM Temzilo : Le rendez-vous n°%1$d (%2$s) a été annulé par le clien
 msgid "Open the order"
 msgstr "Ouvrir la commande"
 
-#: src/Lifecycle/PaymentListener.php:394
+#: src/Lifecycle/PaymentListener.php:534
 msgid "MHM Temzilo: the order became active again after its booking had been released. The time slot was still free and has been booked again."
 msgstr "MHM Temzilo : la commande est redevenue active après la libération de sa réservation. Le créneau était encore libre et a été réservé à nouveau."
 
-#: src/Lifecycle/PaymentListener.php:528
+#: src/Lifecycle/PaymentListener.php:665
 msgid "MHM Temzilo: the order became active again after its booking had been released, but the time slot is no longer available. Refund or reschedule manually."
 msgstr "MHM Temzilo : la commande est redevenue active après la libération de sa réservation, mais le créneau n’est plus disponible. Remboursez ou reprogrammez manuellement."
 
-#: src/Notify/Email/AdminConflict.php:43
+#: src/Notify/Email/AdminConflict.php:44
 msgid "The order became active again after its booking had been released, but the time slot is no longer available."
 msgstr "La commande est redevenue active après la libération de sa réservation, mais le créneau n’est plus disponible."
+
+#: src/Admin/RestController.php:880
+msgid "The calendar subscription is switched off."
+msgstr "L’abonnement au calendrier est désactivé."
+
+#. translators: %s: customer name.
+#: src/Front/CalendarFeed.php:196
+#, php-format
+msgid "Customer: %s"
+msgstr "Client : %s"
+
+#. translators: %s: order number.
+#: src/Front/CalendarFeed.php:200
+#, php-format
+msgid "Order #%s"
+msgstr "Commande n° %s"
+
+#: src/Lifecycle/PaymentListener.php:663
+msgid "MHM Temzilo: this order had been fully refunded and is active again. Its booking was not booked again. If the customer has paid again, set a time for the booking; otherwise cancel it."
+msgstr "MHM Temzilo : cette commande avait été entièrement remboursée et est de nouveau active. Sa réservation n’a pas été réservée à nouveau. Si le client a payé à nouveau, définissez un créneau pour la réservation ; sinon, annulez-la."
+
+#: src/Lifecycle/PaymentListener.php:664
+msgid "MHM Temzilo: part of this order had been refunded before it became active again, so it is not clear which times the customer keeps. None of them was booked again. Set a time for the ones that stay and cancel the others."
+msgstr "MHM Temzilo : une partie de cette commande avait été remboursée avant qu’elle ne redevienne active, on ne sait donc pas quels créneaux le client conserve. Aucun n’a été réservé à nouveau. Définissez un créneau pour les réservations conservées et annulez les autres."
+
+#: src/Notify/Email/AdminConflict.php:47
+msgid "The order had been fully refunded and is active again, so its time slot was not booked again."
+msgstr "La commande avait été entièrement remboursée et est de nouveau active, son créneau n’a donc pas été réservé à nouveau."
+
+#: src/Notify/Email/AdminConflict.php:50
+msgid "Part of the order had been refunded before it became active again, so none of its time slots was booked again."
+msgstr "Une partie de la commande avait été remboursée avant qu’elle ne redevienne active, aucun de ses créneaux n’a donc été réservé à nouveau."
+
+#: src/Notify/Email/AdminConflict.php:62
+msgid "If the customer has paid again, set a time for the booking; otherwise cancel it."
+msgstr "Si le client a payé à nouveau, définissez un créneau pour la réservation ; sinon, annulez-la."
+
+#: src/Notify/Email/AdminConflict.php:65
+msgid "Set a time for the ones that stay and cancel the others."
+msgstr "Définissez un créneau pour les réservations conservées et annulez les autres."
+
+#. translators: 1: appointment number, 2: date and time
+#: src/Privacy/Eraser.php:170
+#, php-format
+msgid "MHM Temzilo: appointment #%1$d (%2$s) is still booked. Its customer details were erased, so the customer gets no more emails about it. Cancel it if it should not take place."
+msgstr "MHM Temzilo : le rendez-vous n° %1$d (%2$s) est toujours réservé. Les données du client ont été effacées, il ne recevra donc plus d’e-mails à ce sujet. Annulez-le s’il ne doit pas avoir lieu."
+
+#: build/admin/settings.js:3
+msgid "Calendar subscription"
+msgstr "Abonnement au calendrier"
+
+#: build/admin/settings.js:3
+msgid "Show appointments in my calendar app"
+msgstr "Afficher les rendez-vous dans mon application de calendrier"
+
+#: build/admin/settings.js:3
+msgid "Temzilo creates a secret address. Add it once to Google Calendar, Apple Calendar or Outlook; confirmed appointments appear there and cancelled ones are removed. Off by default."
+msgstr "Temzilo crée une adresse secrète. Ajoutez-la une fois à Google Agenda, Calendrier Apple ou Outlook ; les rendez-vous confirmés y apparaissent et les rendez-vous annulés en sont retirés. Désactivé par défaut."
+
+#: build/admin/settings.js:3
+msgid "The address is created when you save the settings."
+msgstr "L’adresse est créée lorsque vous enregistrez les réglages."
+
+#: build/admin/settings.js:3
+msgid "Secret calendar address"
+msgstr "Adresse secrète du calendrier"
+
+#: build/admin/settings.js:3
+msgid "Copied"
+msgstr "Copiée"
+
+#: build/admin/settings.js:3
+msgid "Copy"
+msgstr "Copier"
+
+#: build/admin/settings.js:3
+msgid "Could not copy. Select the address and copy it yourself."
+msgstr "Copie impossible. Sélectionnez l’adresse et copiez-la vous-même."
+
+#: build/admin/settings.js:3
+msgid "Anyone who knows this address can see the appointments; do not share it."
+msgstr "Toute personne qui connaît cette adresse peut voir les rendez-vous ; ne la partagez pas."
+
+#: build/admin/settings.js:3
+msgid "How to add it to a calendar"
+msgstr "Comment l’ajouter à un calendrier"
+
+#: build/admin/settings.js:3
+msgid "Also show the customer's name"
+msgstr "Afficher aussi le nom du client"
+
+#: build/admin/settings.js:3
+msgid "When this is off, the service, time, location and order number are shown. Phone number and email address are never included."
+msgstr "Lorsque cette option est désactivée, la prestation, l’heure, le lieu et le numéro de commande sont affichés. Le numéro de téléphone et l’adresse e-mail ne sont jamais inclus."
+
+#: build/admin/settings.js:3
+msgid "Calendar apps refresh the list on their own schedule; this can take a few hours, sometimes longer. New appointments are emailed to you right away."
+msgstr "Les applications de calendrier actualisent la liste à leur propre rythme ; cela peut prendre quelques heures, parfois plus. Les nouveaux rendez-vous vous sont envoyés aussitôt par e-mail."
+
+#: build/admin/settings.js:3
+msgid "Create a new address"
+msgstr "Créer une nouvelle adresse"
+
+#: build/admin/settings.js:3
+msgid "The old address stops working at once. You have to replace it in every calendar you added it to."
+msgstr "L’ancienne adresse cesse immédiatement de fonctionner. Vous devez la remplacer dans chaque calendrier où vous l’avez ajoutée."
+
+#: build/admin/settings.js:3
+msgctxt "keep the calendar address"
+msgid "Cancel"
+msgstr "Annuler"
+
+#: build/admin/settings.js:3
+msgid "Creating…"
+msgstr "Création…"
+
+#: build/admin/settings.js:4
+msgid "The new address is ready. The old address no longer works."
+msgstr "La nouvelle adresse est prête. L’ancienne ne fonctionne plus."
