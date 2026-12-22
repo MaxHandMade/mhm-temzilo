@@ -187,13 +187,13 @@ abstract class BookingEmail extends \WC_Email {
 	}
 
 	/**
-	 * Müşteriye "ödemen otomatik iade edilmez" denecek mi: hiç ödeme alınmadıysa (ücretsiz sipariş) denmez.
+	 * Müşteriye "ödemen otomatik iade edilmez" denecek mi: bu e-postadaki randevulardan biri için bile ödeme söz konusuysa evet.
 	 *
 	 * @param \WC_Order|null $order Sipariş.
 	 */
 	private function refundNote( ?\WC_Order $order ): bool {
 		foreach ( $this->reservations as $r ) {
-			if ( RefundHint::NONE !== RefundHint::for( $r, $order )['kind'] ) {
+			if ( RefundHint::customerNote( $r, $order ) ) {
 				return true;
 			}
 		}

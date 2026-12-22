@@ -51,6 +51,16 @@ final class RefundHint {
 	}
 
 	/**
+	 * Müşteriye "ödemen otomatik iade edilmez" denecek mi: ödeme alınmadıysa (ücretsiz ya da işletmede ödenecek) denmez.
+	 *
+	 * @param Reservation    $r Rezervasyon.
+	 * @param \WC_Order|null $o Sipariş.
+	 */
+	public static function customerNote( Reservation $r, ?\WC_Order $o ): bool {
+		return ! in_array( self::for( $r, $o )['kind'], array( self::NONE, self::ON_SITE ), true );
+	}
+
+	/**
 	 * Mağazaya gösterilen cümle (düz metin; tutar biliniyorsa eklenir).
 	 *
 	 * @param Reservation    $r Rezervasyon.

@@ -582,6 +582,14 @@ textarea.mhmtemzilo-questions__control {
 
 	.mhmtemzilo-picker__time {
 		min-height: 48px;
-		padding-inline: 1px; // "12:30 pm" fits a third of a phone screen.
+	}
+}
+
+/* The change-time picker sits inside two boxes: on a phone "12:30 pm" needs a smaller text to fit a third of the row. */
+@container mhmtemzilo-picker (max-width: 300px) {
+
+	.mhmtemzilo-picker__times .mhmtemzilo-picker__time {
+		padding-inline: 2px;
+		font-size: 0.85em;
 	}
 }

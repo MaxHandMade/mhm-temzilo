@@ -22,9 +22,11 @@ were released under an earlier name; their entries describe them as they shipped
 - After a customer moves an appointment, the change and cancel section shows the new time and deadline without a reload.
 - A time change made by the shop with "Count this as a change (the customer asked)" ticked now uses up one of the
   customer's online changes, as the label says. Untick it when the shop needs the change.
-- The cancel dialog and the cancellation email no longer mention refunding a payment when the booking was free.
+- The cancel dialog and the cancellation email no longer mention refunding a payment when nothing was paid (free, or pay
+  on site).
 - Order items no longer show an empty "Appointment:" line when all their appointments are cancelled.
 - The times in the change-time picker fit their buttons on a phone with a 12-hour clock.
+- Long weekday names (for example "Cumartesi") no longer touch the edges of the date box on the appointment card.
 
 ## 1.3.1 — 2026-12-17
 

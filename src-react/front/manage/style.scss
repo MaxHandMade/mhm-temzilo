@@ -78,6 +78,14 @@ $radius: var(--mhmtemzilo-radius, 6px);
 		background: transparent;
 	}
 
+	.mhmtemzilo-picker__title {
+		margin-bottom: 12px;
+	}
+
+	.mhmtemzilo-picker__note {
+		margin-top: 12px;
+	}
+
 	.mhmtemzilo-picker__times {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}

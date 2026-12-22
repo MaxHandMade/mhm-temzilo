@@ -176,7 +176,7 @@ To build the plugin from source, from a clean checkout run:
 * Fixed: when a customer picks several times quickly, the cart quantity follows the last choice.
 * Fixed: after a customer moves an appointment, the change and cancel section shows the new time and deadline without a reload.
 * Fixed: a time change made by the shop with "Count this as a change (the customer asked)" ticked now uses up one of the customer's online changes.
-* Fixed: after a free booking is cancelled online, the customer is no longer told about refunding a payment.
+* Fixed: when nothing was paid (free or pay on site), the customer who cancels online is no longer told about refunding a payment.
 * Fixed: order items no longer show an empty "Appointment:" line when all their appointments are cancelled.
 
 = 1.3.1 - 2026-12-17 =

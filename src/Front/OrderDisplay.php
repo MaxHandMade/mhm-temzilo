@@ -69,7 +69,7 @@ final class OrderDisplay {
 		. '.mhmtemzilo-appointment__title{margin:0 0 .75em}'
 		. '.mhmtemzilo-appointment__card{display:flex;gap:18px;align-items:flex-start;margin:0 0 var(--mhmtemzilo-gap,12px);padding:24px;border:1px solid var(--mhmtemzilo-accent,var(--wp--preset--color--primary,var(--wp--preset--color--contrast,currentcolor)));border-radius:var(--mhmtemzilo-radius,10px);background:var(--mhmtemzilo-surface,transparent)}'
 		. '.mhmtemzilo-appointment__card--muted{border-color:var(--mhmtemzilo-border,color-mix(in srgb,currentcolor 28%,transparent));opacity:.78}'
-		. '.mhmtemzilo-appointment__date{flex:0 0 76px;padding:10px 0;border-radius:calc(var(--mhmtemzilo-radius,10px) - 2px);background:var(--mhmtemzilo-accent,var(--wp--preset--color--primary,var(--wp--preset--color--contrast,currentcolor)));color:var(--mhmtemzilo-on-accent,var(--wp--preset--color--base,#fff));text-align:center;line-height:1.2}'
+		. '.mhmtemzilo-appointment__date{box-sizing:border-box;flex:0 0 auto;min-width:88px;padding:10px 8px;border-radius:calc(var(--mhmtemzilo-radius,10px) - 2px);background:var(--mhmtemzilo-accent,var(--wp--preset--color--primary,var(--wp--preset--color--contrast,currentcolor)));color:var(--mhmtemzilo-on-accent,var(--wp--preset--color--base,#fff));text-align:center;line-height:1.2}'
 		. '.mhmtemzilo-appointment__date-month{display:block;font-size:.75em;letter-spacing:.08em}'
 		. '.mhmtemzilo-appointment__date-day{display:block;font-size:2.4em;font-weight:800;line-height:1}'
 		. '.mhmtemzilo-appointment__date-weekday{display:block;font-size:.75em}'
@@ -87,7 +87,7 @@ final class OrderDisplay {
 		. '.mhmtemzilo-appointment__answers dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:8px 0 0}'
 		. '.mhmtemzilo-appointment__answers dt{color:var(--mhmtemzilo-muted,color-mix(in srgb,currentcolor 72%,transparent))}'
 		. '.mhmtemzilo-appointment__answers dd{margin:0;overflow-wrap:anywhere}'
-		. '@media (max-width:480px){.mhmtemzilo-appointment__card{padding:16px;gap:14px}.mhmtemzilo-appointment__date{flex-basis:64px}}';
+		. '@media (max-width:480px){.mhmtemzilo-appointment__card{padding:16px;gap:14px}.mhmtemzilo-appointment__date{min-width:64px;padding:10px 6px}}';
 
 	/**
 	 * Kartta gösterilen durumlar (superseded = sipariş yeniden kuruldu, müşteriye anlamsız). `conflict` (ödendi, saat
@@ -282,7 +282,7 @@ final class OrderDisplay {
 					'policy'     => null !== $bp ? trim( $bp->policyText ) : '',
 					'days'       => $days,
 					'firstDay'   => '',
-					'refundNote' => RefundHint::NONE !== RefundHint::for( $r, $o )['kind'],
+					'refundNote' => RefundHint::customerNote( $r, $o ),
 				),
 				self::manageTimes( $r, $when, $decisions )
 			);

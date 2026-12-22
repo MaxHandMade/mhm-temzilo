@@ -49,8 +49,18 @@ class CustomerChangeEmailsTest extends TemziloTestCase {
 		);
 	}
 
+	public function test_pay_on_site_cancel_mail_has_no_refund_sentence(): void {
+		[ , $ids ]  = $this->booked_order( 'cod', 'confirmed', 'on_site', null );
+		$this->sent = array();
+		$this->assertTrue( ReservationRepository::setStatus( $ids[0], 'cancelled', null, array( 'reason' => 'customer' ) ) );
+		$mail = $this->sent_of( 'mhmappt_customer_cancelled' );
+		$this->assertCount( 1, $mail );
+		$this->assertStringContainsString( 'You cancelled your booking.', $mail[0]['body'] );
+		$this->assertStringNotContainsString( 'refund', $mail[0]['body'] );
+	}
+
 	public function test_customer_cancel_mail_only_triggering_row(): void {
-		[ $oid, $ids ] = $this->booked_order( 'cod', 'confirmed', 'on_site', null, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ) );
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ) );
 		$this->assertTrue( ReservationRepository::setStatus( $ids[1], 'cancelled', null, array( 'reason' => 'admin', 'notify' => false ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		$this->sent = array();
 		$this->assertTrue( ReservationRepository::setStatus( $ids[0], 'cancelled', null, array( 'reason' => 'customer' ) ) );
