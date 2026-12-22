@@ -7,6 +7,8 @@
 
 namespace MhmTemzilo\Privacy;
 
+use MhmTemzilo\Db\Schema;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -16,20 +18,23 @@ defined( 'ABSPATH' ) || exit;
 final class Owner {
 
 	/**
-	 * `WHERE` koşulu ve değerleri (`$wpdb->prepare` için; `r` rezervasyon tablosunun takma adı).
+	 * Eşleşen rezervasyon kimlikleri, artan.
 	 *
 	 * @param string $email E-posta.
-	 * @return array{0:string,1:list<int|string>}
+	 * @return list<int>
 	 */
-	public static function where( string $email ): array {
-		$orders = self::orders( $email );
-		if ( ! $orders ) {
-			return array( 'r.customer_email = %s', array( $email ) );
-		}
-		$in = implode( ',', array_fill( 0, count( $orders ), '%d' ) );
-		return array(
-			"(r.customer_email = %s OR (r.order_id IN ({$in}) AND (r.customer_name <> '' OR r.customer_email <> '' OR r.customer_phone <> '')))",
-			array_merge( array( $email ), $orders ),
+	public static function ids( string $email ): array {
+		global $wpdb;
+		return array_map(
+			'intval',
+			(array) $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz (WP kişisel veri aracı); WordPress API'si yok, taze okuma gerekir.
+				$wpdb->prepare(
+					"SELECT id FROM %i WHERE customer_email = %s OR ( FIND_IN_SET(order_id, %s) AND ( customer_name <> '' OR customer_email <> '' OR customer_phone <> '' ) ) ORDER BY id ASC",
+					Schema::table( 'reservations' ),
+					$email,
+					implode( ',', self::orders( $email ) )
+				)
+			)
 		);
 	}
 

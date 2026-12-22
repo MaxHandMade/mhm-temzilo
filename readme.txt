@@ -200,28 +200,7 @@ To build the plugin from source, from a clean checkout run:
 * Fixed: the "Awaiting payment" counter on the Appointments screen is now called "Awaiting transfer"; it counts held bank transfers only.
 * Developers: the `mhmtemzilo_availability_slot` filter also receives `end`, the end time in the site's time format.
 
-= 1.3.0 - 2026-12-06 =
-* New: customers can change the time or cancel a confirmed appointment on their order page (guests get a one-time link by email). Off by default; you set the cut-off hours and the number of changes under Temzilo → Settings, and can override them per product. The shop is told by email.
-* New: booking questions. Add up to 10 questions to a product (text, long text, choice, checkbox). Answers are saved with the booking and shown in the shop and customer emails, the appointment detail, the order box, the appointment card and the CSV export.
-* New: booking answers are covered by the WordPress personal data export, erasure and the retention period, and are removed when "Delete all Temzilo data when the plugin is deleted" is on.
-* Changed: orders with a zero total show the payment state "Free" instead of "Paid".
-* Changed: Turkish and Dutch translations follow the WordPress glossaries more closely.
-* Changed: updated build tooling (no change for the shop).
-* Note: email templates overridden in a theme keep working but do not show the answers until you copy the new `mhmtemzilo-booking-details.php`.
-
-= 1.2.1 - 2026-11-30 =
-* New: first release on WordPress.org.
-* New: French (fr_FR), Portuguese (Brazil, pt_BR), Italian (it_IT), Dutch (nl_NL) and Polish (pl_PL) translations bundled next to Turkish, German and Spanish.
-
-= 1.2.0 - 2026-11-30 =
-* New: first public release as MHM Temzilo (slug mhm-temzilo), published on GitHub.
-* New: capacity per product. Up to 50 customers can book the same time; the time picker shows the seats left, and the Appointments list shows booked and total seats. Lowering the capacity keeps existing bookings and blocks new ones above the limit.
-* New: German (de_DE) and Spanish (es_ES) translations bundled next to Turkish.
-* Changed: when two customers take the last seat at the same moment, one gets it and the other sees that the time was just taken, never an error page.
-* Changed: the calendar file attached to emails is written with the WordPress file system API; a failure is logged and the email is still sent.
-* Changed: stricter escaping and request handling on the admin screens and the calendar file link.
-
-Earlier versions were distributed privately under a different name. Version 1.2.0 and later install fresh: they do not read their data.
+Older versions are listed in the [full changelog](https://github.com/MaxHandMade/mhm-temzilo/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
 

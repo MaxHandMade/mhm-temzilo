@@ -62,18 +62,19 @@ final class Exporter {
 		$evt = Schema::table( 'events' );
 		$lo  = ( max( 1, $page ) - 1 ) * self::PAGE;
 
-		[ $where, $args ] = Owner::where( $email );
+		$ids = Owner::ids( $email );
+		$own = implode( ',', $ids );
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- `$where` sabit metin ve yer tutuculardan kurulur (Owner); kendi rezervasyon/olay tablolarımız (WP kişisel veri aracı); WordPress API'si yok, sayfalı erişim.
-		$n_res = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i r WHERE {$where}", array_merge( array( $res ), $args ) ) );
-		$n_evt = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i e INNER JOIN %i r ON r.id = e.reservation_id WHERE {$where}", array_merge( array( $evt, $res ), $args ) ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon/olay tablolarımız (WP kişisel veri aracı); WordPress API'si yok, sayfalı erişim.
+		$n_res = count( $ids );
+		$n_evt = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE FIND_IN_SET(reservation_id, %s)', $evt, $own ) );
 		$n_ans = self::answerCandidateCount( $email );
 
 		$items = array();
 
 		$w = self::window( $lo, 0, $n_res );
 		if ( null !== $w ) {
-			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.* FROM %i r WHERE {$where} ORDER BY r.id ASC LIMIT %d OFFSET %d", array_merge( array( $res ), $args, array( $w[1], $w[0] ) ) ), ARRAY_A );
+			$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE FIND_IN_SET(id, %s) ORDER BY id ASC', $res, implode( ',', array_slice( $ids, $w[0], $w[1] ) ) ), ARRAY_A );
 			foreach ( $rows as $row ) {
 				$items[] = array(
 					'group_id'    => 'mhmtemzilo-reservations',
@@ -86,7 +87,7 @@ final class Exporter {
 
 		$w = self::window( $lo, $n_res, $n_evt );
 		if ( null !== $w ) {
-			$events = (array) $wpdb->get_results( $wpdb->prepare( "SELECT e.id, e.reservation_id, e.type, e.actor, e.data, e.created_at FROM %i e INNER JOIN %i r ON r.id = e.reservation_id WHERE {$where} ORDER BY e.id ASC LIMIT %d OFFSET %d", array_merge( array( $evt, $res ), $args, array( $w[1], $w[0] ) ) ), ARRAY_A );
+			$events = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, reservation_id, type, actor, data, created_at FROM %i WHERE FIND_IN_SET(reservation_id, %s) ORDER BY id ASC LIMIT %d OFFSET %d', $evt, $own, $w[1], $w[0] ), ARRAY_A );
 			foreach ( $events as $e ) {
 				$items[] = array(
 					'group_id'    => 'mhmtemzilo-events',
@@ -102,7 +103,7 @@ final class Exporter {
 				);
 			}
 		}
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		// Fatura e-postasına göre, rezervasyon satırı olmayan siparişlerin cevap kopyası (akışın son kümesi).
 		$w = self::window( $lo, $n_res + $n_evt, $n_ans );
