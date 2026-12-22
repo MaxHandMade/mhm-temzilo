@@ -1162,6 +1162,16 @@ class RestControllerTest extends TemziloTestCase {
 		$this->assertSame( 500, $failed->get_status() );
 		$this->assertSame( $kept, CalendarFeed::address() );
 
+		// İlk anahtar yazılamadı: anahtarsız, çalışmayan bir adres gösterilmez.
+		delete_option( CalendarFeed::OPTION );
+		$break = static fn( $q ) => preg_match( '/^\s*INSERT\b.*mhmappt_feed_secret/is', (string) $q ) ? 'SELECT broken syntax FROM' : $q;
+		add_filter( 'query', $break );
+		$GLOBALS['wpdb']->suppress_errors( true );
+		$none = self::data( $this->call( 'GET', '/calendar-feed' ) );
+		$GLOBALS['wpdb']->suppress_errors( false );
+		remove_filter( 'query', $break );
+		$this->assertSame( array( 'url' => '' ), $none );
+
 		delete_option( CalendarFeed::OPTION );
 		$this->assertStringContainsString( 'mhmappt_feed=', self::data( $this->call( 'GET', '/calendar-feed' ) )['url'], 'elle silinen anahtar yeniden oluşur' );
 	}

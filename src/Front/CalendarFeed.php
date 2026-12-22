@@ -75,7 +75,7 @@ final class CalendarFeed {
 	}
 
 	/**
-	 * Abonelik adresi; kapalıyken boş. Açıkken anahtar eksikse (elle silinmiş) oluşturur.
+	 * Abonelik adresi; kapalıyken ya da anahtar yazılamadıysa boş. Açıkken anahtar eksikse (elle silinmiş) oluşturur.
 	 */
 	public static function address(): string {
 		if ( ! Rules::load()->calendarFeedOn ) {
@@ -84,7 +84,8 @@ final class CalendarFeed {
 		if ( '' === self::secret() ) {
 			self::store();
 		}
-		return add_query_arg( self::QUERY_VAR, self::secret(), home_url( '/' ) );
+		$secret = self::secret();
+		return '' === $secret ? '' : add_query_arg( self::QUERY_VAR, $secret, home_url( '/' ) );
 	}
 
 	/**
