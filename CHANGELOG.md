@@ -6,9 +6,9 @@ were released under an earlier name; their entries describe them as they shipped
 ## 1.5.0 — 2026-12-23
 
 ### Added
-- Calendar subscription: a secret, read-only address with your confirmed appointments for Google Calendar, Apple
-  Calendar or Outlook. It is off by default. The customer's name is included only if you turn that on; phone number,
-  email address and booking answers never are. A new address can be created at any time and stops the old one.
+- Calendar subscription: a secret, read-only address with your confirmed appointments for Google Calendar,
+  Thunderbird or another calendar app. It is off by default. The customer's name is included only if you turn that on;
+  phone number, email address and booking answers never are. A new address can be created at any time and stops the old one.
 
 ### Fixed
 - When a break is set, a time that was moved away can be moved back next to the other times of the same order, also in

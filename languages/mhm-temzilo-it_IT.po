@@ -237,40 +237,40 @@ msgid "Only an administrator can change whether booking data is deleted on unins
 msgstr "Solo un amministratore può modificare se i dati delle prenotazioni vengono eliminati alla disinstallazione."
 
 #. translators: %d: product ID
-#: src/Admin/RestController.php:1065
+#: src/Admin/RestController.php:1069
 #, php-format
 msgid "Product #%d"
 msgstr "Prodotto #%d"
 
-#: src/Admin/RestController.php:1163
+#: src/Admin/RestController.php:1167
 msgid "an administrator"
 msgstr "un amministratore"
 
-#: src/Admin/RestController.php:1243
+#: src/Admin/RestController.php:1247
 msgid "That time is no longer available."
 msgstr "Questa fascia oraria non è più disponibile."
 
-#: src/Admin/RestController.php:1251
+#: src/Admin/RestController.php:1255
 msgid "Too many pending bookings."
 msgstr "Troppe prenotazioni in attesa."
 
-#: src/Admin/RestController.php:1253
+#: src/Admin/RestController.php:1257
 msgid "This booking is being updated. Please try again in a moment."
 msgstr "Questa prenotazione è in fase di aggiornamento. Riprova tra un momento."
 
-#: src/Admin/RestController.php:1272
+#: src/Admin/RestController.php:1276
 msgid "Not found."
 msgstr "Non trovato."
 
-#: src/Admin/RestController.php:1277
+#: src/Admin/RestController.php:1281
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr "Questo orario è al di fuori degli orari di lavoro o non rientra nella griglia di 15 minuti."
 
-#: src/Admin/RestController.php:1282
+#: src/Admin/RestController.php:1286
 msgid "This appointment cannot be changed in its current status."
 msgstr "Questo appuntamento non può essere modificato nel suo stato attuale."
 
-#: src/Admin/RestController.php:1287
+#: src/Admin/RestController.php:1291
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr "Solo un blocco provvisorio per bonifico bancario non scaduto può essere prolungato."
 
@@ -2671,6 +2671,7 @@ msgstr "Temzilo → Impostazioni → Configurazione guidata"
 msgid "First-time setup guide"
 msgstr "Guida alla prima configurazione"
 
+#: src/Admin/RestController.php:881
 #: build/admin/setup.js:24
 msgid "Saving failed. Please try again."
 msgstr "Salvataggio non riuscito. Riprova."
@@ -3514,18 +3515,18 @@ msgstr "MHM Temzilo: l'ordine è tornato attivo dopo che la sua prenotazione era
 msgid "The order became active again after its booking had been released, but the time slot is no longer available."
 msgstr "L'ordine è tornato attivo dopo che la sua prenotazione era stata liberata, ma la fascia oraria non è più disponibile."
 
-#: src/Admin/RestController.php:880
+#: src/Admin/RestController.php:884
 msgid "The calendar subscription is switched off."
 msgstr "L'abbonamento al calendario è disattivato."
 
 #. translators: %s: customer name.
-#: src/Front/CalendarFeed.php:196
+#: src/Front/CalendarFeed.php:201
 #, php-format
 msgid "Customer: %s"
 msgstr "Cliente: %s"
 
 #. translators: %s: order number.
-#: src/Front/CalendarFeed.php:200
+#: src/Front/CalendarFeed.php:205
 #, php-format
 msgid "Order #%s"
 msgstr "Ordine n. %s"
@@ -3569,8 +3570,8 @@ msgid "Show appointments in my calendar app"
 msgstr "Mostra gli appuntamenti nella mia app calendario"
 
 #: build/admin/settings.js:3
-msgid "Temzilo creates a secret address. Add it once to Google Calendar, Apple Calendar or Outlook; confirmed appointments appear there and cancelled ones are removed. Off by default."
-msgstr "Temzilo crea un indirizzo segreto. Aggiungilo una volta a Google Calendar, Apple Calendario o Outlook; gli appuntamenti confermati compaiono lì e quelli annullati vengono rimossi. Disattivato per impostazione predefinita."
+msgid "Temzilo creates a secret address. Add it once to Google Calendar, Thunderbird or another calendar app; confirmed appointments appear there and cancelled ones are removed. Off by default."
+msgstr "Temzilo crea un indirizzo segreto. Aggiungilo una volta a Google Calendar, Thunderbird o un'altra app di calendario; gli appuntamenti confermati compaiono lì e quelli annullati vengono rimossi. Disattivato per impostazione predefinita."
 
 #: build/admin/settings.js:3
 msgid "The address is created when you save the settings."

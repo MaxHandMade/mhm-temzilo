@@ -150,7 +150,7 @@ export default function CalendarFeed( {
 							className="mhmtemzilo-rule__help"
 						>
 							{ __(
-								'Temzilo creates a secret address. Add it once to Google Calendar, Apple Calendar or Outlook; confirmed appointments appear there and cancelled ones are removed. Off by default.',
+								'Temzilo creates a secret address. Add it once to Google Calendar, Thunderbird or another calendar app; confirmed appointments appear there and cancelled ones are removed. Off by default.',
 								'mhm-temzilo'
 							) }
 						</span>
