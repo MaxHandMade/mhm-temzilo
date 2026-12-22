@@ -163,8 +163,9 @@ final class CalendarFeed {
 			foreach ( $rows as $r ) {
 				array_push( $lines, ...self::event( $r, $host, $names ) );
 			}
-			$after = $rows ? $rows[ count( $rows ) - 1 ] : null;
-		} while ( count( $rows ) === self::PAGE );
+			$n     = count( $rows );
+			$after = $n ? $rows[ $n - 1 ] : null;
+		} while ( self::PAGE === $n );
 
 		if ( count( $lines ) === $head ) {
 			// RFC 5545 §3.6: takvim en az bir bileşen taşır; randevusu olmayan mağazada bu UTC tanımıdır.

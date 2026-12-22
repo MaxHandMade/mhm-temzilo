@@ -250,7 +250,7 @@ class OrderRevivedTest extends TemziloTestCase {
 	 * @param list<int> $ids Rezervasyonlar.
 	 * @return list<string>
 	 */
-	private function statuses( array $ids ): array {
+	private function statuses( array $ids ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		return array_map( fn( int $id ): string => $this->row( $id )->status, $ids );
 	}
 
@@ -299,6 +299,8 @@ class OrderRevivedTest extends TemziloTestCase {
 	}
 
 	/**
+	 * Eski çakışma nedenleri.
+	 *
 	 * @dataProvider conflict_reasons
 	 *
 	 * @param string $reason Çakışmanın ilk nedeni.
@@ -316,7 +318,11 @@ class OrderRevivedTest extends TemziloTestCase {
 		$this->assertCount( 1, $this->conflicts, 'ikinci ödendi olayı sessiz' );
 	}
 
-	/** @return array<string,array{0:string}> */
+	/**
+	 * Çakışmanın ilk nedeni.
+	 *
+	 * @return array<string,array{0:string}>
+	 */
 	public static function conflict_reasons(): array {
 		return array(
 			'yerine yenisi alınan' => array( 'superseded_paid' ),
@@ -414,7 +420,7 @@ class OrderRevivedTest extends TemziloTestCase {
 	 * @param list<string> $statuses Durumlar.
 	 * @param list<string> $reasons  Çakışma nedenleri.
 	 */
-	private function assert_outcome( int $oid, array $ids, array $statuses, array $reasons ): void {
+	private function assert_outcome( int $oid, array $ids, array $statuses, array $reasons ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$text = array(
 			'refunded_order_active'        => 'had been fully refunded',
 			'partly_refunded_order_active' => 'part of this order had been refunded',

@@ -50,12 +50,12 @@ final class Reminders {
 	/**
 	 * Hatırlatma açıldı ya da saati değişti → var olan randevular için zincir. Kapatmak iş gerektirmez (`run()` ayara bakar).
 	 *
-	 * @param Rules $old Eski kurallar.
-	 * @param Rules $new Yeni kurallar.
+	 * @param Rules $old   Eski kurallar.
+	 * @param Rules $rules Yeni kurallar.
 	 */
-	public static function onRules( Rules $old, Rules $new ): void {
-		if ( $new->reminderOn && ( ! $old->reminderOn || $old->reminderHours !== $new->reminderHours ) ) {
-			self::queueSync( $new->reminderHours, '', 0 );
+	public static function onRules( Rules $old, Rules $rules ): void {
+		if ( $rules->reminderOn && ( ! $old->reminderOn || $old->reminderHours !== $rules->reminderHours ) ) {
+			self::queueSync( $rules->reminderHours, '', 0 );
 		}
 	}
 
@@ -195,7 +195,8 @@ final class Reminders {
 			'sequence'       => $r->sequence,
 		);
 		foreach ( self::pending( $r->id ) as $action ) {
-			if ( $action->get_args() === $args && $action->get_schedule()->get_date()?->getTimestamp() === $at ) {
+			$when = $action->get_schedule();
+			if ( $action->get_args() === $args && $when instanceof \ActionScheduler_Abstract_Schedule && $when->get_date()?->getTimestamp() === $at ) {
 				return;
 			}
 		}

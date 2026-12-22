@@ -357,21 +357,25 @@ class RefundHintTest extends TemziloTestCase {
 		$this->assertSame( $want, RefundHint::covers( $candidates, $o ) );
 	}
 
-	/** @return array<string,array{0:string,1:int,2:int,3:int,4:list<array{0:?int,1:string}>,5?:bool}> */
+	/**
+	 * Karar tablosu.
+	 *
+	 * @return array<string,array{0:string,1:int,2:int,3:int,4:list<array{0:?int,1:string}>,5?:bool}>
+	 */
 	public static function covers_rows(): array {
 		return array(
-			'1 iade yok'                             => array( 'none', 2, 2, 0, array() ),
-			'2 kalem bilinmiyor'                     => array( 'unclear', 2, 2, 0, array( array( null, '5' ) ), false ),
-			'3 satılan adedin tamamı'                => array( 'all', 2, 2, 0, array( array( 2, '200' ) ) ),
-			'3 sabit fiyat, bir adet iki saat'       => array( 'all', 2, 1, 0, array( array( 1, '100' ) ) ),
-			'3 tamamı, adetsiz yazılmış'             => array( 'all', 2, 2, 0, array( array( 0, '150' ), array( 0, '50' ) ) ),
-			'3 ve 4 birlikte'                        => array( 'all', 2, 2, 0, array( array( 2, '200' ), array( null, '100' ) ) ),
-			'4 kalemsiz tutar bir saati karşılar'    => array( 'unclear', 2, 2, 0, array( array( null, '100' ) ) ),
-			'5 jest iadesi'                          => array( 'none', 2, 2, 0, array( array( null, '5' ), array( 0, '10' ) ) ),
-			'6 iade kişinin iptal ettiği saatin'     => array( 'none', 3, 3, 1, array( array( 1, '100' ) ) ),
-			'8 birinin parası döndü, hangisi belli değil' => array( 'unclear', 2, 2, 0, array( array( 1, '100' ) ) ),
-			'8 kişinin iptalinden fazlası'           => array( 'unclear', 3, 3, 1, array( array( 2, '200' ) ) ),
-			'8 adet satır sayısına uymuyor'          => array( 'unclear', 3, 2, 0, array( array( 1, '100' ) ) ),
+			'1 iade yok'                          => array( 'none', 2, 2, 0, array() ),
+			'2 kalem bilinmiyor'                  => array( 'unclear', 2, 2, 0, array( array( null, '5' ) ), false ),
+			'3 satılan adedin tamamı'             => array( 'all', 2, 2, 0, array( array( 2, '200' ) ) ),
+			'3 sabit fiyat, bir adet iki saat'    => array( 'all', 2, 1, 0, array( array( 1, '100' ) ) ),
+			'3 tamamı, adetsiz yazılmış'          => array( 'all', 2, 2, 0, array( array( 0, '150' ), array( 0, '50' ) ) ),
+			'3 ve 4 birlikte'                     => array( 'all', 2, 2, 0, array( array( 2, '200' ), array( null, '100' ) ) ),
+			'4 kalemsiz tutar bir saati karşılar' => array( 'unclear', 2, 2, 0, array( array( null, '100' ) ) ),
+			'5 jest iadesi'                       => array( 'none', 2, 2, 0, array( array( null, '5' ), array( 0, '10' ) ) ),
+			'6 iade kişinin iptal ettiği saatin'  => array( 'none', 3, 3, 1, array( array( 1, '100' ) ) ),
+			'8 birinin parası, hangisi belirsiz'  => array( 'unclear', 2, 2, 0, array( array( 1, '100' ) ) ),
+			'8 kişinin iptalinden fazlası'        => array( 'unclear', 3, 3, 1, array( array( 2, '200' ) ) ),
+			'8 adet satır sayısına uymuyor'       => array( 'unclear', 3, 2, 0, array( array( 1, '100' ) ) ),
 		);
 	}
 

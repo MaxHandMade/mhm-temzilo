@@ -185,8 +185,7 @@ class RemindersTest extends TemziloTestCase {
 		$this->assertSame( array(), $this->sent_of( 'mhmappt_customer_reminder' ) );
 	}
 
-	// ------------------------------------------------- ayar değişince (1.5.0 C); randevu 2026-11-21 07:00Z, şimdi 11-16 06:00Z
-
+	/** Ayar değişince (1.5.0 C): randevu 2026-11-21 07:00Z, şimdi 11-16 06:00Z. */
 	public function test_switching_on_plans_reminders_for_existing_bookings(): void {
 		Rules::save( array( 'reminderOn' => false ) );
 		$id = $this->confirmed_row( self::FAR );

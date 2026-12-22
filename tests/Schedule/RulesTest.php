@@ -155,8 +155,8 @@ class RulesTest extends TemziloTestCase {
 		delete_option( Rules::OPTION );
 		$seen = array();
 		Rules::onChange(
-			static function ( Rules $old, Rules $new ) use ( &$seen ): void {
-				$seen[] = array( $old->reminderHours, $new->reminderHours );
+			static function ( Rules $old, Rules $rules ) use ( &$seen ): void {
+				$seen[] = array( $old->reminderHours, $rules->reminderHours );
 			}
 		);
 		Rules::save( array( 'reminderHours' => 48 ) );

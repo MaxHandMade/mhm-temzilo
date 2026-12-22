@@ -459,7 +459,8 @@ final class PaymentListener {
 	 */
 	private static function markReopened( int $orderId, bool $on ): void {
 		$order = Fresh::order( $orderId );
-		if ( ! $order || $on === ( '' !== (string) $order->get_meta( self::META_REOPENED ) ) ) {
+		$is    = $order && '' !== (string) $order->get_meta( self::META_REOPENED );
+		if ( ! $order || $is === $on ) {
 			return;
 		}
 		if ( $on ) {

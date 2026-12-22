@@ -154,7 +154,7 @@ class CalendarFeedTest extends TemziloTestCase {
 	public function test_late_callback_does_not_delete_a_newer_secret(): void {
 		$this->on();
 		$secret = get_option( CalendarFeed::OPTION );
-		do_action( 'update_option_' . Rules::OPTION, array( 'calendarFeedOn' => true ), array( 'calendarFeedOn' => false ), Rules::OPTION ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- çekirdek kancası.
+		do_action( 'update_option_' . Rules::OPTION, array( 'calendarFeedOn' => true ), array( 'calendarFeedOn' => false ), Rules::OPTION ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- çekirdek kancası.
 		$this->assertSame( $secret, get_option( CalendarFeed::OPTION ) );
 	}
 
