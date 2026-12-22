@@ -29,6 +29,7 @@ final class Format {
 	public static function row( Reservation $r, ?\WC_Order $order = null ): array {
 		$start = $r->startsAt->getTimestamp();
 		$end   = $r->endsAt->getTimestamp();
+		$who   = Contact::of( $r, $order );
 		return array(
 			'id'             => $r->id,
 			'service'        => Ics::summary( $r ),
@@ -36,9 +37,9 @@ final class Format {
 			'time'           => self::time( $start ) . '–' . self::time( $end ),
 			'timezone'       => self::timezone( $r->startsAt ),
 			'location'       => $r->locationText,
-			'customer_name'  => '' !== $r->customerName ? $r->customerName : ( $order ? $order->get_formatted_billing_full_name() : '' ),
-			'customer_email' => '' !== $r->customerEmail ? $r->customerEmail : ( $order ? (string) $order->get_billing_email() : '' ),
-			'customer_phone' => '' !== $r->customerPhone ? $r->customerPhone : ( $order ? (string) $order->get_billing_phone() : '' ),
+			'customer_name'  => '' !== $who['name'] ? $who['name'] : ( $order ? $order->get_formatted_billing_full_name() : '' ),
+			'customer_email' => '' !== $who['email'] ? $who['email'] : ( $order ? (string) $order->get_billing_email() : '' ),
+			'customer_phone' => '' !== $who['phone'] ? $who['phone'] : ( $order ? (string) $order->get_billing_phone() : '' ),
 			'payment'        => self::payment( $r, $order ),
 			'answers'        => self::answers( $r->answers ),
 		);

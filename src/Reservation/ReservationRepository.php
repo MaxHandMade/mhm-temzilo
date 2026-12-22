@@ -639,6 +639,7 @@ final class ReservationRepository {
 	 *
 	 * @param int                 $id  Siparişin herhangi bir rezervasyonu.
 	 * @param array<string,mixed> $ctx notify, reason, payment_state (isteğe bağlı), buffer (dk; vars. Rules::bufferMin),
+	 *                                 cancelled_ids (list<int>: `cancelled` olsa da geri alınacak satırlar),
 	 *                                 expect_* (verilen satır için; bkz. setStatus).
 	 * @return bool Yeniden alındı mı (false = geri alınacak satır yok ya da beklenti tutmadı; no-op).
 	 * @throws SlotTakenException Satırlardan birinin saati dolu; hiçbiri değişmedi (çağıran `conflict` yazabilir).
@@ -653,10 +654,13 @@ final class ReservationRepository {
 			throw new \LogicException( 'mhmtemzilo_reservation_not_found' );
 		}
 		$orderId = $row->orderId;
+		// Siparişle birlikte iptal edilmiş satırlar yalnız çağıran adıyla isterse geri alınır.
+		$revive   = array_map( 'intval', (array) ( $ctx['cancelled_ids'] ?? array() ) );
+		$eligible = static fn( Reservation $r ): bool => in_array( $r->status, self::RECLAIMABLE, true ) || ( 'cancelled' === $r->status && in_array( $r->id, $revive, true ) );
 		// Yalnız çakışma iletisi için (ROLLBACK sonrası hangi dilimlerin dolu olduğu).
-		$for_err = array_values( array_filter( null === $orderId ? array( $row ) : self::forOrder( $orderId ), static fn( Reservation $r ): bool => in_array( $r->status, self::RECLAIMABLE, true ) ) );
+		$for_err = array_values( array_filter( null === $orderId ? array( $row ) : self::forOrder( $orderId ), $eligible ) );
 		return self::transact(
-			static function () use ( $id, $orderId, $ctx, $buffer, $payment ): bool {
+			static function () use ( $id, $orderId, $ctx, $buffer, $payment, $eligible ): bool {
 				global $wpdb;
 				$rows = null === $orderId ? array_filter( array( self::lockById( $id ) ) ) : self::lockOrder( $orderId, self::STATUSES, true );
 				$me   = null;
@@ -668,13 +672,13 @@ final class ReservationRepository {
 				if ( null === $me ) {
 					throw new \LogicException( 'mhmtemzilo_reservation_not_found' );
 				}
-				if ( ! in_array( $me->status, array_merge( self::RECLAIMABLE, self::ACTIVE ), true ) ) {
+				if ( ! $eligible( $me ) && ! in_array( $me->status, self::ACTIVE, true ) ) {
 					throw new \LogicException( 'mhmtemzilo_reservation_not_reclaimable' );
 				}
 				if ( ! self::expected( $me, $ctx ) ) {
 					return false;
 				}
-				$targets = array_values( array_filter( $rows, static fn( Reservation $r ): bool => in_array( $r->status, self::RECLAIMABLE, true ) ) );
+				$targets = array_values( array_filter( $rows, $eligible ) );
 				if ( ! $targets ) {
 					return false;
 				}

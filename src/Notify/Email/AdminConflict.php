@@ -27,7 +27,7 @@ final class AdminConflict extends BookingEmail {
 	/**
 	 * Çakışma nedeninin yöneticiye açıklaması (şablonlar kullanır).
 	 *
-	 * @param string $reason late_paid_taken | superseded_paid | admin_cancelled_paid | superseded_admin_cancelled_paid.
+	 * @param string $reason late_paid_taken | superseded_paid | admin_cancelled_paid | superseded_admin_cancelled_paid | released_order_active.
 	 */
 	public static function reasonText( string $reason ): string {
 		if ( 'superseded_paid' === $reason ) {
@@ -38,6 +38,9 @@ final class AdminConflict extends BookingEmail {
 		}
 		if ( 'admin_cancelled_paid' === $reason ) {
 			return __( 'Payment arrived for a booking that was cancelled by an administrator, so the time slot was not booked again.', 'mhm-temzilo' );
+		}
+		if ( 'released_order_active' === $reason ) {
+			return __( 'The order became active again after its booking had been released, but the time slot is no longer available.', 'mhm-temzilo' );
 		}
 		return __( 'Payment arrived after the booking hold expired and the time slot is now taken by another booking.', 'mhm-temzilo' );
 	}

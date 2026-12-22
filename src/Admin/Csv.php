@@ -9,6 +9,7 @@ namespace MhmTemzilo\Admin;
 
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Front\OrderDisplay;
+use MhmTemzilo\Notify\Contact;
 use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
@@ -58,8 +59,9 @@ final class Csv {
 		do {
 			$page = ReservationRepository::exportRows( $from, $to, self::PAGE, $last );
 			foreach ( $page as $r ) {
-				$cells                    = array_map( array( self::class, 'cell' ), self::row( $r ) );
-				$cells[ self::PHONE_COL ] = self::phoneCell( $r->customerPhone ) ?? $cells[ self::PHONE_COL ];
+				$row                      = self::row( $r );
+				$cells                    = array_map( array( self::class, 'cell' ), $row );
+				$cells[ self::PHONE_COL ] = self::phoneCell( $row[ self::PHONE_COL ] ) ?? $cells[ self::PHONE_COL ];
 				foreach ( $extra as $make ) {
 					$cells[] = self::cell( self::extraValue( $make, $r ) );
 				}
@@ -205,13 +207,14 @@ final class Csv {
 	 */
 	private static function row( Reservation $r ): array {
 		$local = $r->startsAt->setTimezone( wp_timezone() );
+		$who   = Contact::of( $r );
 		return array(
 			$local->format( 'Y-m-d' ),
 			$local->format( 'H:i' ),
 			RestController::productName( $r ),
-			$r->customerName,
-			$r->customerPhone,
-			$r->customerEmail,
+			$who['name'],
+			$who['phone'],
+			$who['email'],
 			OrderDisplay::statusLabel( $r->status ),
 			self::paymentLabel( $r->paymentState ),
 			self::orderNumber( $r ),

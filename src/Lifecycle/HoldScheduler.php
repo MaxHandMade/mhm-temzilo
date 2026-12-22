@@ -94,7 +94,7 @@ final class HoldScheduler {
 			return;
 		}
 		// Ödeme kaydı var ama dinleyici kaçırmışsa (ör. kilit meşguldü) tutma düşürülmez: önce onay denenir.
-		if ( null !== $r->orderId && PaymentListener::isPaidOrder( $r->orderId ) ) {
+		if ( null !== $r->orderId && null !== PaymentListener::settleState( $r->orderId ) ) {
 			PaymentListener::onPaid( $r->orderId );
 			return;
 		}

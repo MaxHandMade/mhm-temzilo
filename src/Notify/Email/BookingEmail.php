@@ -7,6 +7,7 @@
 
 namespace MhmTemzilo\Notify\Email;
 
+use MhmTemzilo\Notify\Contact;
 use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Notify\Ics;
 use MhmTemzilo\Reservation\RefundHint;
@@ -114,7 +115,7 @@ abstract class BookingEmail extends \WC_Email {
 	}
 
 	/**
-	 * Müşteri adresi: rezervasyonun anlık kopyası, yoksa siparişin fatura e-postası.
+	 * Müşteri adresi: siparişte düzeltilmiş adres dahil güncel adres (`Contact`), yoksa siparişin fatura e-postası.
 	 */
 	protected function customerAddress(): string {
 		foreach ( $this->reservations as $r ) {
@@ -123,8 +124,9 @@ abstract class BookingEmail extends \WC_Email {
 			}
 		}
 		foreach ( $this->reservations as $r ) {
-			if ( '' !== $r->customerEmail && is_email( $r->customerEmail ) ) {
-				return $r->customerEmail;
+			$email = Contact::of( $r, $this->order )['email'];
+			if ( is_email( $email ) ) {
+				return $email;
 			}
 		}
 		return $this->order ? (string) $this->order->get_billing_email() : '';
