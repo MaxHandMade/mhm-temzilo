@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Temzilo 1.4.0\n"
+"Project-Id-Version: MHM Temzilo 1.4.1\n"
 "Report-Msgid-Bugs-To: https://wpalemi.com\n"
 "Last-Translator: machine translation (Claude), pending native review\n"
 "Language-Team: Spanish (Spain)\n"
@@ -33,21 +33,21 @@ msgstr "https://wpalemi.com"
 msgid "MHM Temzilo is missing its dependencies (vendor/). Run composer install."
 msgstr "A MHM Temzilo le faltan sus dependencias (vendor/). Ejecuta composer install."
 
-#: src/Admin/Csv.php:71
-#: src/Privacy/Exporter.php:219
+#: src/Admin/Csv.php:87
+#: src/Privacy/Exporter.php:221
 #: build/admin/schedule.js:9
 msgid "Date"
 msgstr "Fecha"
 
-#: src/Admin/Csv.php:72
-#: src/Privacy/Exporter.php:220
+#: src/Admin/Csv.php:88
+#: src/Privacy/Exporter.php:222
 #: build/admin/appointments.js:2
 #: build/admin/detail.js:4
 msgid "Time"
 msgstr "Hora"
 
-#: src/Admin/Csv.php:73
-#: src/Privacy/Exporter.php:221
+#: src/Admin/Csv.php:89
+#: src/Privacy/Exporter.php:223
 #: templates/emails/mhmtemzilo-booking-details.php:26
 #: templates/emails/plain/mhmtemzilo-booking-details.php:20
 #: build/admin/appointments.js:3
@@ -58,74 +58,74 @@ msgstr "Hora"
 msgid "Service"
 msgstr "Servicio"
 
-#: src/Admin/Csv.php:74
-#: src/Privacy/Exporter.php:222
+#: src/Admin/Csv.php:90
+#: src/Privacy/Exporter.php:224
 msgid "Name"
 msgstr "Nombre"
 
-#: src/Admin/Csv.php:75
-#: src/Privacy/Exporter.php:223
+#: src/Admin/Csv.php:91
+#: src/Privacy/Exporter.php:225
 #: build/admin/appointments.js:3
 msgid "Phone"
 msgstr "Teléfono"
 
-#: src/Admin/Csv.php:76
-#: src/Privacy/Exporter.php:224
+#: src/Admin/Csv.php:92
+#: src/Privacy/Exporter.php:226
 #: build/admin/appointments.js:3
 msgid "Email"
 msgstr "Correo electrónico"
 
-#: src/Admin/Csv.php:77
-#: src/Privacy/Exporter.php:225
+#: src/Admin/Csv.php:93
+#: src/Privacy/Exporter.php:227
 msgid "Appointment status"
 msgstr "Estado de la cita"
 
-#: src/Admin/Csv.php:78
+#: src/Admin/Csv.php:94
 msgid "Payment status"
 msgstr "Estado del pago"
 
-#: src/Admin/Csv.php:79
-#: src/Privacy/Exporter.php:193
-#: src/Privacy/Exporter.php:226
+#: src/Admin/Csv.php:95
+#: src/Privacy/Exporter.php:195
+#: src/Privacy/Exporter.php:228
 msgid "Order no"
 msgstr "N.º de pedido"
 
-#: src/Admin/Csv.php:141
+#: src/Admin/Csv.php:157
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Pending"
 msgstr "Pendiente"
 
-#: src/Admin/Csv.php:142
-#: src/Notify/Format.php:137
+#: src/Admin/Csv.php:158
+#: src/Notify/Format.php:138
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Paid"
 msgstr "Pagado"
 
-#: src/Admin/Csv.php:144
-#: src/Notify/Format.php:139
+#: src/Admin/Csv.php:160
+#: src/Notify/Format.php:140
 #: build/admin/appointments.js:1
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:1
 msgid "Pay on site"
 msgstr "Pago en el establecimiento"
 
-#: src/Admin/Csv.php:145
+#: src/Admin/Csv.php:161
 #: build/admin/appointments.js:1
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:1
 msgid "Awaiting transfer"
 msgstr "Esperando transferencia"
 
-#: src/Admin/Csv.php:146
-#: src/Notify/Format.php:141
+#: src/Admin/Csv.php:162
+#: src/Notify/Format.php:142
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Refunded"
 msgstr "Reembolsado"
 
-#: src/Admin/Csv.php:147
+#: src/Admin/Csv.php:163
 #: build/admin/appointments.js:1
 #: build/admin/appointments.js:10
 #: build/admin/detail.js:1
@@ -157,7 +157,7 @@ msgid "Setup"
 msgstr "Configuración"
 
 #: src/Admin/Menu.php:248
-#: src/Privacy/Exporter.php:78
+#: src/Privacy/Exporter.php:80
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:12
 msgid "Appointments"
@@ -176,85 +176,85 @@ msgstr "Cargando…"
 msgid "This screen needs JavaScript."
 msgstr "Esta pantalla necesita JavaScript."
 
-#: src/Admin/RestController.php:449
+#: src/Admin/RestController.php:450
 msgid "The download link has expired. Reload the page and try again."
 msgstr "El enlace de descarga ha caducado. Recarga la página e inténtalo de nuevo."
 
-#: src/Admin/RestController.php:533
+#: src/Admin/RestController.php:534
 msgid "Customer name is required."
 msgstr "El nombre del cliente es obligatorio."
 
-#: src/Admin/RestController.php:593
+#: src/Admin/RestController.php:594
 msgid "This appointment was changed in the meantime. Reload and try again."
 msgstr "Esta cita se ha modificado mientras tanto. Recarga e inténtalo de nuevo."
 
-#: src/Admin/RestController.php:623
+#: src/Admin/RestController.php:624
 msgid "An appointment can be marked completed or no-show only after it has started."
 msgstr "Una cita solo puede marcarse como completada o como «no se presentó» después de que haya empezado."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:646
+#: src/Admin/RestController.php:647
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in conflict and held no time slot, so no time was freed. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: %3$s ha cancelado la reserva #%1$d (%2$s). Estaba en conflicto y no ocupaba ninguna franja horaria, así que no se ha liberado tiempo. El pedido en sí no se ha modificado; cancélalo o reembólsalo en WooCommerce si es necesario."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:649
+#: src/Admin/RestController.php:650
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: %3$s ha cancelado la reserva #%1$d (%2$s). La franja horaria vuelve a estar libre. El pedido en sí no se ha modificado; cancélalo o reembólsalo en WooCommerce si es necesario."
 
 #. translators: 1: number of hours, 2: new deadline (local date and time), 3: administrator display name
-#: src/Admin/RestController.php:703
+#: src/Admin/RestController.php:704
 #, php-format
 msgid "MHM Temzilo: the bank-transfer payment deadline was extended by %1$d hours to %2$s by %3$s."
 msgstr "MHM Temzilo: %3$s ha ampliado %1$d horas el plazo de pago por transferencia bancaria, hasta %2$s."
 
 #. translators: %s: parameter name
-#: src/Admin/RestController.php:747
+#: src/Admin/RestController.php:748
 #, php-format
 msgid "Missing parameter(s): %s"
 msgstr "Parámetro(s) que falta(n): %s"
 
-#: src/Admin/RestController.php:832
+#: src/Admin/RestController.php:833
 msgid "Only an administrator can change whether booking data is deleted on uninstall."
 msgstr "Solo un administrador puede cambiar si los datos de las reservas se borran al desinstalar."
 
 #. translators: %d: product ID
-#: src/Admin/RestController.php:1020
+#: src/Admin/RestController.php:1022
 #, php-format
 msgid "Product #%d"
 msgstr "Producto #%d"
 
-#: src/Admin/RestController.php:1124
+#: src/Admin/RestController.php:1120
 msgid "an administrator"
 msgstr "un administrador"
 
-#: src/Admin/RestController.php:1204
+#: src/Admin/RestController.php:1200
 msgid "That time is no longer available."
 msgstr "Esa hora ya no está disponible."
 
-#: src/Admin/RestController.php:1212
+#: src/Admin/RestController.php:1208
 msgid "Too many pending bookings."
 msgstr "Demasiadas reservas pendientes."
 
-#: src/Admin/RestController.php:1214
+#: src/Admin/RestController.php:1210
 msgid "This booking is being updated. Please try again in a moment."
 msgstr "Esta reserva se está actualizando. Inténtalo de nuevo en un momento."
 
-#: src/Admin/RestController.php:1233
+#: src/Admin/RestController.php:1229
 msgid "Not found."
 msgstr "No encontrado."
 
-#: src/Admin/RestController.php:1238
+#: src/Admin/RestController.php:1234
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr "Esa hora está fuera del horario de trabajo o no encaja en la cuadrícula de 15 minutos."
 
-#: src/Admin/RestController.php:1243
+#: src/Admin/RestController.php:1239
 msgid "This appointment cannot be changed in its current status."
 msgstr "Esta cita no se puede modificar en su estado actual."
 
-#: src/Admin/RestController.php:1248
+#: src/Admin/RestController.php:1244
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr "Solo se puede ampliar un bloqueo provisional por transferencia bancaria que no haya caducado."
 
@@ -328,24 +328,24 @@ msgstr "No se ha podido leer la hora elegida. Vuelve a elegir la hora."
 msgid "The same time was chosen more than once."
 msgstr "Se ha elegido la misma hora más de una vez."
 
-#: src/Checkout/SlotValidator.php:79
+#: src/Checkout/SlotValidator.php:78
 msgid "The chosen times overlap each other."
 msgstr "Las horas elegidas se solapan entre sí."
 
-#: src/Checkout/SlotValidator.php:89
+#: src/Checkout/SlotValidator.php:88
 msgid "The chosen time is no longer offered. Please choose another time."
 msgstr "La hora elegida ya no está disponible. Elige otra hora."
 
-#: src/Checkout/SlotValidator.php:113
+#: src/Checkout/SlotValidator.php:112
 msgid "The quantity in this order does not match the number of booked times, so the order cannot be paid as it is. Please place a new order on the checkout page."
 msgstr "La cantidad de este pedido no coincide con el número de horas reservadas, por lo que el pedido no se puede pagar tal como está. Realiza un nuevo pedido en la página de finalizar compra."
 
-#: src/Checkout/SlotValidator.php:114
+#: src/Checkout/SlotValidator.php:113
 msgid "The quantity in your cart does not match the number of chosen times. Please reload the page and try again."
 msgstr "La cantidad de tu carrito no coincide con el número de horas elegidas. Recarga la página e inténtalo de nuevo."
 
 #. translators: %d: number of time slots.
-#: src/Checkout/SlotValidator.php:163
+#: src/Checkout/SlotValidator.php:162
 #, php-format
 msgid "Choose %d time for this service."
 msgid_plural "Choose %d times for this service."
@@ -353,7 +353,7 @@ msgstr[0] "Elige %d hora para este servicio."
 msgstr[1] "Elige %d horas para este servicio."
 
 #. translators: 1: minimum number of slots, 2: maximum number of slots.
-#: src/Checkout/SlotValidator.php:165
+#: src/Checkout/SlotValidator.php:164
 #, php-format
 msgid "Choose between %1$d and %2$d times for this service."
 msgstr "Elige entre %1$d y %2$d horas para este servicio."
@@ -362,79 +362,79 @@ msgstr "Elige entre %1$d y %2$d horas para este servicio."
 msgid "Chosen appointment start times (ISO-8601, UTC)."
 msgstr "Horas de inicio de las citas elegidas (ISO-8601, UTC)."
 
-#: src/Front/OrderDisplay.php:497
+#: src/Front/OrderDisplay.php:517
 msgid "Awaiting payment, your time slot is being held."
 msgstr "Pendiente de pago, tu franja horaria está bloqueada provisionalmente."
 
-#: src/Front/OrderDisplay.php:501
+#: src/Front/OrderDisplay.php:521
 msgid "Your appointment is confirmed."
 msgstr "Tu cita está confirmada."
 
-#: src/Front/OrderDisplay.php:503
+#: src/Front/OrderDisplay.php:523
 msgid "We could not keep this time. The shop will contact you to arrange a new time or a refund."
 msgstr "No hemos podido mantener esta hora. La tienda se pondrá en contacto contigo para acordar una nueva hora o un reembolso."
 
-#: src/Front/OrderDisplay.php:571
+#: src/Front/OrderDisplay.php:591
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Held"
 msgstr "Bloqueada provisionalmente"
 
-#: src/Front/OrderDisplay.php:572
+#: src/Front/OrderDisplay.php:592
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Confirmed"
 msgstr "Confirmada"
 
-#: src/Front/OrderDisplay.php:573
+#: src/Front/OrderDisplay.php:593
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Completed"
 msgstr "Completada"
 
-#: src/Front/OrderDisplay.php:574
+#: src/Front/OrderDisplay.php:594
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "No-show"
 msgstr "No se presentó"
 
-#: src/Front/OrderDisplay.php:575
+#: src/Front/OrderDisplay.php:595
 #: build/admin/appointments.js:1
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:1
 msgid "Cancelled"
 msgstr "Cancelada"
 
-#: src/Front/OrderDisplay.php:576
+#: src/Front/OrderDisplay.php:596
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Expired"
 msgstr "Caducada"
 
-#: src/Front/OrderDisplay.php:577
+#: src/Front/OrderDisplay.php:597
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Conflict"
 msgstr "Conflicto"
 
-#: src/Front/OrderDisplay.php:578
+#: src/Front/OrderDisplay.php:598
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Superseded"
 msgstr "Sustituida"
 
 #: src/Admin/Menu.php:180
-#: src/Front/OrderDisplay.php:738
-#: src/Front/OrderDisplay.php:782
-#: src/Front/OrderDisplay.php:808
-#: src/Privacy/Exporter.php:94
+#: src/Front/OrderDisplay.php:766
+#: src/Front/OrderDisplay.php:810
+#: src/Front/OrderDisplay.php:836
+#: src/Privacy/Exporter.php:96
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/setup.js:17
 msgid "Appointment"
 msgstr "Cita"
 
-#: src/Front/OrderDisplay.php:852
+#: src/Front/OrderDisplay.php:880
 msgid "Open appointment details"
 msgstr "Abrir detalles de la cita"
 
@@ -457,39 +457,39 @@ msgid "MHM Temzilo: the bank transfer was not received before the booking deadli
 msgstr "MHM Temzilo: no se recibió la transferencia bancaria antes del plazo de la reserva. Se ha liberado la franja horaria y se ha cancelado el pedido."
 
 #. translators: %s: checkout page URL.
-#: src/Lifecycle/OrderPayGuard.php:55
+#: src/Lifecycle/OrderPayGuard.php:60
 #, php-format
 msgid "The time you picked is no longer available. Please <a href=\"%s\">return to the checkout page</a> and choose another time."
 msgstr "La hora que elegiste ya no está disponible. <a href=\"%s\">Vuelve a la página de finalizar compra</a> y elige otra hora."
 
 #. translators: %s: checkout page URL.
-#: src/Lifecycle/OrderPayGuard.php:66
+#: src/Lifecycle/OrderPayGuard.php:71
 #, php-format
 msgid "This order has been replaced by a newer order and can no longer be paid. Please <a href=\"%s\">go to the checkout page</a> to place a new order."
 msgstr "Este pedido ha sido sustituido por un pedido más reciente y ya no se puede pagar. <a href=\"%s\">Ve a la página de finalizar compra</a> para realizar un nuevo pedido."
 
-#: src/Lifecycle/PaymentListener.php:317
+#: src/Lifecycle/PaymentListener.php:393
 msgid "MHM Temzilo: payment arrived after the booking hold expired. The time slot was still free and has been booked again."
 msgstr "MHM Temzilo: el pago llegó después de que caducara el bloqueo provisional de la reserva. La franja horaria seguía libre y se ha vuelto a reservar."
 
-#: src/Lifecycle/PaymentListener.php:398
+#: src/Lifecycle/PaymentListener.php:490
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled by an administrator before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr "MHM Temzilo: llegó el pago de una reserva que un administrador canceló antes de que llegara el pago. La franja horaria no se ha vuelto a reservar. Reembolsa el pedido o establece una nueva hora manualmente."
 
-#: src/Lifecycle/PaymentListener.php:437
+#: src/Lifecycle/PaymentListener.php:527
 msgid "MHM Temzilo: payment arrived for a booking that had been replaced by a newer order. The time slot was not booked again. Refund or reschedule manually."
 msgstr "MHM Temzilo: llegó el pago de una reserva que había sido sustituida por un pedido más reciente. La franja horaria no se ha vuelto a reservar. Reembolsa o cambia la hora manualmente."
 
-#: src/Lifecycle/PaymentListener.php:438
+#: src/Lifecycle/PaymentListener.php:530
 msgid "MHM Temzilo: payment arrived after the booking hold expired and the time slot is taken by another booking. Refund or reschedule manually."
 msgstr "MHM Temzilo: el pago llegó después de que caducara el bloqueo provisional de la reserva y la franja horaria está ocupada por otra reserva. Reembolsa o cambia la hora manualmente."
 
-#: src/Lifecycle/PaymentListener.php:495
+#: src/Lifecycle/PaymentListener.php:586
 msgid "MHM Temzilo: the booking could not be updated after repeated attempts because the order was busy. Check the booking of this order manually."
 msgstr "MHM Temzilo: no se ha podido actualizar la reserva tras varios intentos porque el pedido estaba ocupado. Comprueba manualmente la reserva de este pedido."
 
 #: src/Notify/Email/AdminConflict.php:21
-#: src/Notify/Email/AdminConflict.php:56
+#: src/Notify/Email/AdminConflict.php:59
 msgid "Booking conflict"
 msgstr "Conflicto de reserva"
 
@@ -509,11 +509,11 @@ msgstr "Llegó el pago de reservas que habían sido sustituidas por un pedido m�
 msgid "Payment arrived for a booking that was cancelled by an administrator, so the time slot was not booked again."
 msgstr "Llegó el pago de una reserva que un administrador había cancelado, por lo que la franja horaria no se ha vuelto a reservar."
 
-#: src/Notify/Email/AdminConflict.php:42
+#: src/Notify/Email/AdminConflict.php:45
 msgid "Payment arrived after the booking hold expired and the time slot is now taken by another booking."
 msgstr "El pago llegó después de que caducara el bloqueo provisional de la reserva y la franja horaria ahora está ocupada por otra reserva."
 
-#: src/Notify/Email/AdminConflict.php:49
+#: src/Notify/Email/AdminConflict.php:52
 msgid "[{site_title}] Booking conflict: set a new time manually (order #{order_number})"
 msgstr "[{site_title}] Conflicto de reserva: establece una nueva hora manualmente (pedido #{order_number})"
 
@@ -530,12 +530,12 @@ msgstr "Se envía a la tienda cuando se confirma una reserva (una vez por pedido
 msgid "[{site_title}] New booking: {booking_date}"
 msgstr "[{site_title}] Nueva reserva: {booking_date}"
 
-#: src/Notify/Email/BookingEmail.php:144
+#: src/Notify/Email/BookingEmail.php:147
 msgid "Recipient(s)"
 msgstr "Destinatario(s)"
 
 #. translators: %s: default recipient address.
-#: src/Notify/Email/BookingEmail.php:147
+#: src/Notify/Email/BookingEmail.php:150
 #, php-format
 msgid "Enter recipients (comma separated) for this email. Defaults to %s."
 msgstr "Introduce los destinatarios (separados por comas) de este correo electrónico. Por defecto es %s."
@@ -601,27 +601,27 @@ msgstr "La hora de tu reserva ha cambiado: {booking_date}"
 msgid "New time for your booking"
 msgstr "Nueva hora para tu reserva"
 
-#: src/Notify/Format.php:136
+#: src/Notify/Format.php:137
 msgid "Awaiting payment"
 msgstr "Pendiente de pago"
 
-#: src/Notify/Format.php:140
+#: src/Notify/Format.php:141
 msgid "Awaiting bank transfer"
 msgstr "Pendiente de transferencia bancaria"
 
-#: src/Notify/Format.php:142
+#: src/Notify/Format.php:143
 msgid "Added manually"
 msgstr "Añadida manualmente"
 
 #. translators: 1: payment status, 2: payment method title.
 #. translators: 1: product name, 2: post status, e.g. "Draft".
-#: src/Notify/Format.php:157
+#: src/Notify/Format.php:158
 #: build/admin/setup.js:19
 #, php-format,js-format
 msgid "%1$s (%2$s)"
 msgstr "%1$s (%2$s)"
 
-#: src/Notify/Ics.php:102
+#: src/Notify/Ics.php:103
 msgid "Booking"
 msgstr "Reserva"
 
@@ -630,32 +630,32 @@ msgstr "Reserva"
 msgid "MHM Temzilo appointments"
 msgstr "Citas de MHM Temzilo"
 
-#: src/Privacy/Eraser.php:78
+#: src/Privacy/Eraser.php:79
 msgid "MHM Temzilo: some appointment records could not be anonymised. Please try again."
 msgstr "MHM Temzilo: no se han podido anonimizar algunos registros de citas. Inténtalo de nuevo."
 
-#: src/Privacy/Exporter.php:91
+#: src/Privacy/Exporter.php:93
 msgid "Appointment history"
 msgstr "Historial de citas"
 
-#: src/Privacy/Exporter.php:95
+#: src/Privacy/Exporter.php:97
 msgid "Event"
 msgstr "Evento"
 
-#: src/Privacy/Exporter.php:96
+#: src/Privacy/Exporter.php:98
 msgid "Recorded by"
 msgstr "Registrado por"
 
-#: src/Privacy/Exporter.php:97
+#: src/Privacy/Exporter.php:99
 msgid "Recorded at (UTC)"
 msgstr "Registrado el (UTC)"
 
-#: src/Privacy/Exporter.php:98
+#: src/Privacy/Exporter.php:100
 #: build/admin/detail.js:19
 msgid "Details"
 msgstr "Detalles"
 
-#: src/Privacy/Exporter.php:227
+#: src/Privacy/Exporter.php:229
 msgid "Created (UTC)"
 msgstr "Creada (UTC)"
 
@@ -838,7 +838,7 @@ msgstr "No tienes permisos para editar o publicar este producto."
 msgid "Some fields are not valid."
 msgstr "Algunos campos no son válidos."
 
-#: src/Setup/SetupProduct.php:153
+#: src/Setup/SetupProduct.php:154
 msgid "The product could not be saved. Please try again."
 msgstr "No se ha podido guardar el producto. Por favor, inténtalo de nuevo."
 
@@ -947,13 +947,13 @@ msgstr "Se adjuntan los archivos de calendario (.ics), uno por reserva."
 msgid "The calendar file (.ics) is attached."
 msgstr "Se adjunta el archivo de calendario (.ics)."
 
-#: templates/emails/mhmtemzilo-customer-cancelled.php:30
-#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:29
+#: templates/emails/mhmtemzilo-customer-cancelled.php:33
+#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:32
 msgid "The bank transfer was not received before the deadline, so your booking has been cancelled and the time slot released."
 msgstr "La transferencia bancaria no se recibió antes de la fecha límite, por lo que tu reserva se ha cancelado y la franja horaria se ha liberado."
 
-#: templates/emails/mhmtemzilo-customer-cancelled.php:30
-#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:29
+#: templates/emails/mhmtemzilo-customer-cancelled.php:33
+#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:32
 msgid "Your booking has been cancelled."
 msgstr "Tu reserva se ha cancelado."
 
@@ -2896,9 +2896,9 @@ msgstr[1] "Quedan %d plazas"
 msgid "MHM Temzilo – Service Appointments for WooCommerce"
 msgstr "MHM Temzilo – Citas de servicios para WooCommerce"
 
-#: src/Admin/Csv.php:80
-#: src/Privacy/Exporter.php:194
-#: src/Privacy/Exporter.php:234
+#: src/Admin/Csv.php:96
+#: src/Privacy/Exporter.php:196
+#: src/Privacy/Exporter.php:236
 msgid "Answers"
 msgstr "Respuestas"
 
@@ -2937,7 +2937,7 @@ msgstr "Respuestas a las preguntas del servicio, indexadas por ID de pregunta."
 msgid "Database update pending. Booking questions are switched off until the update finishes; bookings keep working."
 msgstr "Actualización de la base de datos pendiente. Las preguntas de la cita están desactivadas hasta que termine la actualización; las citas siguen funcionando."
 
-#: src/Lifecycle/PaymentListener.php:399
+#: src/Lifecycle/PaymentListener.php:491
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr "MHM Temzilo: llegó el pago de una cita que se canceló antes de recibirse el pago. La franja horaria no se volvió a reservar. Reembolsa el pedido o establece una nueva hora manualmente."
 
@@ -2989,21 +2989,21 @@ msgstr "Tu enlace para cambiar o cancelar tu cita"
 msgid "Change or cancel your booking"
 msgstr "Cambia o cancela tu cita"
 
-#: src/Notify/Format.php:62
+#: src/Notify/Format.php:63
 msgid "Yes"
 msgstr "Sí"
 
-#: src/Notify/Format.php:62
+#: src/Notify/Format.php:63
 msgid "No"
 msgstr "No"
 
 #. translators: %d: order number
-#: src/Privacy/Eraser.php:117
+#: src/Privacy/Eraser.php:118
 #, php-format
 msgid "Some booking answers could not be removed from order #%d. Remove them manually."
 msgstr "No se pudieron eliminar algunas respuestas de la cita del pedido #%d. Elimínalas manualmente."
 
-#: src/Privacy/Exporter.php:190
+#: src/Privacy/Exporter.php:192
 msgid "Appointment answers (order without booking)"
 msgstr "Respuestas de la cita (pedido sin cita)"
 
@@ -3095,65 +3095,65 @@ msgstr "Los plazos de cancelación y de cambio de hora del cliente deben estar e
 msgid "The number of customer reschedules must be between 0 and 10."
 msgstr "El número de cambios de hora del cliente debe estar entre 0 y 10."
 
-#: src/SelfService/RestController.php:198
-#: templates/front/appointment-manage.php:78
+#: src/SelfService/RestController.php:200
+#: templates/front/appointment-manage.php:79
 #: build/front/manage.js:6
 msgid "This link has expired or is not valid. Request a new one."
 msgstr "Este enlace ha caducado o no es válido. Solicita uno nuevo."
 
-#: src/SelfService/RestController.php:229
+#: src/SelfService/RestController.php:231
 msgid "We could not send the email. Please contact the shop."
 msgstr "No pudimos enviar el correo electrónico. Ponte en contacto con la tienda."
 
-#: src/SelfService/RestController.php:232
+#: src/SelfService/RestController.php:234
 msgid "We have emailed a secure link to the address on this order. It works for 30 minutes."
 msgstr "Hemos enviado por correo electrónico un enlace seguro a la dirección de este pedido. Funciona durante 30 minutos."
 
-#: src/SelfService/RestController.php:327
+#: src/SelfService/RestController.php:329
 msgid "Your appointment has been cancelled."
 msgstr "Tu cita ha sido cancelada."
 
-#: src/SelfService/RestController.php:351
+#: src/SelfService/RestController.php:353
 msgid "The requested time is not in a valid format."
 msgstr "La hora solicitada no tiene un formato válido."
 
-#: src/SelfService/RestController.php:361
+#: src/SelfService/RestController.php:365
 msgid "This time was just taken. Please choose another time."
 msgstr "Esta hora se acaba de ocupar. Elige otra hora."
 
-#: src/SelfService/RestController.php:363
+#: src/SelfService/RestController.php:367
 msgid "Another appointment in this order already starts at this time. Please choose another time."
 msgstr "Otra cita de este pedido ya empieza a esta hora. Elige otra hora."
 
 #. translators: 1: booking ID, 2: previous date and time, 3: new date and time.
-#: src/SelfService/RestController.php:379
+#: src/SelfService/RestController.php:383
 #, php-format
 msgid "Customer moved booking #%1$d from %2$s to %3$s"
 msgstr "El cliente movió la cita #%1$d: %2$s → %3$s"
 
-#: src/SelfService/RestController.php:397
+#: src/SelfService/RestController.php:401
 msgid "Your appointment has been moved."
 msgstr "Tu cita ha sido movida."
 
-#: src/SelfService/RestController.php:524
+#: src/SelfService/RestController.php:531
 msgid "Too many requests. Please try again later."
 msgstr "Demasiadas solicitudes. Inténtalo de nuevo más tarde."
 
-#: src/SelfService/RestController.php:536
+#: src/SelfService/RestController.php:543
 #: templates/front/appointment-manage.php:18
 #: build/front/manage.js:12
 msgid "Changes are no longer possible online. Please contact the shop."
 msgstr "Ya no es posible hacer cambios en línea. Ponte en contacto con la tienda."
 
-#: src/SelfService/RestController.php:546
+#: src/SelfService/RestController.php:553
 msgid "This time cannot be booked. Please choose another time."
 msgstr "No se puede reservar esta hora. Elige otra hora."
 
-#: src/SelfService/RestController.php:565
+#: src/SelfService/RestController.php:572
 msgid "This appointment changed in the meantime. Please reload the page."
 msgstr "Esta cita cambió mientras tanto. Recarga la página."
 
-#: src/SelfService/RestController.php:570
+#: src/SelfService/RestController.php:577
 msgid "We could not save your change right now. Please try again in a moment."
 msgstr "No pudimos guardar tu cambio ahora mismo. Inténtalo de nuevo en un momento."
 
@@ -3164,13 +3164,13 @@ msgstr "No pudimos guardar tu cambio ahora mismo. Inténtalo de nuevo en un mome
 msgid "View or change your booking #%s"
 msgstr "Ver o cambiar la cita del pedido #%s"
 
-#: templates/emails/mhmtemzilo-customer-cancelled.php:27
-#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:26
+#: templates/emails/mhmtemzilo-customer-cancelled.php:28
+#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:27
 msgid "You cancelled your booking."
 msgstr "Has cancelado tu cita."
 
-#: templates/emails/mhmtemzilo-customer-cancelled.php:28
-#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:27
+#: templates/emails/mhmtemzilo-customer-cancelled.php:30
+#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:29
 msgid "Your payment is not refunded automatically. Please contact the shop about any refund."
 msgstr "Tu pago no se reembolsa automáticamente. Ponte en contacto con la tienda para cualquier reembolso."
 
@@ -3180,19 +3180,19 @@ msgid "The link works for 30 minutes and only once."
 msgstr "El enlace funciona durante 30 minutos y solo una vez."
 
 #: templates/front/appointment-manage.php:28
-#: templates/front/appointment-manage.php:101
+#: templates/front/appointment-manage.php:102
 #: build/front/manage.js:12
 msgid "Contact the shop"
 msgstr "Contactar con la tienda"
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:92
+#: templates/front/appointment-manage.php:93
 #: build/front/manage.js:9
 #, php-format,js-format
 msgid "You can change or cancel this appointment until %s."
 msgstr "Puedes cambiar o cancelar esta cita hasta %s."
 
-#: templates/front/appointment-manage.php:108
+#: templates/front/appointment-manage.php:109
 msgid "Your answers"
 msgstr "Tus respuestas"
 
@@ -3426,8 +3426,8 @@ msgstr "Sí, cancelar"
 msgid "The email \"Booking manage link\" is turned off. Guests who ordered without an account will be asked to contact you."
 msgstr "El correo «Enlace para gestionar la cita» está desactivado. A los invitados que pidieron sin cuenta se les pedirá que se pongan en contacto contigo."
 
-#: src/Admin/Csv.php:143
-#: src/Notify/Format.php:138
+#: src/Admin/Csv.php:159
+#: src/Notify/Format.php:139
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgctxt "payment state"
@@ -3439,14 +3439,14 @@ msgid "After this, the name, email, phone and booking answers of past appointmen
 msgstr "Pasado este tiempo, el nombre, el correo electrónico, el teléfono y las respuestas de reserva de las citas pasadas se eliminan. El registro de la cita (fecha, servicio, estado) se conserva para las estadísticas."
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:86
+#: templates/front/appointment-manage.php:87
 #: build/front/manage.js:7
 #, js-format,php-format
 msgid "You can cancel this appointment until %s."
 msgstr "Puedes cancelar esta cita hasta %s."
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:89
+#: templates/front/appointment-manage.php:90
 #: build/front/manage.js:8
 #, js-format,php-format
 msgid "You can change the time of this appointment until %s."
@@ -3461,7 +3461,7 @@ msgid "Off by default: deleting the plugin keeps appointments, working hours and
 msgstr "Desactivado por defecto: al borrar el plugin se conservan las citas, el horario de trabajo y los ajustes. Si lo activas, al borrar el plugin se eliminan definitivamente. Los pedidos de WooCommerce se conservan; solo se eliminan las respuestas de reserva guardadas en ellos."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name, 4: sentence about the payment.
-#: src/Admin/RestController.php:652
+#: src/Admin/RestController.php:653
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. %4$s"
 msgstr "MHM Temzilo: %3$s ha cancelado la reserva #%1$d (%2$s). La franja horaria vuelve a estar libre. %4$s"
@@ -3470,30 +3470,30 @@ msgstr "MHM Temzilo: %3$s ha cancelado la reserva #%1$d (%2$s). La franja horari
 msgid "The customer cancelled this booking."
 msgstr "El cliente canceló esta cita."
 
-#: src/Reservation/RefundHint.php:63
+#: src/Reservation/RefundHint.php:73
 msgid "The customer paid for this booking. Refund it in WooCommerce if your policy allows it."
 msgstr "El cliente pagó esta cita. Reembólsala en WooCommerce si tu política lo permite."
 
 #. translators: %s: money amount with currency, e.g. "€50.00".
-#: src/Reservation/RefundHint.php:66
+#: src/Reservation/RefundHint.php:76
 #, php-format
 msgid "This booking's share of the order: %s."
 msgstr "Parte del pedido que corresponde a esta cita: %s."
 
-#: src/Reservation/RefundHint.php:70
+#: src/Reservation/RefundHint.php:80
 msgid "No payment will be collected on site."
 msgstr "No se cobrará ningún pago en el local."
 
-#: src/Reservation/RefundHint.php:72
+#: src/Reservation/RefundHint.php:82
 msgid "No payment was taken for this booking, so there is nothing to refund."
 msgstr "No se cobró ningún pago por esta cita, así que no hay nada que reembolsar."
 
-#: src/Reservation/RefundHint.php:74
+#: src/Reservation/RefundHint.php:84
 msgid "The order itself was not changed; refund it in WooCommerce if needed."
 msgstr "El pedido en sí no se modificó; reembólsalo en WooCommerce si es necesario."
 
 #. translators: 1: booking ID, 2: appointment date and time, 3: sentence about the payment.
-#: src/SelfService/RestController.php:311
+#: src/SelfService/RestController.php:313
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by the customer. %3$s"
 msgstr "MHM Temzilo: La cita #%1$d (%2$s) fue cancelada por el cliente. %3$s"
@@ -3501,3 +3501,15 @@ msgstr "MHM Temzilo: La cita #%1$d (%2$s) fue cancelada por el cliente. %3$s"
 #: build/admin/detail.js:16
 msgid "Open the order"
 msgstr "Abrir el pedido"
+
+#: src/Lifecycle/PaymentListener.php:394
+msgid "MHM Temzilo: the order became active again after its booking had been released. The time slot was still free and has been booked again."
+msgstr "MHM Temzilo: el pedido volvió a estar activo después de que se liberara su reserva. La franja horaria seguía libre y se ha vuelto a reservar."
+
+#: src/Lifecycle/PaymentListener.php:528
+msgid "MHM Temzilo: the order became active again after its booking had been released, but the time slot is no longer available. Refund or reschedule manually."
+msgstr "MHM Temzilo: el pedido volvió a estar activo después de que se liberara su reserva, pero la franja horaria ya no está disponible. Reembolsa o cambia la hora manualmente."
+
+#: src/Notify/Email/AdminConflict.php:43
+msgid "The order became active again after its booking had been released, but the time slot is no longer available."
+msgstr "El pedido volvió a estar activo después de que se liberara su reserva, pero la franja horaria ya no está disponible."

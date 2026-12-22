@@ -262,7 +262,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 
 		$accepted = array();
 		for ( $m = 8 * 60; $m <= 15 * 60 + 30; $m += 15 ) {
-			$time = sprintf( '%02d:%02d', intdiv( $m, 60 ), $m % 60 );
+			$time   = sprintf( '%02d:%02d', intdiv( $m, 60 ), $m % 60 );
 			$before = array_map( array( $this, 'units' ), $ids );
 			try {
 				ReservationRepository::reschedule( $ids[ $index ], self::hour( $time ), false, false );
