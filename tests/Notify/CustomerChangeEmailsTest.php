@@ -64,6 +64,43 @@ class CustomerChangeEmailsTest extends TemziloTestCase {
 		$this->assertGreaterThan( 0, $oid );
 	}
 
+	public function test_free_booking_cancel_mail_has_no_refund_sentence(): void {
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'free', null );
+		$o             = wc_get_order( $oid );
+		$o->set_total( '0' );
+		$o->save();
+		foreach ( array( 'html', 'plain' ) as $type ) {
+			$r = ReservationRepository::find( $ids[0] );
+			$this->assertNotNull( $r );
+			$html = wc_get_template_html(
+				( 'plain' === $type ? 'emails/plain/' : 'emails/' ) . 'mhmtemzilo-customer-cancelled.php',
+				array(
+					'email_heading'      => 'H',
+					'additional_content' => '',
+					'bookings'           => array( Format::row( $r, $o ) ),
+					'order'              => $o,
+					'order_number'       => (string) $oid,
+					'order_url'          => '',
+					'reason'             => 'customer',
+					'refund_note'        => false,
+					'has_ics'            => false,
+					'sent_to_admin'      => false,
+					'plain_text'         => 'plain' === $type,
+					'email'              => WC()->mailer()->get_emails()['Temzilo_Customer_Cancelled'],
+				),
+				'',
+				MHMTEMZILO_DIR . '/templates/'
+			);
+			$this->assertStringContainsString( 'You cancelled your booking.', $html, $type );
+			$this->assertStringNotContainsString( 'refund', $html, $type );
+		}
+		$this->sent = array();
+		$this->assertTrue( ReservationRepository::setStatus( $ids[0], 'cancelled', null, array( 'reason' => 'customer' ) ) );
+		$mail = $this->sent_of( 'mhmappt_customer_cancelled' );
+		$this->assertCount( 1, $mail );
+		$this->assertStringNotContainsString( 'refund', $mail[0]['body'] );
+	}
+
 	public function test_other_reasons_text_unchanged(): void {
 		[ $oid ]    = $this->booked_order( 'cod', 'confirmed', 'on_site', null );
 		$this->sent = array();

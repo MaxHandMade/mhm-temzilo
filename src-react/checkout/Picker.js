@@ -166,6 +166,7 @@ function PickerBody( { item, ext, setExtensionData } ) {
 	const confirmedCount = useRef( Number( item.quantity ) || 1 );
 	const inflightCount = useRef( 0 );
 	const syncSeq = useRef( 0 );
+	const confirmedSeq = useRef( 0 );
 	const forceSync = useRef( false );
 	const [ syncTick, setSyncTick ] = useState( 0 );
 
@@ -522,15 +523,16 @@ function PickerBody( { item, ext, setExtensionData } ) {
 	// Per-slot pricing: cart quantity follows the number of chosen slots (server re-validates).
 	// The update runs inside `disableCheckoutFor`, so "Place order" stays disabled until the cart has the new
 	// quantity. The count is committed only on success; a failure leaves the last confirmed count, so the next
-	// change (or a `mhmtemzilo_qty_mismatch` resync) sends it again. Only the latest request may commit.
+	// change (or a `mhmtemzilo_qty_mismatch` resync) sends it again. An older answer never overwrites a newer one.
 	const { disableCheckoutFor } = useDispatch( CHECKOUT_STORE ) || {};
 	useEffect( () => {
 		const count = picks.length;
+		// While a request is on its way the cart is heading for its count, not for the last confirmed one.
+		const target = inflightCount.current || confirmedCount.current;
 		if (
 			'per_slot' !== ext.pricing ||
 			count < 1 ||
-			count === inflightCount.current ||
-			( count === confirmedCount.current && ! forceSync.current )
+			( count === target && ! forceSync.current )
 		) {
 			return;
 		}
@@ -545,7 +547,8 @@ function PickerBody( { item, ext, setExtensionData } ) {
 			disableCheckoutFor ? disableCheckoutFor( run ) : run()
 		)
 			.then( () => {
-				if ( seq === syncSeq.current ) {
+				if ( seq > confirmedSeq.current ) {
+					confirmedSeq.current = seq;
 					confirmedCount.current = count;
 				}
 			} )

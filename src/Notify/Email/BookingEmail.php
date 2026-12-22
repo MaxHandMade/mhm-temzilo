@@ -9,6 +9,7 @@ namespace MhmTemzilo\Notify\Email;
 
 use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Notify\Ics;
+use MhmTemzilo\Reservation\RefundHint;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\SelfService\Policy as SelfServicePolicy;
@@ -177,11 +178,26 @@ abstract class BookingEmail extends \WC_Email {
 			'order_number'       => $order ? (string) $order->get_order_number() : '',
 			'order_url'          => $url,
 			'reason'             => $this->reason,
+			'refund_note'        => $this->refundNote( $order ),
 			'has_ics'            => '' !== $this->ics_method,
 			'sent_to_admin'      => ! $this->customer_email,
 			'plain_text'         => $plain,
 			'email'              => $this,
 		);
+	}
+
+	/**
+	 * Müşteriye "ödemen otomatik iade edilmez" denecek mi: hiç ödeme alınmadıysa (ücretsiz sipariş) denmez.
+	 *
+	 * @param \WC_Order|null $order Sipariş.
+	 */
+	private function refundNote( ?\WC_Order $order ): bool {
+		foreach ( $this->reservations as $r ) {
+			if ( RefundHint::NONE !== RefundHint::for( $r, $order )['kind'] ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

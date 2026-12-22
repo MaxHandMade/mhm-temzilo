@@ -44,6 +44,7 @@ $mhmtemzilo_contact_text = __( 'Changes are no longer possible online. Please co
 		'current'        => $mhmtemzilo_i['current'],
 		'deadline'       => $mhmtemzilo_i['deadline'],
 		'cancelDeadline' => $mhmtemzilo_i['cancelDeadline'] ?? '',
+		'refundNote'     => $mhmtemzilo_i['refundNote'] ?? true,
 		'contactUrl'     => $contact_url,
 	);
 	// The script prints these as plain text, so entities ("A &amp; B") become characters first. JSON_HEX_AMP keeps any "&" out

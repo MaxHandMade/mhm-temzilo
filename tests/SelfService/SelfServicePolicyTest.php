@@ -184,12 +184,26 @@ class SelfServicePolicyTest extends TemziloTestCase {
 		$this->assertSame( 'disabled', Policy::decide( ReservationRepository::find( $r->id ), Policy::CANCEL, $o )->reason );
 	}
 
+	public function test_admin_move_counts_only_when_ticked(): void {
+		$this->on( array( 'maxCustomerReschedules' => 1 ) );
+		Clock::freeze( self::utc( '2026-12-01 00:00:00' ) );
+		$r = $this->reservation( $this->product()->get_id() );
+		$o = $this->order();
+		ReservationRepository::reschedule( $r->id, self::utc( '2026-12-21 10:00:00' ), false, false );
+		$this->assertSame( 0, Policy::customerChanges( $r->id ), 'mağazanın kendi taşıması müşterinin hakkını yemez' );
+		$this->assertTrue( Policy::decide( ReservationRepository::find( $r->id ), Policy::RESCHEDULE, $o )->allowed );
+		ReservationRepository::reschedule( $r->id, self::utc( '2026-12-22 10:00:00' ), true, false );
+		$this->assertSame( 1, Policy::customerChanges( $r->id ), 'müşteri istedi: hak düşer' );
+		$this->assertSame( 'changes_used', Policy::decide( ReservationRepository::find( $r->id ), Policy::RESCHEDULE, $o )->reason );
+		$this->assertTrue( Policy::decide( ReservationRepository::find( $r->id ), Policy::CANCEL, $o )->allowed );
+	}
+
 	public function test_only_customer_changes_count_and_limit(): void {
 		$this->on();
 		Clock::freeze( self::utc( '2026-12-01 00:00:00' ) );
 		$r = $this->reservation( $this->product()->get_id() );
 		$o = $this->order();
-		ReservationRepository::reschedule( $r->id, self::utc( '2026-12-21 10:00:00' ), true, false );
+		ReservationRepository::reschedule( $r->id, self::utc( '2026-12-21 10:00:00' ), false, false );
 		$this->assertSame( 0, Policy::customerChanges( $r->id ) );
 		$this->assertTrue( Policy::decide( ReservationRepository::find( $r->id ), Policy::RESCHEDULE, $o )->allowed );
 		ReservationRepository::reschedule( $r->id, self::utc( '2026-12-22 10:00:00' ), true, false, null, 'customer' );

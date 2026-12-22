@@ -374,6 +374,19 @@ class ManageCardTest extends TemziloTestCase {
 		$this->assertSame( 0, $scans );
 	}
 
+	public function test_refund_sentence_flag_is_off_only_when_nothing_was_paid(): void {
+		$u             = self::factory()->user->create();
+		[ $oid, $ids ] = $this->member_booking( $u );
+		wp_set_current_user( $u );
+		$this->assertTrue( $this->booking_data( $this->manage_html( $oid ) )['refundNote'] );
+		global $wpdb;
+		$wpdb->update( \MhmTemzilo\Db\Schema::table( 'reservations' ), array( 'payment_state' => 'free' ), array( 'id' => $ids[0] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- test: ücretsiz satır.
+		$o = wc_get_order( $oid );
+		$o->set_total( '0' );
+		$o->save();
+		$this->assertFalse( $this->booking_data( $this->manage_html( $oid ) )['refundNote'] );
+	}
+
 	public function test_manage_data_names_the_first_open_day(): void {
 		$u       = self::factory()->user->create();
 		[ $oid ] = $this->member_booking( $u );

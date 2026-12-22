@@ -20,10 +20,7 @@ $accent: var(
 	--mhmtemzilo-accent,
 	var(
 		--wp--preset--color--primary,
-		var(
-			--wp--preset--color--contrast,
-			var(--mhmtemzilo-ink, currentcolor)
-		)
+		var(--wp--preset--color--contrast, var(--mhmtemzilo-ink, currentcolor))
 	)
 );
 $on-accent: var(
@@ -42,15 +39,15 @@ $border-soft: var(
 	--mhmtemzilo-border-soft,
 	color-mix(in srgb, currentcolor 14%, transparent)
 );
-$muted: var(--mhmtemzilo-muted, color-mix(in srgb, currentcolor 72%, transparent));
+$muted: var(
+	--mhmtemzilo-muted,
+	color-mix(in srgb, currentcolor 72%, transparent)
+);
 $skeleton: var(
 	--mhmtemzilo-skeleton,
 	color-mix(in srgb, currentcolor 10%, transparent)
 );
-$alert: var(
-	--mhmtemzilo-alert,
-	var(--wp--preset--color--vivid-red, #cc1818)
-);
+$alert: var(--mhmtemzilo-alert, var(--wp--preset--color--vivid-red, #cc1818));
 $radius: var(--mhmtemzilo-radius, 6px);
 $gap: var(--mhmtemzilo-gap, 8px);
 
@@ -63,8 +60,7 @@ $gap: var(--mhmtemzilo-gap, 8px);
 	// An undefined var() without a fallback makes this custom property invalid, so the on-accent chain falls through.
 	--mhmtemzilo-palette-white: color-mix(
 		in srgb,
-		var(--wp--preset--color--primary, var(--wp--preset--color--contrast))
-			0%,
+		var(--wp--preset--color--primary, var(--wp--preset--color--contrast)) 0%,
 		#fff
 	);
 	container: mhmtemzilo-picker / inline-size;
@@ -97,7 +93,6 @@ $gap: var(--mhmtemzilo-gap, 8px);
 	button:disabled {
 		cursor: not-allowed;
 	}
-
 }
 
 .mhmtemzilo-picker__head {
@@ -458,7 +453,6 @@ textarea.mhmtemzilo-questions__control {
 }
 
 .mhmtemzilo-questions__field.has-error {
-
 	.mhmtemzilo-questions__control {
 		border: 2px solid $alert;
 	}
@@ -544,14 +538,12 @@ textarea.mhmtemzilo-questions__control {
 }
 
 @keyframes mhmtemzilo-pulse {
-
 	50% {
 		opacity: 0.45;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-
 	.mhmtemzilo-picker__skeleton {
 		animation: none;
 	}
@@ -566,14 +558,12 @@ textarea.mhmtemzilo-questions__control {
    checkout column on a wide screen. */
 
 @media (max-width: 600px) {
-
 	.mhmtemzilo-picker {
 		padding: 18px 16px;
 	}
 }
 
 @container mhmtemzilo-picker (max-width: 520px) {
-
 	.mhmtemzilo-picker__nav {
 		display: none;
 	}
@@ -592,5 +582,6 @@ textarea.mhmtemzilo-questions__control {
 
 	.mhmtemzilo-picker__time {
 		min-height: 48px;
+		padding-inline: 1px; // "12:30 pm" fits a third of a phone screen.
 	}
 }

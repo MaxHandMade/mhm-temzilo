@@ -173,6 +173,11 @@ To build the plugin from source, from a clean checkout run:
 * Fixed: a policy text or a product name with an HTML entity (for example `&quot;`) no longer hides the customer's change and cancel buttons, and such a question no longer opens the question editor empty.
 * Fixed: on sites without an object cache, requests that arrive at the same moment are all counted by the rate limit.
 * Fixed: the setup wizard preview shows start times in the site's time format.
+* Fixed: when a customer picks several times quickly, the cart quantity follows the last choice.
+* Fixed: after a customer moves an appointment, the change and cancel section shows the new time and deadline without a reload.
+* Fixed: a time change made by the shop with "Count this as a change (the customer asked)" ticked now uses up one of the customer's online changes.
+* Fixed: after a free booking is cancelled online, the customer is no longer told about refunding a payment.
+* Fixed: order items no longer show an empty "Appointment:" line when all their appointments are cancelled.
 
 = 1.3.1 - 2026-12-17 =
 * Fixed: tested with WordPress 7.2.

@@ -17,6 +17,14 @@ were released under an earlier name; their entries describe them as they shipped
 - On sites without an object cache, requests that arrive at the same moment are all counted by the rate limit.
 - The setup wizard preview shows start times in the site's time format.
 - The first bookable day is looked up only when the customer can open the time picker.
+- When a customer picks several times quickly, the cart quantity follows the last choice (the order used to be refused
+  once with a quantity message).
+- After a customer moves an appointment, the change and cancel section shows the new time and deadline without a reload.
+- A time change made by the shop with "Count this as a change (the customer asked)" ticked now uses up one of the
+  customer's online changes, as the label says. Untick it when the shop needs the change.
+- The cancel dialog and the cancellation email no longer mention refunding a payment when the booking was free.
+- Order items no longer show an empty "Appointment:" line when all their appointments are cancelled.
+- The times in the change-time picker fit their buttons on a phone with a 12-hour clock.
 
 ## 1.3.1 — 2026-12-17
 

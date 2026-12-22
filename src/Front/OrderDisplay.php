@@ -15,6 +15,7 @@ use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Notify\Ics;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Product\BookableProduct;
+use MhmTemzilo\Reservation\RefundHint;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\SelfService\Decision;
@@ -269,24 +270,22 @@ final class OrderDisplay {
 			if ( ! ( $guest ? true : $member ) ) {
 				continue; // Üye siparişi, oturum yok: ne düğme ne bağlantı isteği.
 			}
-			$deadlines        = array_map( static fn( string $a ): \DateTimeImmutable => $decisions[ $a ]->deadline ?? $r->startsAt, $allowed );
-			$earliest         = min( array_map( static fn( \DateTimeImmutable $d ): int => $d->getTimestamp(), $deadlines ) );
-			$product          = wc_get_product( $r->variationId ? $r->variationId : $r->productId );
-			$bp               = $product instanceof \WC_Product ? BookableProduct::from( $product ) : null;
-			$days             = null !== $bp ? self::manageDays( $bp->horizonDays ) : array(); // Tek saat okuması: şerit ve ilk gün aynı aralıktan.
-			$item            += array(
-				'sequence' => $r->sequence,
-				'service'  => $when['service'],
-				'timezone' => $when['timezone'],
-				'policy'   => null !== $bp ? trim( $bp->policyText ) : '',
-				'days'     => $days,
-				'firstDay' => '',
-				'current'  => $when['date'] . ', ' . $when['time'],
+			$product = wc_get_product( $r->variationId ? $r->variationId : $r->productId );
+			$bp      = $product instanceof \WC_Product ? BookableProduct::from( $product ) : null;
+			$days    = null !== $bp ? self::manageDays( $bp->horizonDays ) : array(); // Tek saat okuması: şerit ve ilk gün aynı aralıktan.
+			$item    = array_merge(
+				$item,
+				array(
+					'sequence'   => $r->sequence,
+					'service'    => $when['service'],
+					'timezone'   => $when['timezone'],
+					'policy'     => null !== $bp ? trim( $bp->policyText ) : '',
+					'days'       => $days,
+					'firstDay'   => '',
+					'refundNote' => RefundHint::NONE !== RefundHint::for( $r, $o )['kind'],
+				),
+				self::manageTimes( $r, $when, $decisions )
 			);
-			$item['deadline'] = self::deadlineText( $earliest );
-			if ( isset( $decisions[ Policy::CANCEL ]->deadline ) && $decisions[ Policy::CANCEL ]->allowed ) {
-				$item['cancelDeadline'] = self::deadlineText( $decisions[ Policy::CANCEL ]->deadline->getTimestamp() );
-			}
 			if ( $guest ? $valid : $member ) {
 				$item['state'] = 'manage';
 				$item['auth']  = $valid ? $auth : '';
@@ -310,6 +309,27 @@ final class OrderDisplay {
 			$items[] = $item;
 		}
 		return $items;
+	}
+
+	/**
+	 * Yönet bloğunun saate bağlı metinleri. Sayfa çiziminde ve taşımadan sonraki REST yanıtında aynı kaynaktan gelir:
+	 * blok, yenilenmeden de yeni saati ve yeni son anı gösterir.
+	 *
+	 * @param Reservation            $r         Rezervasyon.
+	 * @param array<string,mixed>    $card      `cardData()`.
+	 * @param array<string,Decision> $decisions Eylem → karar.
+	 * @return array{when:string,current:string,deadline:string,cancelDeadline:string}
+	 */
+	public static function manageTimes( Reservation $r, array $card, array $decisions ): array {
+		$when    = $card['date'] . ', ' . $card['time'];
+		$allowed = array_filter( $decisions, static fn( Decision $d ): bool => $d->allowed );
+		$ends    = array_map( static fn( Decision $d ): int => ( $d->deadline ?? $r->startsAt )->getTimestamp(), $allowed );
+		return array(
+			'when'           => $when,
+			'current'        => $when,
+			'deadline'       => $ends ? self::deadlineText( min( $ends ) ) : '',
+			'cancelDeadline' => isset( $ends[ Policy::CANCEL ] ) ? self::deadlineText( $ends[ Policy::CANCEL ] ) : '',
+		);
 	}
 
 	/**
@@ -704,7 +724,8 @@ final class OrderDisplay {
 	/**
 	 * Görünür "Randevu" satırı CANLI rezervasyondan üretilir (ödeme sonrası saat değişse de sipariş tablosu ve WC e-postaları
 	 * güncel kalır). `_mhmappt_label` yalnız kalemin hiç rezervasyonu yoksa yedek olarak gösterilir. Ön yüzde `_` önekli
-	 * metalar gizlidir, bu yüzden satır eklenir; yönetici listesinde zaten vardır, değeri yerinde güncellenir.
+	 * metalar gizlidir, bu yüzden satır eklenir; yönetici listesinde zaten vardır, değeri yerinde güncellenir. Kalemin bütün
+	 * randevuları iptal edildiyse satır basılmaz (değersiz "Randevu:" kalmasın); saklı değere dokunulmaz.
 	 *
 	 * @param mixed $formatted Biçimli meta (kimlik → nesne).
 	 * @param mixed $item      Kalem.
@@ -716,14 +737,21 @@ final class OrderDisplay {
 			return $formatted;
 		}
 		$live = self::liveLabel( $item );
-		foreach ( $formatted as $meta ) {
+		foreach ( $formatted as $id => $meta ) {
 			if ( is_object( $meta ) && CheckoutFlow::META_LABEL === ( $meta->key ?? '' ) ) {
+				if ( '' === $live ) {
+					unset( $formatted[ $id ] );
+					return $formatted;
+				}
 				if ( null !== $live ) {
 					$meta->value         = $live;
 					$meta->display_value = wpautop( esc_html( $live ) );
 				}
 				return $formatted;
 			}
+		}
+		if ( '' === $live ) {
+			return $formatted;
 		}
 		foreach ( $item->get_meta_data() as $meta ) {
 			$data = $meta->get_data();
