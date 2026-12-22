@@ -276,6 +276,18 @@ class BreakAtRunEndTest extends TemziloTestCase {
 		$this->assertSame( $accepted, $offered );
 	}
 
+	/** Çakışan randevunun birimi yoktur: kendi saatine de molasıyla sığıyorsa sunulur. */
+	public function test_conflict_is_offered_its_own_time_only_with_room_for_the_break(): void {
+		WeeklySchedule::save( array_fill( 0, 7, array( array( 'from' => '08:00', 'to' => '16:00' ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa düzen.
+		[ $id ] = $this->book( array( '10:00' ) );
+		ReservationRepository::setStatus( $id, 'conflict' );
+		$labels = static fn(): array => array_column( SlotCalculator::adminSlots( 30, 15, '2026-11-17', $id, self::P ), 'label' );
+		$this->assertContains( '10:00', $labels() );
+		$this->book( array( '10:30' ), 9300 );
+		$this->assertNotContains( '10:00', $labels() );
+		$this->assertTaken( static fn() => ReservationRepository::reschedule( $id, self::hour( '10:00' ), false, false ) );
+	}
+
 	/**
 	 * Taşınan saatin sırası ve mola.
 	 *

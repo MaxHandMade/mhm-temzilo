@@ -106,6 +106,22 @@ class OrderRevivedTest extends TemziloTestCase {
 		$this->assertSame( 'confirmed', $this->row( $ids[0] )->status );
 	}
 
+	/** Parası tamamen geri ödenmiş siparişin randevusu, durum elle ilerletilse de geri alınmaz. */
+	public function test_fully_refunded_order_does_not_get_its_booking_back(): void {
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null, array( self::SLOT ) );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->order( $oid )->update_status( 'cancelled' );
+		wc_create_refund(
+			array(
+				'order_id' => $oid,
+				'amount'   => $this->order( $oid )->get_total(),
+			)
+		);
+		$this->order( $oid )->update_status( 'completed' );
+		$this->assertSame( 'cancelled', $this->row( $ids[0] )->status );
+		$this->assertSame( array(), $this->conflicts );
+	}
+
 	public function test_booking_cancelled_by_a_person_stays_cancelled(): void {
 		foreach ( array( 'admin', 'customer' ) as $i => $who ) {
 			[ $oid, $ids ] = $this->booked_order( 'bacs', 'held', 'awaiting_transfer', '+24 hours', array( '2026-11-18T0' . ( 7 + $i ) . ':00:00Z' ) );

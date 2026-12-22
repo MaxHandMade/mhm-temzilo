@@ -261,8 +261,8 @@ final class SlotCalculator {
 				if ( ! $start || $start->getTimestamp() < $now ) {
 					continue;
 				}
-				// Kendi saatinde kalırsa molası değişmez (`reschedule()` ile aynı).
-				$stays = null !== $moving && $start->getTimestamp() === $moving->startsAt->getTimestamp();
+				// Kendi saatinde kalırsa molası değişmez (`reschedule()` ile aynı); çakışan satırın birimi yoktur, mola da ister.
+				$stays = null !== $moving && $moving->isActive() && $start->getTimestamp() === $moving->startsAt->getTimestamp();
 				$left  = SeatPolicy::seatsLeft( $productId, $start, self::unit_keys( $start, $durationMin, $stays ? 0 : $bufferMin ), $stays ? $in_place : $occupancy, $limit, true );
 				if ( $left > 0 ) {
 					$out[] = array(

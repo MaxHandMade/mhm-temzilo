@@ -18,7 +18,8 @@ were released under an earlier name; their entries describe them as they shipped
 - Up to 10 orders waiting for a bank transfer can hold times from the same IP address (it was 2), so customers on a
   shared network are not turned away. The limits for card payments and for one visitor stay at 2.
 - When the customer's email address, name or phone is corrected in the order, emails, calendar files, the appointments
-  screen, the CSV export and the personal data export and eraser use the corrected details.
+  screen and the CSV export use the corrected details. The personal data export and eraser also find the appointment
+  by the corrected email address.
 - On the order payment page, a payment attempt without accepting the terms no longer holds the time.
 - After a product is no longer offered for booking, its existing appointments keep that product's own change and
   cancel rules.

@@ -173,7 +173,7 @@ To build the plugin from source, from a clean checkout run:
 * Fixed: the break between appointments is added once, after the last of the back-to-back times in one order. Until now, two times in a row could not be booked together when a break was set. When the last time is cancelled or moved, the break moves with the run.
 * Fixed: the setup wizard shows and saves the regular price. A sale price stays as it is.
 * Fixed: up to 10 orders waiting for a bank transfer can hold times from the same IP address (it was 2), so customers on a shared network are not turned away. The limits for card payments and for one visitor stay at 2.
-* Fixed: when the customer's email address, name or phone is corrected in the order, emails, calendar files, the appointments screen, the CSV export and the personal data export and eraser use the corrected details.
+* Fixed: when the customer's email address, name or phone is corrected in the order, emails, calendar files, the appointments screen and the CSV export use the corrected details. The personal data export and eraser also find the appointment by the corrected email address.
 * Fixed: on the order payment page, a payment attempt without accepting the terms no longer holds the time.
 * Fixed: after a product is no longer offered for booking, its existing appointments keep that product's own change and cancel rules.
 * Fixed: two change requests sent at the same moment can no longer exceed the number of changes you allow.

@@ -306,9 +306,11 @@ final class PaymentListener {
 		// Siparişin HER `expired` satırı ödenmiş dilimdir (etkin satır olsa da): çok dilimli siparişte tembel süre dolumu
 		// satır başınadır, bir kısmı düşmüş olabilir. Yeniden gönderilen eski dilimler `expired` değil `superseded` olur
 		// (`replaceForOrder`), onlar burada yok sayılır. Siparişle birlikte iptal edilen satır da sipariş yeniden
-		// etkinleşince müşterinindir; kişinin (yönetici/müşteri) iptal ettiği randevu geri alınmaz.
+		// etkinleşince müşterinindir; kişinin (yönetici/müşteri) iptal ettiği ya da parası tamamen iade edilmiş randevu
+		// geri alınmaz.
 		$expired = $by( 'expired' );
 		$undone  = array_values( array_filter( $by( 'cancelled' ), static fn( Reservation $r ): bool => 'order' === ( self::lastCancel( $r->id )['reason'] ?? null ) ) );
+		$undone  = $undone && self::fullyRefunded( $orderId ) ? array() : $undone;
 		if ( $expired || $undone ) {
 			$stable = self::takeBack( $orderId, $expired, $undone, $state ) && $stable;
 			$rows   = ReservationRepository::forOrder( $orderId );
@@ -424,6 +426,16 @@ final class PaymentListener {
 			}
 		}
 		return $paid > $active;
+	}
+
+	/**
+	 * Siparişin parası tamamen geri ödendi mi.
+	 *
+	 * @param int $orderId Sipariş.
+	 */
+	private static function fullyRefunded( int $orderId ): bool {
+		$order = Fresh::order( $orderId );
+		return $order && (float) $order->get_total_refunded() > 0 && (float) $order->get_remaining_refund_amount() <= 0;
 	}
 
 	/**

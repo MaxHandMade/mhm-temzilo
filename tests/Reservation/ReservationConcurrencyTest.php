@@ -1016,6 +1016,17 @@ class ReservationConcurrencyTest extends TemziloTestCase {
 		$this->ip_hold( 1, 14, 'awaiting_transfer', 'son' ); // On birinci havale.
 	}
 
+	/** Kart gibi başlayıp havaleye dönen siparişler (özel EFT yöntemi) sınırı atlatamaz. */
+	public function test_orders_that_turn_into_transfers_still_meet_the_ip_limit(): void {
+		for ( $n = 1; $n <= 10; $n++ ) {
+			$this->ip_hold( 1, $n, 'pending', 's' . $n );
+			$id = ReservationRepository::forOrder( 91000 + $n )[0]->id;
+			$this->assertTrue( ReservationRepository::setStatus( $id, 'held', 'awaiting_transfer' ) );
+		}
+		$this->expectException( HoldQuotaException::class );
+		$this->ip_hold( 1, 11, 'pending', 'son' );
+	}
+
 	public function test_session_quota_counts_every_kind_of_hold(): void {
 		$this->ip_hold( 1, 1, 'awaiting_transfer', 'ayni' );
 		$this->ip_hold( 1, 2, 'awaiting_transfer', 'ayni' );

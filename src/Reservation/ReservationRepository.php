@@ -573,6 +573,16 @@ final class ReservationRepository {
 	}
 
 	/**
+	 * Tek satır bırakan yolların kilitleri. Mola devri birimin sahibini değiştirir: aynı saate o anda katılan başka müşteri
+	 * (birden çok koltuk) eski sahibe göre kabul edilmesin diye kaynak kilidi ister. Mola yoksa devir de yoktur.
+	 *
+	 * @return list<string>
+	 */
+	private static function handOverLocks(): array {
+		return Rules::load()->bufferMin > 0 ? array( self::resourceLock( Units::RESOURCE_ID ) ) : array();
+	}
+
+	/**
 	 * İşlem içinde, satır kilitliyken ve birimleri silinmeden ÖNCE: arka arkaya saatlerin sonrakisi boşalıyorsa molası
 	 * öncekine geçer (`Breaks::handover`). Birimler silinip yeniden eklenmez, sahibi değişir; benzersiz anahtar etkilenmez.
 	 * Siparişin tamamını bırakan yollar ve tembel süre dolumu (isteyen o birimi alıyor) çağırmaz.
@@ -608,6 +618,7 @@ final class ReservationRepository {
 	 * @param array<string,mixed> $ctx          notify, reason; beklenti: expect_status (list), expect_sequence (int),
 	 *                                          expect_hold_expires_at (\DateTimeImmutable|null; anahtar varsa denetlenir).
 	 * @return bool Uygulandı mı (false = kilit altında yeniden okunan satır beklentiye uymadı; hiçbir şey yazılmadı).
+	 * @throws LockBusyException Kaynak kilidi alınamadı (yalnız mola ayarlıyken, birim bırakan geçişte).
 	 * @throws \LogicException Rezervasyon yok ya da birimsiz (FREEING) satır etkin duruma geçirilmek isteniyor (→ reclaim()).
 	 */
 	public static function setStatus( int $id, string $status, ?string $paymentState = null, array $ctx = array() ): bool {
@@ -631,7 +642,8 @@ final class ReservationRepository {
 				self::writeStatus( $r, $status, $paymentState, self::ctx( $ctx, $r->orderId ) );
 				return true;
 			},
-			static fn(): array => array()
+			static fn(): array => array(),
+			in_array( $status, self::FREEING, true ) ? self::handOverLocks() : array()
 		);
 	}
 
@@ -642,6 +654,7 @@ final class ReservationRepository {
 	 * @param string              $status Yeni durum.
 	 * @param array<string,mixed> $ctx    notify, reason, expect_* (bkz. setStatus).
 	 * @return bool Uygulandı mı (false = beklentiye uymadı, no-op).
+	 * @throws LockBusyException Kaynak kilidi alınamadı (yalnız mola ayarlıyken).
 	 * @throws \LogicException Rezervasyon yok.
 	 */
 	public static function release( int $id, string $status, array $ctx = array() ): bool {
@@ -660,7 +673,8 @@ final class ReservationRepository {
 				self::writeStatus( $r, $status, null, self::ctx( $ctx, $r->orderId ) );
 				return true;
 			},
-			static fn(): array => array()
+			static fn(): array => array(),
+			self::handOverLocks()
 		);
 	}
 
@@ -1292,16 +1306,19 @@ final class ReservationRepository {
 		}
 		$res = Schema::table( 'reservations' );
 		$now = Clock::now()->format( self::FMT );
-		// Oturumda her tür tutma birlikte sayılır. IP'de (ortak ağ: mobil operatör, ofis) havale ile diğerleri AYRI sayılır.
-		$transfer = 'awaiting_transfer' === $req['payment_state'];
-		foreach ( array(
-			'session' => 'session_hash',
-			'ip'      => 'ip_hash',
-		) as $scope => $col ) {
+		// Oturumda her tür tutma birlikte sayılır. IP'de (ortak ağ: mobil operatör, ofis) havale ile diğerleri AYRI sayılır;
+		// havale sınırı her alımda denetlenir: kart gibi alınıp sonradan havaleye dönen tutma (özel EFT) sınırı atlatamaz.
+		$checks = array(
+			array( 'session', 'session_hash', null, self::HOLD_QUOTA ),
+			array( 'ip', 'ip_hash', true, self::TRANSFER_HOLDS_PER_IP ),
+		);
+		if ( 'awaiting_transfer' !== $req['payment_state'] ) {
+			$checks[] = array( 'ip', 'ip_hash', false, self::HOLD_QUOTA );
+		}
+		foreach ( $checks as [ $scope, $col, $transfer, $max ] ) {
 			if ( null === $req[ $col ] ) {
 				continue;
 			}
-			$max = 'ip' === $scope && $transfer ? self::TRANSFER_HOLDS_PER_IP : self::HOLD_QUOTA;
 			// Düz okuma (boşluk kilidi yok): oturum/IP adlı kilidi altındayız, anlık görüntü kilitten sonra başladı.
 			// Süresi geçmiş tutma (süpürücü geç kalmış) sayılmaz.
 			$n = (int) self::scalar(
@@ -1313,7 +1330,7 @@ final class ReservationRepository {
 						$req[ $col ],
 						$except,
 						$now,
-						'session' === $scope ? 1 : 0,
+						null === $transfer ? 1 : 0,
 						$transfer ? 1 : 0
 					)
 				)
