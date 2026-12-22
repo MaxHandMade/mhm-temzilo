@@ -41,7 +41,7 @@ never booked by more customers than the product allows (one by default).
 * Appointment detail: change the time (the new time is locked before the old one is released), cancel, mark completed or
   no-show, extend a bank-transfer payment window, full history.
 * Add appointments by hand (phone or walk-in bookings).
-* Calendar subscription: see your confirmed appointments in Google Calendar, Apple Calendar or Outlook through a secret
+* Calendar subscription: see your confirmed appointments in Google Calendar, Thunderbird or another calendar app through a secret
   address (off by default).
 * Working hours per weekday with several ranges, closed days and extra opening hours, booking rules (length, earliest and
   latest booking, break between appointments, payment hold times, reminder time).
@@ -149,7 +149,7 @@ One link goes to a third party, and only when a customer clicks it: the "Google 
 
 No customer name, email address or phone number is part of the link. Nothing is sent until the customer clicks, and the customer then decides in Google Calendar whether to save the event. This is a service of Google LLC: [Terms of Service](https://policies.google.com/terms) · [Privacy Policy](https://policies.google.com/privacy).
 
-The calendar subscription is off by default. If you turn it on in Temzilo → Settings, your site offers a list of your appointments at a secret address. If you give that address to a calendar service or app (for example Google Calendar, Apple Calendar or Outlook), that service fetches the list from your site, on its own schedule. The list covers appointments from the last 30 days on and contains:
+The calendar subscription is off by default. If you turn it on in Temzilo → Settings, your site offers a list of your appointments at a secret address. If you give that address to a calendar service or app (for example Google Calendar or Thunderbird), that service fetches the list from your site, on its own schedule. The list covers appointments from the last 30 days on and contains:
 
 * the service name, the start and end time, and the location, if you set one on the product,
 * the order number and your site name,
@@ -179,7 +179,7 @@ To build the plugin from source, from a clean checkout run:
 == Changelog ==
 
 = 1.5.0 - 2026-12-23 =
-* New: calendar subscription. Turn it on in Temzilo → Settings and add the secret address to Google Calendar, Apple Calendar or Outlook; your confirmed appointments appear there. Off by default.
+* New: calendar subscription. Turn it on in Temzilo → Settings and add the secret address to Google Calendar, Thunderbird or another calendar app; your confirmed appointments appear there. Off by default.
 * Fixed: when a break is set, a time that was moved away can be moved back next to the other times of the same order, also in front of them or between them.
 * Fixed: the break after a completed or no-show appointment stays when the next time of the same order is cancelled or moved.
 * Fixed: when you turn on reminders or change the reminder time, appointments that are already booked follow the new setting.

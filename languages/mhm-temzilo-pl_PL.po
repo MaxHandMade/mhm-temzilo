@@ -237,40 +237,40 @@ msgid "Only an administrator can change whether booking data is deleted on unins
 msgstr "Tylko administrator może zmienić, czy dane rezerwacji są usuwane podczas odinstalowania."
 
 #. translators: %d: product ID
-#: src/Admin/RestController.php:1065
+#: src/Admin/RestController.php:1069
 #, php-format
 msgid "Product #%d"
 msgstr "Produkt #%d"
 
-#: src/Admin/RestController.php:1163
+#: src/Admin/RestController.php:1167
 msgid "an administrator"
 msgstr "administratora"
 
-#: src/Admin/RestController.php:1243
+#: src/Admin/RestController.php:1247
 msgid "That time is no longer available."
 msgstr "Ten termin nie jest już dostępny."
 
-#: src/Admin/RestController.php:1251
+#: src/Admin/RestController.php:1255
 msgid "Too many pending bookings."
 msgstr "Zbyt wiele oczekujących rezerwacji."
 
-#: src/Admin/RestController.php:1253
+#: src/Admin/RestController.php:1257
 msgid "This booking is being updated. Please try again in a moment."
 msgstr "Ta rezerwacja jest właśnie aktualizowana. Spróbuj ponownie za chwilę."
 
-#: src/Admin/RestController.php:1272
+#: src/Admin/RestController.php:1276
 msgid "Not found."
 msgstr "Nie znaleziono."
 
-#: src/Admin/RestController.php:1277
+#: src/Admin/RestController.php:1281
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr "Ten termin wykracza poza godziny pracy lub nie mieści się w 15-minutowej siatce."
 
-#: src/Admin/RestController.php:1282
+#: src/Admin/RestController.php:1286
 msgid "This appointment cannot be changed in its current status."
 msgstr "Tej wizyty nie można zmienić w jej obecnym statusie."
 
-#: src/Admin/RestController.php:1287
+#: src/Admin/RestController.php:1291
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr "Przedłużyć można tylko niewygasłą tymczasową blokadę dla przelewu bankowego."
 
@@ -2683,6 +2683,7 @@ msgstr "Temzilo → Ustawienia → Kreator konfiguracji"
 msgid "First-time setup guide"
 msgstr "Przewodnik pierwszej konfiguracji"
 
+#: src/Admin/RestController.php:881
 #: build/admin/setup.js:24
 msgid "Saving failed. Please try again."
 msgstr "Zapisywanie nie powiodło się. Spróbuj ponownie."
@@ -3531,18 +3532,18 @@ msgstr "MHM Temzilo: zamówienie stało się ponownie aktywne po zwolnieniu jego
 msgid "The order became active again after its booking had been released, but the time slot is no longer available."
 msgstr "Zamówienie stało się ponownie aktywne po zwolnieniu jego rezerwacji, ale termin nie jest już dostępny."
 
-#: src/Admin/RestController.php:880
+#: src/Admin/RestController.php:884
 msgid "The calendar subscription is switched off."
 msgstr "Subskrypcja kalendarza jest wyłączona."
 
 #. translators: %s: customer name.
-#: src/Front/CalendarFeed.php:196
+#: src/Front/CalendarFeed.php:201
 #, php-format
 msgid "Customer: %s"
 msgstr "Klient: %s"
 
 #. translators: %s: order number.
-#: src/Front/CalendarFeed.php:200
+#: src/Front/CalendarFeed.php:205
 #, php-format
 msgid "Order #%s"
 msgstr "Zamówienie nr %s"
@@ -3586,8 +3587,8 @@ msgid "Show appointments in my calendar app"
 msgstr "Pokazuj wizyty w mojej aplikacji kalendarza"
 
 #: build/admin/settings.js:3
-msgid "Temzilo creates a secret address. Add it once to Google Calendar, Apple Calendar or Outlook; confirmed appointments appear there and cancelled ones are removed. Off by default."
-msgstr "Temzilo tworzy tajny adres. Dodaj go raz do Kalendarza Google, Kalendarza Apple lub Outlooka; potwierdzone wizyty pojawią się tam, a anulowane zostaną usunięte. Domyślnie wyłączone."
+msgid "Temzilo creates a secret address. Add it once to Google Calendar, Thunderbird or another calendar app; confirmed appointments appear there and cancelled ones are removed. Off by default."
+msgstr "Temzilo tworzy tajny adres. Dodaj go raz do Kalendarza Google, Thunderbirda lub innej aplikacji kalendarza; potwierdzone wizyty pojawią się tam, a anulowane zostaną usunięte. Domyślnie wyłączone."
 
 #: build/admin/settings.js:3
 msgid "The address is created when you save the settings."
