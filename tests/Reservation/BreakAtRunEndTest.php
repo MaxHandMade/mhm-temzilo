@@ -236,13 +236,142 @@ class BreakAtRunEndTest extends TemziloTestCase {
 	}
 
 	/**
+	 * Tamamlandı ya da gelmedi diye işaretlenen saat birimini korur: mola ona da geçer, ondan da geri alınır (1.5.0 F1).
+	 *
+	 * @dataProvider finished
+	 * @param string $status Durum.
+	 */
+	public function test_break_moves_to_a_finished_hour( string $status ): void {
+		[ $a, $b ] = $this->book( array( '10:00', '10:30' ) );
+		ReservationRepository::setStatus( $a, $status );
+		ReservationRepository::release( $b, 'expired' );
+		$this->assertSame( '10:00 10:15 10:30', $this->units( $a ) );
+		$this->assertTrue( ReservationRepository::reclaim( $b, array( 'payment_state' => 'paid' ) ) );
+		$this->assertSame( '10:00 10:15', $this->units( $a ) );
+		$this->assertSame( '10:30 10:45 11:00', $this->units( $b ) );
+	}
+
+	/**
+	 * Taşımada da öyle.
+	 *
+	 * @dataProvider finished
+	 * @param string $status Durum.
+	 */
+	public function test_moving_away_leaves_the_break_to_a_finished_hour( string $status ): void {
+		[ $a, $b ] = $this->book( array( '10:00', '10:30' ) );
+		ReservationRepository::setStatus( $a, $status );
+		$this->assertTrue( ReservationRepository::reschedule( $b, self::hour( '14:00' ), false, false ) );
+		$this->assertSame( '10:00 10:15 10:30', $this->units( $a ) );
+		$this->assertSame( '14:00 14:15 14:30', $this->units( $b ) );
+	}
+
+	/**
+	 * Bitmiş saat durumları.
+	 *
+	 * @return array<string,array{0:string}>
+	 */
+	public static function finished(): array {
+		return array(
+			'tamamlandı' => array( 'completed' ),
+			'gelmedi'    => array( 'no_show' ),
+		);
+	}
+
+	/**
+	 * Bilinçli bırakılan sınır (1.5.0 F, "Left as it is"): süresi geçmiş tutmanın ikinci saatini süpürücüden önce başkası
+	 * alır, sonra ilk müşteri öder. Boş kalan ilk saati müşteride kalır (arkasında mola olmadan), ikincisi çakışma olur.
+	 */
+	public function test_late_timer_keeps_the_first_time_and_reports_the_second(): void {
+		$order = wc_create_order();
+		$this->assertInstanceOf( \WC_Order::class, $order );
+		[ $a, $b ] = $this->book( array( '10:00', '10:30' ), $order->get_id(), 'held' );
+		Clock::freeze( self::hour( '09:05' ) );
+		[ $x ] = $this->book( array( '10:30' ), 9300 );
+		$order->update_status( 'processing' );
+		$status = static fn( int $id ): ?string => ReservationRepository::find( $id )?->status;
+		$this->assertSame( array( 'confirmed', 'conflict', 'confirmed' ), array_map( $status, array( $a, $b, $x ) ) );
+		$this->assertSame( array( '10:00 10:15', '', '10:30 10:45 11:00' ), array_map( array( $this, 'units' ), array( $a, $b, $x ) ) );
+	}
+
+	/** Taşınan saat kardeşinin yanına döner (1.5.0 F2). */
+	public function test_moved_time_goes_back_to_the_end(): void {
+		[ $a, $b ] = $this->book( array( '10:00', '10:30' ) );
+		$this->move( $b, '14:00' );
+		$this->move( $b, '10:30' );
+		$this->assertSame( array( '10:00 10:15', '10:30 10:45 11:00' ), array_map( array( $this, 'units' ), array( $a, $b ) ) );
+	}
+
+	public function test_time_moves_in_front_of_its_sibling(): void {
+		[ $a, $b ] = $this->book( array( '10:00', '14:00' ) );
+		$this->move( $b, '09:30' );
+		$this->assertSame( array( '10:00 10:15 10:30', '09:30 09:45' ), array_map( array( $this, 'units' ), array( $a, $b ) ) );
+	}
+
+	public function test_time_goes_back_into_the_middle(): void {
+		$ids = $this->book( array( '10:00', '10:30', '11:00' ) );
+		$this->move( $ids[1], '14:00' );
+		$this->move( $ids[1], '10:30' );
+		$this->assertSame( array( '10:00 10:15', '10:30 10:45', '11:00 11:15 11:30' ), array_map( array( $this, 'units' ), $ids ) );
+	}
+
+	public function test_joining_with_a_break_longer_than_the_slot(): void {
+		$this->rule( 60 );
+		[ $a, $b ] = $this->book( array( '10:00', '10:30' ) );
+		$this->move( $b, '14:00' );
+		$this->move( $b, '10:30' );
+		$this->assertSame( array( '10:00 10:15', '10:30 10:45 11:00 11:15 11:30 11:45' ), array_map( array( $this, 'units' ), array( $a, $b ) ) );
+	}
+
+	public function test_conflict_joins_its_sibling(): void {
+		[ $a, $b ] = $this->book( array( '10:00', '10:30' ) );
+		ReservationRepository::setStatus( $b, 'conflict' );
+		$this->assertSame( '10:00 10:15 10:30', $this->units( $a ) );
+		$this->move( $b, '10:30' );
+		$this->assertSame( array( '10:00 10:15', '10:30 10:45 11:00' ), array_map( array( $this, 'units' ), array( $a, $b ) ) );
+	}
+
+	public function test_gap_shorter_than_the_break_stays_refused(): void {
+		$this->rule( 30 );
+		[ $a, $b ] = $this->book( array( '10:00', '10:30' ) );
+		$this->assertTaken( fn() => $this->move( $b, '10:45' ) );
+		$this->assertSame( array( '10:00 10:15', '10:30 10:45 11:00 11:15' ), array_map( array( $this, 'units' ), array( $a, $b ) ) );
+	}
+
+	public function test_refused_join_restores_the_break(): void {
+		[ $a, $b ] = $this->book( array( '10:00', '10:30' ) );
+		$this->move( $b, '14:00' );
+		$this->book( array( '11:00' ), 9300 );
+		$this->assertTaken( fn() => $this->move( $b, '10:30' ) );
+		$this->assertSame( array( '10:00 10:15 10:30', '14:00 14:15 14:30' ), array_map( array( $this, 'units' ), array( $a, $b ) ) );
+	}
+
+	/** Öndeki saatte başka müşteri de var ve onun molası sürüyor: katılım ne sunulur ne kabul edilir. */
+	public function test_group_time_joins(): void {
+		$this->set_capacity( self::P, 2 );
+		$this->group_grid();
+		[ $a, $b ] = $this->book( array( '10:00', '14:00' ) );
+		$labels    = static fn(): array => array_column( SlotCalculator::adminSlots( 30, 15, '2026-11-17', $b, self::P, 2 ), 'label' );
+		$this->assertContains( '10:30', $labels() );
+		$this->book( array( '10:00' ), 9300 );
+		$this->assertNotContains( '10:30', $labels() );
+		$this->assertTaken( fn() => $this->move( $b, '10:30' ) );
+		$this->assertSame( '10:00 10:15 10:30', $this->units( $a ) );
+	}
+
+	private function move( int $id, string $time ): void {
+		$this->assertTrue( ReservationRepository::reschedule( $id, self::hour( $time ), false, false ) );
+	}
+
+	/**
 	 * Yönetici seçicisinin sunduğu HER saat kabul edilir, sunmadığı hiçbiri kabul edilmez (iki yol aynı kuraldan).
 	 *
 	 * @dataProvider run_positions
-	 * @param int $index  Taşınan saatin sırası.
-	 * @param int $buffer Mola (dk).
+	 * @param int      $index    Taşınan saatin sırası.
+	 * @param int      $buffer   Mola (dk).
+	 * @param string[] $times    Siparişin saatleri.
+	 * @param int|null $finished Tamamlanmış saatin sırası.
 	 */
-	public function test_admin_picker_matches_what_the_move_accepts( int $index, int $buffer ): void {
+	public function test_admin_picker_matches_what_the_move_accepts( int $index, int $buffer, array $times = array( '10:00', '10:30', '11:00' ), ?int $finished = null ): void {
 		$this->rule( $buffer );
 		$week = array_fill(
 			0,
@@ -255,7 +384,14 @@ class BreakAtRunEndTest extends TemziloTestCase {
 			)
 		);
 		WeeklySchedule::save( $week );
-		$ids = $this->book( array( '10:00', '10:30', '11:00' ) );
+		$start = function () use ( $times, $finished ): array {
+			$ids = $this->book( $times );
+			if ( null !== $finished ) {
+				ReservationRepository::setStatus( $ids[ $finished ], 'completed' );
+			}
+			return $ids;
+		};
+		$ids   = $start();
 		$this->book( array( '14:00' ), 9300 );
 		$offered = array_column( SlotCalculator::adminSlots( 30, $buffer, '2026-11-17', $ids[ $index ], self::P ), 'label' );
 		$this->assertNotSame( array(), $offered );
@@ -267,8 +403,10 @@ class BreakAtRunEndTest extends TemziloTestCase {
 			try {
 				ReservationRepository::reschedule( $ids[ $index ], self::hour( $time ), false, false );
 				$accepted[] = $time;
-				ReservationRepository::releaseForOrder( self::ORDER, 'superseded' );
-				$ids = $this->book( array( '10:00', '10:30', '11:00' ) );
+				foreach ( $ids as $id ) {
+					ReservationRepository::release( $id, 'superseded' );
+				}
+				$ids = $start();
 			} catch ( SlotTakenException $e ) {
 				$this->assertSame( $before, array_map( array( $this, 'units' ), $ids ) );
 			}
@@ -289,9 +427,9 @@ class BreakAtRunEndTest extends TemziloTestCase {
 	}
 
 	/**
-	 * Taşınan saatin sırası ve mola.
+	 * Taşınan saatin sırası, mola, saatler, tamamlanmış saatin sırası.
 	 *
-	 * @return array<string,array{0:int,1:int}>
+	 * @return array<string,array{0:int,1:int,2?:string[],3?:int}>
 	 */
 	public static function run_positions(): array {
 		return array(
@@ -301,6 +439,13 @@ class BreakAtRunEndTest extends TemziloTestCase {
 			'ilk, 60 dk'  => array( 0, 60 ),
 			'orta, 60 dk' => array( 1, 60 ),
 			'son, 60 dk'  => array( 2, 60 ),
+			'araya'       => array( 2, 15, array( '10:00', '11:00', '12:30' ) ),
+			'arkasına 60' => array( 1, 60, array( '10:00', '12:30' ) ),
+			'arkasına'    => array( 1, 15, array( '10:00', '12:30' ) ),
+			'önüne'       => array( 0, 15, array( '09:00', '12:30' ) ),
+			'dar aralık'  => array( 1, 30, array( '10:00', '10:30' ) ),
+			'biten saat'  => array( 1, 15, array( '10:00', '10:30' ), 0 ),
+			'biten, uzak' => array( 1, 60, array( '10:00', '12:30' ), 0 ),
 		);
 	}
 

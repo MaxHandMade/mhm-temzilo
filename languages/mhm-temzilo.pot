@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Temzilo – Service Appointments for WooCommerce 1.4.1\n"
+"Project-Id-Version: MHM Temzilo – Service Appointments for WooCommerce 1.5.0\n"
 "Report-Msgid-Bugs-To: https://wpalemi.com\n"
 "Last-Translator: MaxHandMade\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T17:03:00+00:00\n"
+"POT-Creation-Date: 2026-12-22T21:24:16+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-temzilo\n"
@@ -39,20 +39,20 @@ msgid "MHM Temzilo is missing its dependencies (vendor/). Run composer install."
 msgstr ""
 
 #: src/Admin/Csv.php:87
-#: src/Privacy/Exporter.php:221
+#: src/Privacy/Exporter.php:222
 #: build/admin/schedule.js:9
 msgid "Date"
 msgstr ""
 
 #: src/Admin/Csv.php:88
-#: src/Privacy/Exporter.php:222
+#: src/Privacy/Exporter.php:223
 #: build/admin/appointments.js:2
 #: build/admin/detail.js:4
 msgid "Time"
 msgstr ""
 
 #: src/Admin/Csv.php:89
-#: src/Privacy/Exporter.php:223
+#: src/Privacy/Exporter.php:224
 #: templates/emails/mhmtemzilo-booking-details.php:26
 #: templates/emails/plain/mhmtemzilo-booking-details.php:20
 #: build/admin/appointments.js:3
@@ -64,24 +64,24 @@ msgid "Service"
 msgstr ""
 
 #: src/Admin/Csv.php:90
-#: src/Privacy/Exporter.php:224
+#: src/Privacy/Exporter.php:225
 msgid "Name"
 msgstr ""
 
 #: src/Admin/Csv.php:91
-#: src/Privacy/Exporter.php:225
+#: src/Privacy/Exporter.php:226
 #: build/admin/appointments.js:3
 msgid "Phone"
 msgstr ""
 
 #: src/Admin/Csv.php:92
-#: src/Privacy/Exporter.php:226
+#: src/Privacy/Exporter.php:227
 #: build/admin/appointments.js:3
 msgid "Email"
 msgstr ""
 
 #: src/Admin/Csv.php:93
-#: src/Privacy/Exporter.php:227
+#: src/Privacy/Exporter.php:228
 msgid "Appointment status"
 msgstr ""
 
@@ -90,14 +90,14 @@ msgid "Payment status"
 msgstr ""
 
 #: src/Admin/Csv.php:95
-#: src/Privacy/Exporter.php:195
-#: src/Privacy/Exporter.php:228
+#: src/Privacy/Exporter.php:196
+#: src/Privacy/Exporter.php:229
 msgid "Order no"
 msgstr ""
 
 #: src/Admin/Csv.php:96
-#: src/Privacy/Exporter.php:196
-#: src/Privacy/Exporter.php:236
+#: src/Privacy/Exporter.php:197
+#: src/Privacy/Exporter.php:237
 msgid "Answers"
 msgstr ""
 
@@ -174,7 +174,7 @@ msgstr ""
 #: src/Front/OrderDisplay.php:766
 #: src/Front/OrderDisplay.php:810
 #: src/Front/OrderDisplay.php:836
-#: src/Privacy/Exporter.php:96
+#: src/Privacy/Exporter.php:97
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/setup.js:17
@@ -187,7 +187,7 @@ msgid "Setup"
 msgstr ""
 
 #: src/Admin/Menu.php:248
-#: src/Privacy/Exporter.php:80
+#: src/Privacy/Exporter.php:81
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:12
 msgid "Appointments"
@@ -206,91 +206,95 @@ msgstr ""
 msgid "This screen needs JavaScript."
 msgstr ""
 
-#: src/Admin/RestController.php:450
+#: src/Admin/RestController.php:473
 msgid "The download link has expired. Reload the page and try again."
 msgstr ""
 
-#: src/Admin/RestController.php:534
+#: src/Admin/RestController.php:557
 msgid "Customer name is required."
 msgstr ""
 
-#: src/Admin/RestController.php:594
+#: src/Admin/RestController.php:617
 msgid "This appointment was changed in the meantime. Reload and try again."
 msgstr ""
 
-#: src/Admin/RestController.php:624
+#: src/Admin/RestController.php:647
 msgid "An appointment can be marked completed or no-show only after it has started."
 msgstr ""
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:647
+#: src/Admin/RestController.php:670
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in conflict and held no time slot, so no time was freed. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr ""
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:650
+#: src/Admin/RestController.php:673
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr ""
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name, 4: sentence about the payment.
-#: src/Admin/RestController.php:653
+#: src/Admin/RestController.php:676
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. %4$s"
 msgstr ""
 
 #. translators: 1: number of hours, 2: new deadline (local date and time), 3: administrator display name
-#: src/Admin/RestController.php:704
+#: src/Admin/RestController.php:727
 #, php-format
 msgid "MHM Temzilo: the bank-transfer payment deadline was extended by %1$d hours to %2$s by %3$s."
 msgstr ""
 
 #. translators: %s: parameter name
-#: src/Admin/RestController.php:748
+#: src/Admin/RestController.php:771
 #, php-format
 msgid "Missing parameter(s): %s"
 msgstr ""
 
-#: src/Admin/RestController.php:833
+#: src/Admin/RestController.php:856
 msgid "Only an administrator can change whether booking data is deleted on uninstall."
 msgstr ""
 
+#: src/Admin/RestController.php:880
+msgid "The calendar subscription is switched off."
+msgstr ""
+
 #. translators: %d: product ID
-#: src/Admin/RestController.php:1022
+#: src/Admin/RestController.php:1065
 #, php-format
 msgid "Product #%d"
 msgstr ""
 
-#: src/Admin/RestController.php:1120
+#: src/Admin/RestController.php:1163
 msgid "an administrator"
 msgstr ""
 
-#: src/Admin/RestController.php:1200
+#: src/Admin/RestController.php:1243
 msgid "That time is no longer available."
 msgstr ""
 
-#: src/Admin/RestController.php:1208
+#: src/Admin/RestController.php:1251
 msgid "Too many pending bookings."
 msgstr ""
 
-#: src/Admin/RestController.php:1210
+#: src/Admin/RestController.php:1253
 msgid "This booking is being updated. Please try again in a moment."
 msgstr ""
 
-#: src/Admin/RestController.php:1229
+#: src/Admin/RestController.php:1272
 msgid "Not found."
 msgstr ""
 
-#: src/Admin/RestController.php:1234
+#: src/Admin/RestController.php:1277
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr ""
 
-#: src/Admin/RestController.php:1239
+#: src/Admin/RestController.php:1282
 msgid "This appointment cannot be changed in its current status."
 msgstr ""
 
-#: src/Admin/RestController.php:1244
+#: src/Admin/RestController.php:1287
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr ""
 
@@ -433,6 +437,18 @@ msgstr ""
 msgid "Database update pending. Booking questions are switched off until the update finishes; bookings keep working."
 msgstr ""
 
+#. translators: %s: customer name.
+#: src/Front/CalendarFeed.php:196
+#, php-format
+msgid "Customer: %s"
+msgstr ""
+
+#. translators: %s: order number.
+#: src/Front/CalendarFeed.php:200
+#, php-format
+msgid "Order #%s"
+msgstr ""
+
 #: src/Front/OrderDisplay.php:517
 msgid "Awaiting payment, your time slot is being held."
 msgstr ""
@@ -508,11 +524,11 @@ msgstr ""
 msgid "Your checkout page does not use the Checkout block, so bookable services cannot be purchased. Switch the checkout page to the Checkout block."
 msgstr ""
 
-#: src/Lifecycle/HoldScheduler.php:126
+#: src/Lifecycle/HoldScheduler.php:127
 msgid "MHM Temzilo: the booking hold ended before the payment was confirmed. The time slot has been released; the order was not cancelled because its payment method is not a bank transfer. If the payment is completed, the slot is booked again when free, otherwise it is marked as a conflict."
 msgstr ""
 
-#: src/Lifecycle/HoldScheduler.php:303
+#: src/Lifecycle/HoldScheduler.php:321
 msgid "MHM Temzilo: the bank transfer was not received before the booking deadline. The time slot has been released and the order cancelled."
 msgstr ""
 
@@ -528,40 +544,48 @@ msgstr ""
 msgid "This order has been replaced by a newer order and can no longer be paid. Please <a href=\"%s\">go to the checkout page</a> to place a new order."
 msgstr ""
 
-#: src/Lifecycle/PaymentListener.php:393
+#: src/Lifecycle/PaymentListener.php:533
 msgid "MHM Temzilo: payment arrived after the booking hold expired. The time slot was still free and has been booked again."
 msgstr ""
 
-#: src/Lifecycle/PaymentListener.php:394
+#: src/Lifecycle/PaymentListener.php:534
 msgid "MHM Temzilo: the order became active again after its booking had been released. The time slot was still free and has been booked again."
 msgstr ""
 
-#: src/Lifecycle/PaymentListener.php:490
+#: src/Lifecycle/PaymentListener.php:624
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled by an administrator before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr ""
 
-#: src/Lifecycle/PaymentListener.php:491
+#: src/Lifecycle/PaymentListener.php:625
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr ""
 
-#: src/Lifecycle/PaymentListener.php:527
+#: src/Lifecycle/PaymentListener.php:662
 msgid "MHM Temzilo: payment arrived for a booking that had been replaced by a newer order. The time slot was not booked again. Refund or reschedule manually."
 msgstr ""
 
-#: src/Lifecycle/PaymentListener.php:528
+#: src/Lifecycle/PaymentListener.php:663
+msgid "MHM Temzilo: this order had been fully refunded and is active again. Its booking was not booked again. If the customer has paid again, set a time for the booking; otherwise cancel it."
+msgstr ""
+
+#: src/Lifecycle/PaymentListener.php:664
+msgid "MHM Temzilo: part of this order had been refunded before it became active again, so it is not clear which times the customer keeps. None of them was booked again. Set a time for the ones that stay and cancel the others."
+msgstr ""
+
+#: src/Lifecycle/PaymentListener.php:665
 msgid "MHM Temzilo: the order became active again after its booking had been released, but the time slot is no longer available. Refund or reschedule manually."
 msgstr ""
 
-#: src/Lifecycle/PaymentListener.php:530
+#: src/Lifecycle/PaymentListener.php:667
 msgid "MHM Temzilo: payment arrived after the booking hold expired and the time slot is taken by another booking. Refund or reschedule manually."
 msgstr ""
 
-#: src/Lifecycle/PaymentListener.php:586
+#: src/Lifecycle/PaymentListener.php:724
 msgid "MHM Temzilo: the booking could not be updated after repeated attempts because the order was busy. Check the booking of this order manually."
 msgstr ""
 
 #: src/Notify/Email/AdminConflict.php:21
-#: src/Notify/Email/AdminConflict.php:59
+#: src/Notify/Email/AdminConflict.php:81
 msgid "Booking conflict"
 msgstr ""
 
@@ -569,27 +593,47 @@ msgstr ""
 msgid "Sent to the shop when a paid order could not keep its time slot. Refund or set a new time manually."
 msgstr ""
 
-#: src/Notify/Email/AdminConflict.php:34
+#: src/Notify/Email/AdminConflict.php:35
 msgid "Payment arrived for a booking that had been replaced by a newer order, so the time slot was not booked again."
 msgstr ""
 
-#: src/Notify/Email/AdminConflict.php:37
+#: src/Notify/Email/AdminConflict.php:38
 msgid "Payment arrived for bookings that had been replaced by a newer order or cancelled by an administrator, so the time slots were not booked again."
 msgstr ""
 
-#: src/Notify/Email/AdminConflict.php:40
+#: src/Notify/Email/AdminConflict.php:41
 msgid "Payment arrived for a booking that was cancelled by an administrator, so the time slot was not booked again."
 msgstr ""
 
-#: src/Notify/Email/AdminConflict.php:43
+#: src/Notify/Email/AdminConflict.php:44
 msgid "The order became active again after its booking had been released, but the time slot is no longer available."
 msgstr ""
 
-#: src/Notify/Email/AdminConflict.php:45
-msgid "Payment arrived after the booking hold expired and the time slot is now taken by another booking."
+#: src/Notify/Email/AdminConflict.php:47
+msgid "The order had been fully refunded and is active again, so its time slot was not booked again."
+msgstr ""
+
+#: src/Notify/Email/AdminConflict.php:50
+msgid "Part of the order had been refunded before it became active again, so none of its time slots was booked again."
 msgstr ""
 
 #: src/Notify/Email/AdminConflict.php:52
+msgid "Payment arrived after the booking hold expired and the time slot is now taken by another booking."
+msgstr ""
+
+#: src/Notify/Email/AdminConflict.php:62
+msgid "If the customer has paid again, set a time for the booking; otherwise cancel it."
+msgstr ""
+
+#: src/Notify/Email/AdminConflict.php:65
+msgid "Set a time for the ones that stay and cancel the others."
+msgstr ""
+
+#: src/Notify/Email/AdminConflict.php:67
+msgid "Refund the order or set a new time manually."
+msgstr ""
+
+#: src/Notify/Email/AdminConflict.php:74
 msgid "[{site_title}] Booking conflict: set a new time manually (order #{order_number})"
 msgstr ""
 
@@ -757,51 +801,57 @@ msgstr ""
 msgid "%1$s (%2$s)"
 msgstr ""
 
-#: src/Notify/Ics.php:103
+#: src/Notify/Ics.php:112
 msgid "Booking"
 msgstr ""
 
-#: src/Privacy/Eraser.php:43
+#: src/Privacy/Eraser.php:44
 #: src/Privacy/Exporter.php:46
 msgid "MHM Temzilo appointments"
 msgstr ""
 
-#: src/Privacy/Eraser.php:79
-msgid "MHM Temzilo: some appointment records could not be anonymised. Please try again."
-msgstr ""
-
 #. translators: %d: order number
-#: src/Privacy/Eraser.php:118
+#: src/Privacy/Eraser.php:126
 #, php-format
 msgid "Some booking answers could not be removed from order #%d. Remove them manually."
 msgstr ""
 
-#: src/Privacy/Exporter.php:93
+#: src/Privacy/Eraser.php:152
+msgid "MHM Temzilo: some appointment records could not be anonymised. Please try again."
+msgstr ""
+
+#. translators: 1: appointment number, 2: date and time
+#: src/Privacy/Eraser.php:170
+#, php-format
+msgid "MHM Temzilo: appointment #%1$d (%2$s) is still booked. Its customer details were erased, so the customer gets no more emails about it. Cancel it if it should not take place."
+msgstr ""
+
+#: src/Privacy/Exporter.php:94
 msgid "Appointment history"
 msgstr ""
 
-#: src/Privacy/Exporter.php:97
+#: src/Privacy/Exporter.php:98
 msgid "Event"
 msgstr ""
 
-#: src/Privacy/Exporter.php:98
+#: src/Privacy/Exporter.php:99
 msgid "Recorded by"
 msgstr ""
 
-#: src/Privacy/Exporter.php:99
+#: src/Privacy/Exporter.php:100
 msgid "Recorded at (UTC)"
 msgstr ""
 
-#: src/Privacy/Exporter.php:100
+#: src/Privacy/Exporter.php:101
 #: build/admin/detail.js:19
 msgid "Details"
 msgstr ""
 
-#: src/Privacy/Exporter.php:192
+#: src/Privacy/Exporter.php:193
 msgid "Appointment answers (order without booking)"
 msgstr ""
 
-#: src/Privacy/Exporter.php:229
+#: src/Privacy/Exporter.php:230
 msgid "Created (UTC)"
 msgstr ""
 
@@ -1031,46 +1081,46 @@ msgid "Could not delete the exception."
 msgstr ""
 
 #. translators: %d: maximum appointment length in minutes.
-#: src/Schedule/Rules.php:155
+#: src/Schedule/Rules.php:195
 #, php-format
 msgid "The appointment length must be at most %d minutes."
 msgstr ""
 
 #. translators: %d: step in minutes.
-#: src/Schedule/Rules.php:192
+#: src/Schedule/Rules.php:232
 #, php-format
 msgid "The appointment length must be a multiple of %d minutes."
 msgstr ""
 
 #. translators: %d: step in minutes.
-#: src/Schedule/Rules.php:194
+#: src/Schedule/Rules.php:234
 #, php-format
 msgid "The buffer must be a multiple of %d minutes."
 msgstr ""
 
-#: src/Schedule/Rules.php:199
+#: src/Schedule/Rules.php:239
 msgid "The appointment length must be at least 15 minutes."
 msgstr ""
 
-#: src/Schedule/Rules.php:202
+#: src/Schedule/Rules.php:242
 #: build/admin/schedule.js:13
 msgid "The latest booking day must be between 1 and 62 days ahead."
 msgstr ""
 
-#: src/Schedule/Rules.php:205
+#: src/Schedule/Rules.php:245
 #: build/admin/schedule.js:13
 msgid "The card payment hold must be at least 15 minutes."
 msgstr ""
 
-#: src/Schedule/Rules.php:208
+#: src/Schedule/Rules.php:248
 msgid "Hour and month values are out of range (data retention: 1 to 120 months)."
 msgstr ""
 
-#: src/Schedule/Rules.php:212
+#: src/Schedule/Rules.php:252
 msgid "The customer cancel and reschedule deadlines must be between 0 and 720 hours."
 msgstr ""
 
-#: src/Schedule/Rules.php:216
+#: src/Schedule/Rules.php:256
 msgid "The number of customer reschedules must be between 0 and 10."
 msgstr ""
 
@@ -1234,11 +1284,6 @@ msgstr[1] ""
 msgid "Turn one on in WooCommerce → Settings → Payments."
 msgstr ""
 
-#: templates/emails/mhmtemzilo-admin-conflict.php:26
-#: templates/emails/plain/mhmtemzilo-admin-conflict.php:25
-msgid "Refund the order or set a new time manually."
-msgstr ""
-
 #: templates/emails/mhmtemzilo-admin-new.php:26
 #: templates/emails/plain/mhmtemzilo-admin-new.php:25
 msgid "A new booking has been confirmed. This time slot is no longer offered to other customers."
@@ -1363,6 +1408,7 @@ msgid "Google Calendar"
 msgstr ""
 
 #: templates/front/appointment-card.php:56
+#: build/admin/settings.js:3
 #: build/admin/setup.js:1
 msgid "(opens in a new tab)"
 msgstr ""
@@ -2491,6 +2537,75 @@ msgid "+ New bookable product"
 msgstr ""
 
 #: build/admin/settings.js:3
+msgid "Calendar subscription"
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "Show appointments in my calendar app"
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "Temzilo creates a secret address. Add it once to Google Calendar, Apple Calendar or Outlook; confirmed appointments appear there and cancelled ones are removed. Off by default."
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "The address is created when you save the settings."
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "Secret calendar address"
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "Copied"
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "Copy"
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "Could not copy. Select the address and copy it yourself."
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "Anyone who knows this address can see the appointments; do not share it."
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "How to add it to a calendar"
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "Also show the customer's name"
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "When this is off, the service, time, location and order number are shown. Phone number and email address are never included."
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "Calendar apps refresh the list on their own schedule; this can take a few hours, sometimes longer. New appointments are emailed to you right away."
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "Create a new address"
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "The old address stops working at once. You have to replace it in every calendar you added it to."
+msgstr ""
+
+#: build/admin/settings.js:3
+msgctxt "keep the calendar address"
+msgid "Cancel"
+msgstr ""
+
+#: build/admin/settings.js:3
+msgid "Creating…"
+msgstr ""
+
+#: build/admin/settings.js:3
 msgid "Policy"
 msgstr ""
 
@@ -2546,6 +2661,10 @@ msgstr ""
 
 #: build/admin/settings.js:4
 msgid "Email settings"
+msgstr ""
+
+#: build/admin/settings.js:4
+msgid "The new address is ready. The old address no longer works."
 msgstr ""
 
 #: build/admin/settings.js:4

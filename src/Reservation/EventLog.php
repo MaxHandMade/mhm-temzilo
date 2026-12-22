@@ -55,6 +55,22 @@ final class EventLog {
 	}
 
 	/**
+	 * Son `cancelled` geçişinin olay verisi: `from`, `reason`… (yoksa null).
+	 *
+	 * @param int $reservationId Rezervasyon.
+	 * @return array<string,mixed>|null
+	 */
+	public static function lastCancel( int $reservationId ): ?array {
+		$last = null;
+		foreach ( self::for( $reservationId ) as $e ) {
+			if ( 'status' === $e['type'] && 'cancelled' === ( $e['data']['to'] ?? null ) ) {
+				$last = (array) $e['data'];
+			}
+		}
+		return $last;
+	}
+
+	/**
 	 * Bir rezervasyonun olayları, eskiden yeniye.
 	 *
 	 * @param int $reservationId Rezervasyon.

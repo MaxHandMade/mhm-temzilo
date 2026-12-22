@@ -114,7 +114,7 @@ final class SlotCalculator {
 
 	/**
 	 * Müşteri saat değiştirme ızgarası (1.3.0, spec §3.2.4 adım 2): `$localDate` gününün, ürünün şimdiki süre ızgarası + ön süre +
-	 * ufuk içindeki dilimleri (`candidates`); doluluk `reschedule()` ile AYNI birimlerle (`customerUnits`, ara 0) ve kendi birimleri
+	 * ufuk içindeki dilimleri (`candidates`); doluluk `reschedule()` ile AYNI birimlerle (`moves`) ve kendi birimleri
 	 * sayılmadan ölçülür; sınır satırın `capacity` anlık görüntüsüyle (K4), karar `SeatPolicy::seatsLeft` (kabulle aynı fonksiyon,
 	 * K6 denetimi açık). Kendi şimdiki başlangıcı ve aynı siparişin kardeş başlangıçları çıkar. `seatsLeft` yalnız etkin kapasite 1'den büyükse.
 	 *
@@ -130,10 +130,9 @@ final class SlotCalculator {
 		if ( ! $day ) {
 			return array();
 		}
-		$minutes   = self::customerUnits( $r );
-		$limit     = SeatPolicy::limit( $r->capacity, Capacity::forProduct( $p->productId ) );
-		$occupancy = self::withKeptBreak( Units::occupancy( $day, $day->modify( '+1 day' )->modify( '+' . $minutes . ' minutes' ), Units::RESOURCE_ID, $r->id ), $r );
-		$skip      = array( $r->startsAt->getTimestamp() => true );
+		$limit = SeatPolicy::limit( $r->capacity, Capacity::forProduct( $p->productId ) );
+		$moves = self::moves( $r, $day );
+		$skip  = array( $r->startsAt->getTimestamp() => true );
 		foreach ( $siblingStarts as $sibling ) {
 			$skip[ $sibling->getTimestamp() ] = true;
 		}
@@ -143,7 +142,8 @@ final class SlotCalculator {
 			if ( isset( $skip[ $start->getTimestamp() ] ) ) {
 				continue;
 			}
-			$left = SeatPolicy::seatsLeft( $p->productId, $start, self::unit_keys( $start, $minutes, 0 ), $occupancy, $limit, true );
+			[ $keys, $occupancy ] = $moves( $start );
+			$left                 = SeatPolicy::seatsLeft( $p->productId, $start, $keys, $occupancy, $limit, true );
 			if ( $left <= 0 ) {
 				continue;
 			}
@@ -160,44 +160,44 @@ final class SlotCalculator {
 	}
 
 	/**
-	 * Taşımada kaplanacak süre (dk) — `ReservationRepository::reschedule()` ile aynı kural (`Breaks::movingMinutes`).
+	 * Taşınan satırın o gün bir başlangıçta kaplayacağı birimler ve o başlangıç için sayılacak doluluk — `reschedule()` ile
+	 * aynı kural (`Breaks::place` + `Breaks::handover`): satır kalkınca önündeki kardeşe kalan mola doludur; yeni saat bir
+	 * kardeşin hemen arkasıysa o kardeşin molası (devredilen dahil) sayılmaz, aynı birimdeki başka müşteri sayılır.
 	 *
-	 * @param Reservation $r Rezervasyon.
+	 * @param Reservation        $r   Taşınan rezervasyon.
+	 * @param \DateTimeImmutable $day Yerel gün başı.
+	 * @return \Closure(\DateTimeImmutable):array{0:list<string>,1:array<string,list<array{product_id:?int,starts_at:?string,capacity:?int,seats:int}>>}
 	 */
-	public static function customerUnits( Reservation $r ): int {
+	private static function moves( Reservation $r, \DateTimeImmutable $day ): \Closure {
 		global $wpdb;
-		$held = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE reservation_id = %d', Schema::table( 'occupancy' ), $r->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi doluluk tablomuz; taze okuma gerekir (önbellek birim sayısını bozar).
-		return Breaks::movingMinutes( $r, self::siblings( $r ), $held, Rules::load()->bufferMin );
-	}
-
-	/**
-	 * Aynı siparişin etkin satırları (kendisi dahil).
-	 *
-	 * @param Reservation $r Rezervasyon.
-	 * @return list<Reservation>
-	 */
-	private static function siblings( Reservation $r ): array {
-		return null === $r->orderId ? array() : ReservationRepository::forOrder( $r->orderId, true );
-	}
-
-	/**
-	 * Taşınan satır kalkınca önündeki kardeş saate kalacak mola dolu sayılır (`Breaks::handover`; `reschedule()` ile aynı).
-	 *
-	 * @param array<string,list<array{product_id:?int,starts_at:?string,capacity:?int,seats:int}>> $occupancy Taşınan satır hariç doluluk.
-	 * @param Reservation                                                                          $r         Taşınan rezervasyon.
-	 * @return array<string,list<array{product_id:?int,starts_at:?string,capacity:?int,seats:int}>>
-	 */
-	private static function withKeptBreak( array $occupancy, Reservation $r ): array {
-		$kept = Breaks::handover( $r, self::siblings( $r ), Rules::load()->bufferMin );
-		foreach ( $kept['units'] ?? array() as $unit ) {
-			$occupancy[ $unit ][] = array(
-				'product_id' => $kept['to']->productId,
-				'starts_at'  => $kept['to']->startsAt->format( Units::FORMAT ),
-				'capacity'   => $kept['to']->capacity,
-				'seats'      => 1,
-			);
-		}
-		return $occupancy;
+		$buffer   = Rules::load()->bufferMin;
+		$held     = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE reservation_id = %d', Schema::table( 'occupancy' ), $r->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi doluluk tablomuz; taze okuma gerekir (önbellek birim sayısını bozar).
+		$siblings = null === $r->orderId ? array() : ReservationRepository::occupying( $r->orderId );
+		$kept     = Breaks::handover( $r, $siblings, $buffer );
+		$longest  = max( $held * Rules::STEP, intdiv( $r->endsAt->getTimestamp() - $r->startsAt->getTimestamp(), MINUTE_IN_SECONDS ) + $buffer );
+		$until    = $day->modify( '+1 day' )->modify( '+' . $longest . ' minutes' );
+		$read     = static function ( ?Reservation $before ) use ( $r, $day, $until, $kept ): array {
+			$occupancy = Units::occupancy( $day, $until, Units::RESOURCE_ID, $r->id, $before );
+			if ( null === $kept || ( $before && $before->id === $kept['to']->id ) ) {
+				return $occupancy;
+			}
+			foreach ( $kept['units'] as $unit ) {
+				$occupancy[ $unit ][] = array(
+					'product_id' => $kept['to']->productId,
+					'starts_at'  => $kept['to']->startsAt->format( Units::FORMAT ),
+					'capacity'   => $kept['to']->capacity,
+					'seats'      => 1,
+				);
+			}
+			return $occupancy;
+		};
+		$seen     = array();
+		return static function ( \DateTimeImmutable $start ) use ( $r, $siblings, $held, $buffer, $read, &$seen ): array {
+			$place       = Breaks::place( $r, $siblings, $start, $held, $buffer );
+			$id          = $place['before'] ? $place['before']->id : 0;
+			$seen[ $id ] = $seen[ $id ] ?? $read( $place['before'] );
+			return array( self::unit_keys( $start, $place['minutes'], 0 ), $seen[ $id ] );
+		};
 	}
 
 	/**
@@ -246,10 +246,8 @@ final class SlotCalculator {
 			return array();
 		}
 		$moving    = $excludeReservation > 0 ? ReservationRepository::find( $excludeReservation ) : null;
-		$bufferMin = $moving ? max( 0, self::customerUnits( $moving ) - $durationMin ) : $bufferMin;
+		$moves     = $moving ? self::moves( $moving, $day ) : null;
 		$occupancy = Units::occupancy( $day, $day->modify( '+1 day' )->modify( '+' . ( $durationMin + $bufferMin ) . ' minutes' ), Units::RESOURCE_ID, $excludeReservation );
-		$in_place  = $occupancy;
-		$occupancy = $moving ? self::withKeptBreak( $occupancy, $moving ) : $occupancy;
 		$current   = $current ?? ( $productId > 0 ? Capacity::forProduct( $productId ) : 1 );
 		$limit     = SeatPolicy::limit( $capacity ?? $current, $current );
 		$now       = Clock::now()->getTimestamp();
@@ -262,8 +260,9 @@ final class SlotCalculator {
 					continue;
 				}
 				// Kendi saatinde kalırsa molası değişmez (`reschedule()` ile aynı); çakışan satırın birimi yoktur, mola da ister.
-				$stays = null !== $moving && $moving->isActive() && $start->getTimestamp() === $moving->startsAt->getTimestamp();
-				$left  = SeatPolicy::seatsLeft( $productId, $start, self::unit_keys( $start, $durationMin, $stays ? 0 : $bufferMin ), $stays ? $in_place : $occupancy, $limit, true );
+				$stays            = null !== $moving && $moving->isActive() && $start->getTimestamp() === $moving->startsAt->getTimestamp();
+				[ $keys, $taken ] = $moves && ! $stays ? $moves( $start ) : array( self::unit_keys( $start, $durationMin, $stays ? 0 : $bufferMin ), $occupancy );
+				$left             = SeatPolicy::seatsLeft( $productId, $start, $keys, $taken, $limit, true );
 				if ( $left > 0 ) {
 					$out[] = array(
 						'start'     => $start->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),

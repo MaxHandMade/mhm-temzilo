@@ -24,10 +24,17 @@ defined( 'ABSPATH' ) || exit;
  * altında durum = `confirmed` ve `sequence` = beklenen mi diye yeniden doğrular ve "gönderildi" işaretini (`reminder_sent`
  * olayı, veri `{sequence}`) aynı işlemde yazar; uymazsa ya da işaret varsa hiçbir şey yapmaz. Randevuya N saatten az kala
  * onaylanan satıra iş kurulmaz.
+ *
+ * Ayar değişince (1.5.0) `mhmappt_reminders_sync` zinciri yaklaşan randevulara yeni andaki işi EKLER; eskiler silinmez:
+ * erken koşan iş hiçbir şey göndermez, geç kalan iş güvenlik ağıdır, işaret ikinci e-postayı engeller.
  */
 final class Reminders {
 
-	public const HOOK = 'mhmappt_reminder';
+	public const HOOK      = 'mhmappt_reminder';
+	public const SYNC_HOOK = 'mhmappt_reminders_sync';
+
+	/** Ayar zincirinin sayfa boyu. */
+	private const SYNC_PAGE = 100;
 
 	/**
 	 * Kancalar.
@@ -36,6 +43,67 @@ final class Reminders {
 		add_action( self::HOOK, array( self::class, 'run' ), 10, 2 );
 		add_action( 'mhmtemzilo_reservation_status', array( self::class, 'onStatus' ), 10, 3 );
 		add_action( 'mhmtemzilo_reservation_rescheduled', array( self::class, 'onRescheduled' ) );
+		add_action( self::SYNC_HOOK, array( self::class, 'sync' ), 10, 3 );
+		Rules::onChange( array( self::class, 'onRules' ) );
+	}
+
+	/**
+	 * Hatırlatma açıldı ya da saati değişti → var olan randevular için zincir. Kapatmak iş gerektirmez (`run()` ayara bakar).
+	 *
+	 * @param Rules $old   Eski kurallar.
+	 * @param Rules $rules Yeni kurallar.
+	 */
+	public static function onRules( Rules $old, Rules $rules ): void {
+		if ( $rules->reminderOn && ( ! $old->reminderOn || $old->reminderHours !== $rules->reminderHours ) ) {
+			self::queueSync( $rules->reminderHours, '', 0 );
+		}
+	}
+
+	/**
+	 * Zincirin bir sayfası: yaklaşan onaylı randevulara güncel ayarın işini ekler, sonraki sayfayı kuyruğa alır. Ayar artık
+	 * `$hours` değilse durur: yeni kaydın kendi zinciri vardır.
+	 *
+	 * @param int|mixed    $hours      Zinciri başlatan kaydın saati.
+	 * @param string|mixed $afterStart Önceki sayfanın son başlangıcı (UTC, Y-m-d H:i:s; '' = ilk sayfa).
+	 * @param int|mixed    $afterId    Önceki sayfanın son kimliği.
+	 */
+	public static function sync( $hours, $afterStart = '', $afterId = 0 ): void {
+		wp_cache_delete( Rules::OPTION, 'options' ); // Kuyruk süreci eski ayarın kopyasını taşıyor olabilir.
+		$rules = Rules::load();
+		if ( ! $rules->reminderOn || $rules->reminderHours !== (int) $hours ) {
+			return;
+		}
+		$after = '' === (string) $afterStart ? null : new \DateTimeImmutable( (string) $afterStart, new \DateTimeZone( 'UTC' ) );
+		$page  = ReservationRepository::upcomingActive( self::SYNC_PAGE, $after, (int) $afterId );
+		foreach ( $page as $r ) {
+			self::schedule( $r );
+		}
+		if ( count( $page ) === self::SYNC_PAGE ) {
+			$last = $page[ self::SYNC_PAGE - 1 ];
+			self::queueSync( (int) $hours, $last->startsAt->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ), $last->id );
+		}
+	}
+
+	/**
+	 * Zincirin bir sayfasını hemen koşacak biçimde kuyruğa alır.
+	 *
+	 * @param int    $hours      Saat.
+	 * @param string $afterStart Önceki sayfanın son başlangıcı ('' = ilk sayfa).
+	 * @param int    $afterId    Önceki sayfanın son kimliği.
+	 */
+	private static function queueSync( int $hours, string $afterStart, int $afterId ): void {
+		if ( ! self::ready() ) {
+			return;
+		}
+		as_enqueue_async_action(
+			self::SYNC_HOOK,
+			array(
+				'hours'       => $hours,
+				'after_start' => $afterStart,
+				'after_id'    => $afterId,
+			),
+			HoldScheduler::GROUP
+		);
 	}
 
 	/**
@@ -76,10 +144,15 @@ final class Reminders {
 	 * @param int|mixed $sequence      Beklenen sequence.
 	 */
 	public static function run( $reservationId, $sequence ): void {
-		$id = (int) $reservationId;
-		$r  = ReservationRepository::find( $id );
-		if ( null === $r || 'confirmed' !== $r->status || $r->sequence !== (int) $sequence || ! Rules::load()->reminderOn || $r->startsAt <= Clock::now()
+		$id    = (int) $reservationId;
+		$r     = ReservationRepository::find( $id );
+		$rules = Rules::load();
+		if ( null === $r || 'confirmed' !== $r->status || $r->sequence !== (int) $sequence || ! $rules->reminderOn || $r->startsAt <= Clock::now()
 			|| ! ReservationRepository::customerNotify( $id ) ) {
+			return;
+		}
+		if ( Clock::now()->getTimestamp() < self::moment( $r, $rules ) ) {
+			self::schedule( $r ); // Saat kısaltıldı: bu iş erken. Doğru anın işi yoksa kur (ayar zinciri henüz gelmemiş olabilir).
 			return;
 		}
 		try {
@@ -104,7 +177,7 @@ final class Reminders {
 	}
 
 	/**
-	 * `confirmed` satırın işini kurar (aynı argümanlı bekleyen iş varsa yinelemez). Hatırlatma anı geçmişse kurulmaz.
+	 * `confirmed` satırın işini kurar (aynı argümanlı ve aynı anda koşacak bekleyen iş varsa yinelemez). Hatırlatma anı geçmişse kurulmaz.
 	 *
 	 * @param Reservation $r Satır.
 	 */
@@ -113,7 +186,7 @@ final class Reminders {
 		if ( 'confirmed' !== $r->status || ! $rules->reminderOn || ! self::ready() || ! ReservationRepository::customerNotify( $r->id ) ) {
 			return;
 		}
-		$at = $r->startsAt->getTimestamp() - $rules->reminderHours * HOUR_IN_SECONDS;
+		$at = self::moment( $r, $rules );
 		if ( $at <= Clock::now()->getTimestamp() ) {
 			return; // §15.7: randevuya N saatten az kala onay → hatırlatma yok.
 		}
@@ -122,11 +195,22 @@ final class Reminders {
 			'sequence'       => $r->sequence,
 		);
 		foreach ( self::pending( $r->id ) as $action ) {
-			if ( $action->get_args() === $args ) {
+			$when = $action->get_schedule();
+			if ( $action->get_args() === $args && $when instanceof \ActionScheduler_Abstract_Schedule && $when->get_date()?->getTimestamp() === $at ) {
 				return;
 			}
 		}
 		as_schedule_single_action( $at, self::HOOK, $args, HoldScheduler::GROUP );
+	}
+
+	/**
+	 * Hatırlatma anı (zaman damgası).
+	 *
+	 * @param Reservation $r     Satır.
+	 * @param Rules       $rules Kurallar.
+	 */
+	private static function moment( Reservation $r, Rules $rules ): int {
+		return $r->startsAt->getTimestamp() - $rules->reminderHours * HOUR_IN_SECONDS;
 	}
 
 	/**

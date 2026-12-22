@@ -303,4 +303,119 @@ class RefundHintTest extends TemziloTestCase {
 		$this->assertStringNotContainsString( '<', $s );
 		$this->assertStringNotContainsString( '&', $s );
 	}
+
+	// ------------------------------------------------- covers(): sipariş yeniden etkinleşince hangi saatler geri gelir (1.5.0)
+
+	/**
+	 * Tablo sırasıyla: ilk uyan satır karar verir. Kalem 100'lük adetlerden oluşur; siparişte 500'lük başka ürün de var.
+	 *
+	 * @dataProvider covers_rows
+	 *
+	 * @param string                       $want    Beklenen.
+	 * @param int                          $hours   Satır sayısı.
+	 * @param int                          $qty     Kalem adedi.
+	 * @param int                          $closed  Mağazanın önceden iptal ettiği satır.
+	 * @param list<array{0:?int,1:string}> $refunds [adet (null = kalemsiz), tutar].
+	 * @param bool                         $known   Kalem duruyor mu.
+	 */
+	public function test_covers( string $want, int $hours, int $qty, int $closed, array $refunds, bool $known = true ): void {
+		[ $o, , $item ] = $this->paid( 100.0 * $qty, array_slice( self::SLOTS, 0, $hours ), 0.0, 'paid', $qty );
+		$other          = new \WC_Order_Item_Product();
+		$other->set_name( 'Krem' );
+		$other->set_quantity( 1 );
+		$other->set_subtotal( '500' );
+		$other->set_total( '500' );
+		$o->add_item( $other );
+		$o->set_total( (string) ( 100 * $qty + 500 ) );
+		$o->save();
+		$rows = ReservationRepository::forOrder( $o->get_id() );
+		foreach ( $rows as $i => $r ) {
+			$this->assertTrue( ReservationRepository::release( $r->id, 'cancelled', array( 'reason' => $i < $closed ? 'admin' : 'order' ) ) );
+		}
+		foreach ( $refunds as [ $units, $amount ] ) {
+			$args = array(
+				'order_id' => $o->get_id(),
+				'amount'   => $amount,
+			);
+			if ( null !== $units ) {
+				$args['line_items'] = array(
+					$item->get_id() => array(
+						'qty'          => $units,
+						'refund_total' => $amount,
+					),
+				);
+			}
+			$this->assertInstanceOf( \WC_Order_Refund::class, wc_create_refund( $args ) );
+		}
+		$o = wc_get_order( $o->get_id() );
+		if ( ! $known ) {
+			$o->remove_item( $item->get_id() );
+			$o->save();
+			$o = wc_get_order( $o->get_id() );
+		}
+		$candidates = array_values( array_map( fn( Reservation $r ): Reservation => $this->must( $r->id ), array_slice( $rows, $closed ) ) );
+		$this->assertSame( $want, RefundHint::covers( $candidates, $o ) );
+	}
+
+	/**
+	 * Karar tablosu.
+	 *
+	 * @return array<string,array{0:string,1:int,2:int,3:int,4:list<array{0:?int,1:string}>,5?:bool}>
+	 */
+	public static function covers_rows(): array {
+		return array(
+			'1 iade yok'                          => array( 'none', 2, 2, 0, array() ),
+			'2 kalem bilinmiyor'                  => array( 'unclear', 2, 2, 0, array( array( null, '5' ) ), false ),
+			'3 satılan adedin tamamı'             => array( 'all', 2, 2, 0, array( array( 2, '200' ) ) ),
+			'3 sabit fiyat, bir adet iki saat'    => array( 'all', 2, 1, 0, array( array( 1, '100' ) ) ),
+			'3 tamamı, adetsiz yazılmış'          => array( 'all', 2, 2, 0, array( array( 0, '150' ), array( 0, '50' ) ) ),
+			'3 ve 4 birlikte'                     => array( 'all', 2, 2, 0, array( array( 2, '200' ), array( null, '100' ) ) ),
+			'3 adet tam, tutar iki iadede tamam'  => array( 'all', 1, 1, 0, array( array( 1, '40' ), array( 0, '60' ) ) ),
+			'3 adet tam, tutarın çoğu kesilmiş'   => array( 'unclear', 1, 1, 0, array( array( 1, '10' ) ) ),
+			'6 kişinin saati, kesintili iade'     => array( 'none', 3, 3, 1, array( array( 1, '90' ) ) ),
+			'4 kalemsiz tutar bir saati karşılar' => array( 'unclear', 2, 2, 0, array( array( null, '100' ) ) ),
+			'5 jest iadesi'                       => array( 'none', 2, 2, 0, array( array( null, '5' ), array( 0, '10' ) ) ),
+			'6 iade kişinin iptal ettiği saatin'  => array( 'none', 3, 3, 1, array( array( 1, '100' ) ) ),
+			'8 birinin parası, hangisi belirsiz'  => array( 'unclear', 2, 2, 0, array( array( 1, '100' ) ) ),
+			'8 kişinin iptalinden fazlası'        => array( 'unclear', 3, 3, 1, array( array( 2, '200' ) ) ),
+			'8 adet satır sayısına uymuyor'       => array( 'unclear', 3, 2, 0, array( array( 1, '100' ) ) ),
+		);
+	}
+
+	/** 7. satır: bir saat tamamlanmış, kalan iki adayın parası dönmüş → ikisi de kapanmıştır. */
+	public function test_covers_all_when_only_the_candidates_were_refunded(): void {
+		[ $o, , $item ] = $this->paid( 300.0, self::SLOTS );
+		$rows           = ReservationRepository::forOrder( $o->get_id() );
+		ReservationRepository::setStatus( $rows[0]->id, 'completed' );
+		foreach ( array( 1, 2 ) as $i ) {
+			ReservationRepository::release( $rows[ $i ]->id, 'cancelled', array( 'reason' => 'order' ) );
+		}
+		wc_create_refund(
+			array(
+				'order_id'   => $o->get_id(),
+				'amount'     => '200',
+				'line_items' => array(
+					$item->get_id() => array(
+						'qty'          => 2,
+						'refund_total' => '200',
+					),
+				),
+			)
+		);
+		$this->assertSame( 'all', RefundHint::covers( array( $this->must( $rows[1]->id ), $this->must( $rows[2]->id ) ), wc_get_order( $o->get_id() ) ) );
+	}
+
+	/** Ücretsiz randevu: öteki ürünün iadesi onu ilgilendirmez. */
+	public function test_covers_ignores_refunds_when_the_booking_was_free(): void {
+		[ $o ] = $this->paid( 0.0, array( self::SLOTS[0] ), 0.0, 'free' );
+		$o->set_total( '80' );
+		$o->save();
+		wc_create_refund(
+			array(
+				'order_id' => $o->get_id(),
+				'amount'   => '30',
+			)
+		);
+		$this->assertSame( 'none', RefundHint::covers( ReservationRepository::forOrder( $o->get_id() ), wc_get_order( $o->get_id() ) ) );
+	}
 }

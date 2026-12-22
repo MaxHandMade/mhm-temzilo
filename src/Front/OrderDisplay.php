@@ -687,7 +687,7 @@ final class OrderDisplay {
 	/**
 	 * Tek tip 404 (belirteç var mı yok mu ayırt edilemez).
 	 */
-	private static function notFound(): void {
+	public static function notFound(): void {
 		global $wp_query;
 		if ( $wp_query instanceof \WP_Query ) {
 			$wp_query->set_404();

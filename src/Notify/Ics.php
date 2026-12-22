@@ -74,6 +74,15 @@ final class Ics {
 		$lines[] = 'END:VEVENT';
 		$lines[] = 'END:VCALENDAR';
 
+		return self::render( $lines );
+	}
+
+	/**
+	 * İçerik satırlarını dosya metnine çevirir: 75 sekizlide katlama ve CRLF (RFC 5545 §3.1).
+	 *
+	 * @param list<string> $lines Kaçışlanmış içerik satırları.
+	 */
+	public static function render( array $lines ): string { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$out = '';
 		foreach ( $lines as $line ) {
 			$out .= self::fold( $line ) . "\r\n";
@@ -116,7 +125,7 @@ final class Ics {
 	 *
 	 * @param \DateTimeImmutable $at An.
 	 */
-	private static function utc( \DateTimeImmutable $at ): string {
+	public static function utc( \DateTimeImmutable $at ): string {
 		return $at->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Ymd\THis\Z' );
 	}
 
@@ -125,7 +134,7 @@ final class Ics {
 	 *
 	 * @param string $s Metin.
 	 */
-	private static function text( string $s ): string {
+	public static function text( string $s ): string {
 		$s = str_replace( array( "\r\n", "\r" ), "\n", $s );
 		return str_replace( array( '\\', ';', ',', "\n" ), array( '\\\\', '\\;', '\\,', '\\n' ), $s );
 	}

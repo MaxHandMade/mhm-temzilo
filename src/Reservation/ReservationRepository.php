@@ -30,6 +30,7 @@ namespace MhmTemzilo\Reservation;
 
 use MhmTemzilo\Availability\Units;
 use MhmTemzilo\Db\Schema;
+use MhmTemzilo\Notify\Contact;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Support\Clock;
 
@@ -43,11 +44,14 @@ defined( 'ABSPATH' ) || exit;
  */
 final class ReservationRepository {
 
-	/** Birim tutan (etkin) durumlar. */
+	/** Etkin durumlar: randevu bekleniyor. */
 	public const ACTIVE = array( 'held', 'confirmed' );
 
-	/** Son durumlar: `releaseForOrder` bunlara dokunmaz. */
-	public const TERMINAL = array( 'cancelled', 'expired', 'completed', 'no_show', 'superseded', 'conflict' );
+	/** Birim tutan durumlar: etkinler + bitmiş randevu (saati geçmişte de doludur). `FREEING`'in tersi. */
+	public const OCCUPYING = array( 'held', 'confirmed', 'completed', 'no_show' );
+
+	/** Siparişle birlikte kapanan durumlar: etkinler + mağazanın çözmesini bekleyen çakışma. */
+	public const OPEN = array( 'held', 'confirmed', 'conflict' );
 
 	/** Bu durumlara geçen satırın birimleri silinir (setStatus da bu değişmezi korur). */
 	public const FREEING = array( 'cancelled', 'expired', 'superseded', 'conflict' );
@@ -130,7 +134,7 @@ final class ReservationRepository {
 	}
 
 	/**
-	 * Siparişin etkin (son durumda olmayan) satırlarını bırakır: birimler silinir, durum yazılır. Sipariş kilidi altında.
+	 * Siparişin açık (etkin ya da çakışmalı) satırlarını bırakır: birimler silinir, durum yazılır. Sipariş kilidi altında.
 	 *
 	 * @param int    $orderId Sipariş.
 	 * @param string $status  Yeni durum.
@@ -141,7 +145,7 @@ final class ReservationRepository {
 		self::assertReleaseStatus( $status );
 		return self::transact(
 			static function () use ( $orderId, $status ): int {
-				$rows = self::lockOrder( $orderId, self::TERMINAL, false );
+				$rows = self::lockOrder( $orderId, self::OPEN, true );
 				foreach ( $rows as $r ) {
 					self::deleteUnits( $r->id );
 					self::writeStatus( $r, $status, null, self::ctx( array( 'reason' => 'order' ), $r->orderId ) );
@@ -226,6 +230,33 @@ final class ReservationRepository {
 				$evt = Schema::table( 'events' );
 				self::guard( $wpdb->query( $wpdb->prepare( 'INSERT INTO %i (reservation_id, type, actor, data, created_at) SELECT r.id, %s, \'system\', \'{}\', %s FROM %i r WHERE r.id IN (' . implode( ',', array_fill( 0, count( $keep ), '%d' ) ) . ') AND NOT EXISTS (SELECT 1 FROM %i x WHERE x.reservation_id = r.id AND x.type = %s)', array_merge( array( $evt, self::ANONYMISED, Clock::now()->format( 'Y-m-d H:i:s' ), $res ), $keep, array( $evt, self::ANONYMISED ) ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
 				return count( $locked );
+			},
+			static fn(): array => array()
+		);
+	}
+
+	/**
+	 * Satırdaki müşteri kopyasını siparişin güncel bilgisiyle yazar: düzeltilmiş eski adres tablodan çıkar. Boşaltılmış alan
+	 * boş kalır (`Contact::of`); `updated_at` bilerek değişmez.
+	 *
+	 * @param int $id Rezervasyon.
+	 * @return bool Yazıldı mı (false = satır yok ya da zaten güncel).
+	 * @throws \RuntimeException Veritabanı hatası.
+	 */
+	public static function refreshContact( int $id ): bool {
+		return self::transact(
+			static function () use ( $id ): bool {
+				global $wpdb;
+				$r = self::lockById( $id );
+				if ( null === $r ) {
+					return false;
+				}
+				$now = Contact::of( $r );
+				if ( array( $r->customerName, $r->customerEmail, $r->customerPhone ) === array_values( $now ) ) {
+					return false;
+				}
+				self::guard( $wpdb->query( $wpdb->prepare( 'UPDATE %i SET customer_name = %s, customer_email = %s, customer_phone = %s WHERE id = %d', Schema::table( 'reservations' ), $now['name'], $now['email'], $now['phone'], $id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuza yazma; WordPress API'si yok.
+				return true;
 			},
 			static fn(): array => array()
 		);
@@ -497,8 +528,12 @@ final class ReservationRepository {
 				if ( $held > 0 && $r->startsAt->getTimestamp() === $new_start->getTimestamp() ) {
 					$minutes = $held * Rules::STEP; // Yerinde kalıyor: molası da olduğu gibi kalır.
 				} else {
-					$minutes = Breaks::movingMinutes( $r, null === $r->orderId ? array() : self::forOrder( $r->orderId, true ), $held, $buffer );
+					$place   = Breaks::place( $r, null === $r->orderId ? array() : self::occupying( $r->orderId ), $new_start, $held, $buffer );
+					$minutes = $place['minutes'];
 					self::handOverBreak( $r ); // Kabulden ÖNCE: yeni saat, önceki saate kalan molaya da çarpmamalı.
+					if ( null !== $place['before'] ) {
+						self::dropBreak( $place['before'] ); // Ret olursa işlem geri alınır, mola yerinde kalır.
+					}
 				}
 				$units = Units::span( $new_start, $minutes, 0 );
 				// Taşımada kabul (K4): kendi satırları sayılmaz, satırın `capacity`'si sınıra girer ve yeniden damgalanmaz.
@@ -595,17 +630,32 @@ final class ReservationRepository {
 		if ( null === $freed->orderId || $buffer <= 0 ) {
 			return;
 		}
-		$plan = Breaks::handover( $freed, self::forOrder( $freed->orderId, true ), $buffer );
+		$plan = Breaks::handover( $freed, self::occupying( $freed->orderId ), $buffer );
 		if ( null === $plan ) {
 			return;
 		}
 		// Yeni sahip kilit altında yeniden okunur: bu arada bırakıldıysa birimler sahipsiz kalmasın.
 		$to = self::lockById( $plan['to']->id );
-		if ( null === $to || ! $to->isActive() || $to->endsAt->getTimestamp() !== $plan['to']->endsAt->getTimestamp() ) {
+		if ( null === $to || ! self::isOccupying( $to ) || $to->endsAt->getTimestamp() !== $plan['to']->endsAt->getTimestamp() ) {
 			return;
 		}
 		$in = implode( ',', array_fill( 0, count( $plan['units'] ), '%s' ) );
 		self::guard( $wpdb->query( $wpdb->prepare( "UPDATE %i SET reservation_id = %d WHERE resource_id = %d AND reservation_id = %d AND unit_start IN ({$in})", array_merge( array( Schema::table( 'occupancy' ), $to->id, Units::RESOURCE_ID, $freed->id ), $plan['units'] ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- `$in` yalnız yer tutucu; kendi doluluk tablomuza yazma, WordPress API'si yok.
+	}
+
+	/**
+	 * İşlem içinde: arkasına aynı siparişin saati gelen satırın molasını siler (`Breaks::place`). Satır kilit altında yeniden
+	 * okunur; artık yer tutmuyorsa ya da bitişi değiştiyse dokunulmaz (kabul, güncel doluluğa göre karar verir).
+	 *
+	 * @param Reservation $before Yeni saatin hemen önündeki kardeş.
+	 */
+	private static function dropBreak( Reservation $before ): void {
+		global $wpdb;
+		$row = self::lockById( $before->id );
+		if ( null === $row || ! self::isOccupying( $row ) || $row->endsAt->getTimestamp() !== $before->endsAt->getTimestamp() ) {
+			return;
+		}
+		self::guard( $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE reservation_id = %d AND unit_start >= %s', Schema::table( 'occupancy' ), $row->id, $row->endsAt->format( self::FMT ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi doluluk tablomuza yazma, WordPress API'si yok.
 	}
 
 	/**
@@ -686,6 +736,7 @@ final class ReservationRepository {
 	 * @param int                 $id  Siparişin herhangi bir rezervasyonu.
 	 * @param array<string,mixed> $ctx notify, reason, payment_state (isteğe bağlı), buffer (dk; vars. Rules::bufferMin),
 	 *                                 cancelled_ids (list<int>: `cancelled` olsa da geri alınacak satırlar),
+	 *                                 ids (list<int>: yalnız bu satırlar; yoksa siparişin uygun tüm satırları),
 	 *                                 expect_* (verilen satır için; bkz. setStatus).
 	 * @return bool Yeniden alındı mı (false = geri alınacak satır yok ya da beklenti tutmadı; no-op).
 	 * @throws SlotTakenException Satırlardan birinin saati dolu; hiçbiri değişmedi (çağıran `conflict` yazabilir).
@@ -702,11 +753,13 @@ final class ReservationRepository {
 		$orderId = $row->orderId;
 		// Siparişle birlikte iptal edilmiş satırlar yalnız çağıran adıyla isterse geri alınır.
 		$revive   = array_map( 'intval', (array) ( $ctx['cancelled_ids'] ?? array() ) );
-		$eligible = static fn( Reservation $r ): bool => in_array( $r->status, self::RECLAIMABLE, true ) || ( 'cancelled' === $r->status && in_array( $r->id, $revive, true ) );
+		$only     = isset( $ctx['ids'] ) ? array_map( 'intval', (array) $ctx['ids'] ) : null;
+		$eligible = static fn( Reservation $r ): bool => ( null === $only || in_array( $r->id, $only, true ) )
+			&& ( in_array( $r->status, self::RECLAIMABLE, true ) || ( 'cancelled' === $r->status && in_array( $r->id, $revive, true ) ) );
 		// Yalnız çakışma iletisi için (ROLLBACK sonrası hangi dilimlerin dolu olduğu).
 		$known   = null === $orderId ? array( $row ) : self::forOrder( $orderId );
 		$for_err = array_values( array_filter( $known, $eligible ) );
-		$stayed  = array_values( array_filter( $known, static fn( Reservation $r ): bool => $r->isActive() ) );
+		$stayed  = array_values( array_filter( $known, array( self::class, 'isOccupying' ) ) );
 		return self::transact(
 			static function () use ( $id, $orderId, $ctx, $buffer, $payment, $eligible ): bool {
 				global $wpdb;
@@ -736,7 +789,7 @@ final class ReservationRepository {
 				$all     = array();
 				$refused = array();
 				$current = array();
-				$stay    = array_values( array_filter( $rows, static fn( Reservation $r ): bool => $r->isActive() ) );
+				$stay    = array_values( array_filter( $rows, array( self::class, 'isOccupying' ) ) );
 				$spans   = Breaks::spans( $targets, $stay, $buffer );
 				foreach ( $stay as $r ) {
 					// Bu saat boşalınca öndeki kardeşe geçen mola geri çekilir; ret olursa ROLLBACK geri getirir.
@@ -911,6 +964,25 @@ final class ReservationRepository {
 	}
 
 	/**
+	 * Siparişin birim tutan satırları (başlangıca göre artan): mola kararı bunlara bakar, biten saat de öndeki saattir.
+	 *
+	 * @param int $orderId Sipariş.
+	 * @return list<Reservation>
+	 */
+	public static function occupying( int $orderId ): array {
+		return array_values( array_filter( self::forOrder( $orderId ), array( self::class, 'isOccupying' ) ) );
+	}
+
+	/**
+	 * Satır birim tutuyor mu.
+	 *
+	 * @param Reservation $r Satır.
+	 */
+	private static function isOccupying( Reservation $r ): bool {
+		return in_array( $r->status, self::OCCUPYING, true );
+	}
+
+	/**
 	 * Siparişin süresi henüz geçmemiş tutulan (held) satırlarının süresini yeniler (süresi geçmiş tutma canlandırılmaz).
 	 * Sipariş kilidi + satır kilitleri altında (yeniden kullanım/alma kararlarıyla serileşir, spec §15.1). Olay üretmez.
 	 *
@@ -930,6 +1002,40 @@ final class ReservationRepository {
 			},
 			static fn(): array => array(),
 			array( self::orderLock( $orderId ) )
+		);
+	}
+
+	/**
+	 * Rezervasyon satırı olmayan doluluk birimlerini siler (süpürücü): alma sırasında kopan bağlantıdan kalırlar ve saati
+	 * süresiz dolu gösterirler. Satır ve birimleri aynı işlemde COMMIT'lendiği için süren bir alma ya bütün görünür ya da hiç;
+	 * yaş sınırı gerekmez. Yine de her kimlik kaynak kilidi altında yeniden denetlenir.
+	 *
+	 * @param int $limit En çok bu kadar kimlik (kalanı sonraki tur).
+	 * @return int Birimleri silinen kimlik sayısı.
+	 * @throws LockBusyException Kaynak kilidi alınamadı.
+	 * @throws \RuntimeException Veritabanı hatası.
+	 */
+	public static function dropOrphanUnits( int $limit = 200 ): int {
+		global $wpdb;
+		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT o.reservation_id FROM %i o LEFT JOIN %i r ON r.id = o.reservation_id WHERE r.id IS NULL ORDER BY o.reservation_id ASC LIMIT %d', Schema::table( 'occupancy' ), Schema::table( 'reservations' ), $limit ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımız; süpürücü (cron) taze durumu okumalı.
+		$ids = self::ids( $ids );
+		if ( ! $ids ) {
+			return 0;
+		}
+		return self::transact(
+			static function () use ( $ids ): int {
+				global $wpdb;
+				$n = 0;
+				foreach ( $ids as $id ) {
+					// Denetim ve silme tek ifadede: ayrı bir okuma hata verip boş dönse gerçek randevunun birimleri silinirdi.
+					$gone = $wpdb->query( $wpdb->prepare( 'DELETE o FROM %i o LEFT JOIN %i r ON r.id = o.reservation_id WHERE o.reservation_id = %d AND r.id IS NULL', Schema::table( 'occupancy' ), Schema::table( 'reservations' ), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
+					self::guard( $gone );
+					$n += $gone ? 1 : 0;
+				}
+				return $n;
+			},
+			static fn(): array => array(),
+			array( self::resourceLock( Units::RESOURCE_ID ) )
 		);
 	}
 
@@ -1099,6 +1205,22 @@ final class ReservationRepository {
 		}
 		$last = null === $after ? $from : max( $from, $after->startsAt->format( self::FMT ) );
 		return self::hydrate( $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE status <> 'superseded' AND starts_at >= %s AND starts_at < %s AND (starts_at > %s OR id > %d) ORDER BY starts_at ASC, id ASC LIMIT %d", $res, $last, $to, $last, null === $after ? 0 : $after->id, max( 1, $limit ) ), ARRAY_A ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
+	}
+
+	/**
+	 * Takvim aboneliğinin bir sayfası: kesin randevular (`confirmed`, `completed`, `no_show`), (starts_at, id) artan. Üst
+	 * sınır yoktur; çağıran son satırı vererek kısa sayfaya kadar ilerler (anahtar kümesi sayfalaması).
+	 *
+	 * @param \DateTimeImmutable $from  En erken başlangıç (dahil).
+	 * @param int                $limit Sayfa boyu.
+	 * @param Reservation|null   $after Önceki sayfanın son satırı (null = ilk sayfa).
+	 * @return list<Reservation>
+	 */
+	public static function feedRows( \DateTimeImmutable $from, int $limit = 200, ?Reservation $after = null ): array {
+		global $wpdb;
+		$from = $from->setTimezone( new \DateTimeZone( 'UTC' ) )->format( self::FMT );
+		$last = null === $after ? $from : max( $from, $after->startsAt->format( self::FMT ) );
+		return self::hydrate( $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE status IN ('confirmed', 'completed', 'no_show') AND starts_at >= %s AND (starts_at > %s OR id > %d) ORDER BY starts_at ASC, id ASC LIMIT %d", Schema::table( 'reservations' ), $last, $last, null === $after ? 0 : $after->id, max( 1, $limit ) ), ARRAY_A ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, takvim güncel listeyi ister.
 	}
 
 	/**

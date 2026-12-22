@@ -12,6 +12,7 @@ namespace MhmTemzilo\Tests\Admin;
 
 use MhmTemzilo\Admin\RestController;
 use MhmTemzilo\Db\Schema;
+use MhmTemzilo\Front\CalendarFeed;
 use MhmTemzilo\Lifecycle\PaymentListener;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Schedule\Rules;
@@ -187,6 +188,8 @@ class RestControllerTest extends TemziloTestCase {
 			array( 'PUT', '/schedule', array( 'days' => array_fill( 0, 7, array() ) ) ),
 			array( 'GET', '/rules', array() ),
 			array( 'PUT', '/rules', array( 'leadHours' => 2 ) ),
+			array( 'GET', '/calendar-feed', array() ),
+			array( 'POST', '/calendar-feed/renew', array() ),
 			array( 'GET', '/exceptions', array() ),
 			array(
 				'POST',
@@ -227,7 +230,7 @@ class RestControllerTest extends TemziloTestCase {
 
 	public function test_routes_registered_under_admin_namespace(): void {
 		$routes = rest_get_server()->get_routes( 'mhmtemzilo/v1' );
-		foreach ( array( '/appointments', '/appointments/(?P<id>\d+)', '/appointments/(?P<id>\d+)/reschedule', '/appointments/(?P<id>\d+)/status', '/appointments/(?P<id>\d+)/extend-hold', '/availability', '/schedule', '/rules', '/exceptions', '/exceptions/(?P<id>\d+)', '/export\.csv' ) as $p ) {
+		foreach ( array( '/appointments', '/appointments/(?P<id>\d+)', '/appointments/(?P<id>\d+)/reschedule', '/appointments/(?P<id>\d+)/status', '/appointments/(?P<id>\d+)/extend-hold', '/availability', '/schedule', '/rules', '/calendar-feed', '/calendar-feed/renew', '/exceptions', '/exceptions/(?P<id>\d+)', '/export\.csv' ) as $p ) {
 			$this->assertArrayHasKey( '/mhmtemzilo/v1/admin' . $p, $routes, $p );
 		}
 	}
@@ -1117,6 +1120,60 @@ class RestControllerTest extends TemziloTestCase {
 		$this->assertSame( 'mhmtemzilo_invalid_step', self::data( $bad )['code'] );
 		$this->assertSame( 400, $this->call( 'PUT', '/rules', array( 'horizonDays' => 'çok' ) )->get_status() );
 		$this->assertSame( 0, Rules::load()->bufferMin );
+	}
+
+	/** Takvim adresi gizlidir: kuralları başka ekranlar da okur, adres yalnız kendi ucundan gelir. */
+	public function test_rules_carry_the_calendar_switches_but_not_the_address(): void {
+		$put = self::data( $this->call( 'PUT', '/rules', array( 'calendarFeedOn' => true ) ) );
+		$this->assertTrue( $put['calendarFeedOn'] );
+		$this->assertFalse( $put['calendarFeedNames'] );
+		$get = self::data( $this->call( 'GET', '/rules' ) );
+		$this->assertTrue( $get['calendarFeedOn'] );
+		$this->assertStringNotContainsString( 'mhmappt_feed', (string) wp_json_encode( array( $put, $get ) ) );
+		$this->assertSame( array(), preg_grep( '/url|address|secret/i', array_keys( $get ) ) );
+	}
+
+	public function test_calendar_feed_address_and_renewal(): void {
+		$this->assertSame( array( 'url' => '' ), self::data( $this->call( 'GET', '/calendar-feed' ) ), 'kapalı: adres yok' );
+		$off = $this->call( 'POST', '/calendar-feed/renew' );
+		$this->assertSame( 409, $off->get_status() );
+		$this->assertSame( 'mhmtemzilo_invalid_state', self::data( $off )['code'] );
+		$this->assertFalse( get_option( CalendarFeed::OPTION ), 'kapalıyken anahtar oluşmaz' );
+
+		$this->call( 'PUT', '/rules', array( 'calendarFeedOn' => true ) );
+		$first = self::data( $this->call( 'GET', '/calendar-feed' ) );
+		$this->assertSame( array( 'url' => CalendarFeed::address() ), $first );
+		$this->assertStringContainsString( 'mhmappt_feed=', $first['url'] );
+		$this->assertSame( $first, self::data( $this->call( 'GET', '/calendar-feed' ) ), 'okumak adresi değiştirmez' );
+
+		$renewed = $this->call( 'POST', '/calendar-feed/renew' );
+		$this->assertSame( 200, $renewed->get_status() );
+		$this->assertNotSame( $first, self::data( $renewed ) );
+		$this->assertSame( array( 'url' => CalendarFeed::address() ), self::data( $renewed ) );
+
+		// Codex pre-ZIP: yazılamayan yenileme "yeni adres hazır" dememeli; eski adres çalışmaya devam ediyor.
+		$kept  = CalendarFeed::address();
+		$break = static fn( $q ) => preg_match( '/^\s*UPDATE\b.*mhmappt_feed_secret/is', (string) $q ) ? 'SELECT broken syntax FROM' : $q;
+		add_filter( 'query', $break );
+		$GLOBALS['wpdb']->suppress_errors( true );
+		$failed = $this->call( 'POST', '/calendar-feed/renew' );
+		$GLOBALS['wpdb']->suppress_errors( false );
+		remove_filter( 'query', $break );
+		$this->assertSame( 500, $failed->get_status() );
+		$this->assertSame( $kept, CalendarFeed::address() );
+
+		// İlk anahtar yazılamadı: anahtarsız, çalışmayan bir adres gösterilmez.
+		delete_option( CalendarFeed::OPTION );
+		$break = static fn( $q ) => preg_match( '/^\s*INSERT\b.*mhmappt_feed_secret/is', (string) $q ) ? 'SELECT broken syntax FROM' : $q;
+		add_filter( 'query', $break );
+		$GLOBALS['wpdb']->suppress_errors( true );
+		$none = self::data( $this->call( 'GET', '/calendar-feed' ) );
+		$GLOBALS['wpdb']->suppress_errors( false );
+		remove_filter( 'query', $break );
+		$this->assertSame( array( 'url' => '' ), $none );
+
+		delete_option( CalendarFeed::OPTION );
+		$this->assertStringContainsString( 'mhmappt_feed=', self::data( $this->call( 'GET', '/calendar-feed' ) )['url'], 'elle silinen anahtar yeniden oluşur' );
 	}
 
 	/**

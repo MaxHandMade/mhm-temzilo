@@ -146,6 +146,86 @@ final class RefundHint {
 	}
 
 	/**
+	 * Sipariş yeniden etkinleşti: önceki iadeler, geri alınacak satırların (`$candidates`) parasını mı karşılıyor?
+	 * Siparişte tek randevulu kalem vardır. İlk uyan kural karar verir; anlaşılmıyorsa tahmin edilmez, mağazaya sorulur.
+	 * Kabul edilen sınır: iade edilen adet önce kişinin iptal ettiği saate sayılır.
+	 *
+	 * @param list<Reservation> $candidates Süresi dolmuş ya da siparişle birlikte iptal edilmiş satırlar.
+	 * @param \WC_Order         $o          Sipariş (taze okunmuş).
+	 * @return string `none` (hepsi müşterinin) | `all` (hepsinin parası dönmüş) | `unclear`.
+	 */
+	public static function covers( array $candidates, \WC_Order $o ): string { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$refunds = $o->get_refunds();
+		if ( ! $refunds || ! $candidates ) {
+			return 'none';
+		}
+		$line = $candidates[0]->orderItemId;
+		$item = null === $line ? null : $o->get_item( $line );
+		if ( ! $item instanceof \WC_Order_Item_Product ) {
+			return 'unclear';
+		}
+		$sold  = max( 1, (int) $item->get_quantity() );
+		$price = self::unit( $item );
+		$half  = 0.5 / 10 ** wc_get_price_decimals(); // Yarım kuruş payı (kayan nokta).
+
+		$units   = 0;
+		$no_qty  = 0.0; // Kaleme adetsiz yazılmış tutarlar.
+		$no_line = 0.0; // Hiçbir kaleme yazılmamış iadeler.
+		$money   = 0.0; // Kaleme yazılmış tutarların tümü.
+		foreach ( $refunds as $refund ) {
+			$lines = $refund->get_items( array( 'line_item', 'fee', 'shipping' ) );
+			if ( ! $lines ) {
+				$no_line += (float) $refund->get_amount();
+				continue;
+			}
+			foreach ( $lines as $l ) {
+				if ( ! $l instanceof \WC_Order_Item_Product || absint( $l->get_meta( '_refunded_item_id' ) ) !== $line ) {
+					continue;
+				}
+				$qty    = (int) abs( $l->get_quantity() );
+				$back   = abs( (float) $l->get_total() + (float) $l->get_total_tax() );
+				$units += $qty;
+				$money += $back;
+				if ( 0 === $qty ) {
+					$no_qty += $back;
+				}
+			}
+		}
+		$whole  = $price > 0.0 ? (int) floor( ( $no_qty + $half ) / $price ) : 0;
+		$units += $whole;
+		$rest   = $no_qty - $whole * $price + $no_line;
+		// `all` sessizdir: adet dönmüş ama parası eksikse (kesinti yapılmış ya da tutar elle değiştirilmiş) mağazaya sorulur.
+		$all = $money + $half >= min( $units, $sold ) * $price ? 'all' : 'unclear';
+
+		if ( $units >= $sold ) {
+			return $all;
+		}
+		if ( $price > 0.0 && $rest + $half >= $price ) {
+			return 'unclear';
+		}
+		if ( 0 === $units ) {
+			return 'none'; // Jest iadesi.
+		}
+		$rows = array_filter(
+			ReservationRepository::forOrder( $o->get_id() ),
+			static fn( Reservation $x ): bool => $x->orderItemId === $line && 'superseded' !== $x->status
+		);
+		if ( count( $rows ) !== $sold ) {
+			return 'unclear';
+		}
+		$closed = count(
+			array_filter(
+				$rows,
+				static fn( Reservation $x ): bool => 'cancelled' === $x->status && in_array( EventLog::lastCancel( $x->id )['reason'] ?? null, array( 'admin', 'customer' ), true )
+			)
+		);
+		if ( $units <= $closed ) {
+			return 'none';
+		}
+		return $units - $closed >= count( $candidates ) ? $all : 'unclear';
+	}
+
+	/**
 	 * Randevunun payı = kalem toplamı (indirim sonrası, vergi dahil) / adet, AŞAĞI yuvarlanır. Kanıtlanamıyorsa null:
 	 * siparişte önceki iade ya da eksi ücret (sipariş düzeyinde indirim) var, kalem yok, adet satır sayısıyla uyuşmuyor ya da pay iade edilebilir tutarı aşıyor.
 	 * Sipariş toplamı hiçbir zaman önerilmez: tam iade siparişin BÜTÜN randevularını iptal eder (`PaymentListener`).

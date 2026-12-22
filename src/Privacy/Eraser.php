@@ -8,11 +8,13 @@
 namespace MhmTemzilo\Privacy;
 
 use MhmTemzilo\Checkout\CheckoutFlow;
+use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Reservation\ReservationRepository;
+use MhmTemzilo\Support\Clock;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- yöntem adları sözleşmeyle camelCase.
+// phpcs:disable WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid, WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- yöntem ve Reservation alan adları sözleşmeyle camelCase.
 
 /**
  * Boşaltma, e-posta eşleşmesini bozar; bu yüzden `$page` YOK SAYILIR ve her çağrı kalan eşleşmelerin İLK 100'ünü alır
@@ -60,6 +62,20 @@ final class Eraser {
 		$removed  = false;
 		$retained = false;
 		$failed   = array();
+		$ahead    = self::stillBooked( $ids ); // Boşaltmadan ÖNCE okunur.
+		$old      = array_slice( Owner::outdated( $email ), 0, self::PAGE );
+		$old_full = count( $old ) >= self::PAGE;
+		foreach ( $old as $id ) {
+			// Başkasının randevusu, yalnız kopyası bu adreste kalmış: randevu silinmez, adres siparişin güncel adresine döner.
+			try {
+				$removed = ReservationRepository::refreshContact( $id ) || $removed;
+			} catch ( \Throwable $e ) {
+				$retained = true;
+			}
+		}
+		if ( $retained ) {
+			return self::notWritten();
+		}
 		if ( $ids ) {
 			$user = get_user_by( 'email', $email );
 			$r    = Anonymiser::scrubRows( $ids, $user instanceof \WP_User ? $user->ID : null );
@@ -70,12 +86,7 @@ final class Eraser {
 				$retained = true;
 				$failed   = $r['orders'];
 				if ( ! $failed ) {
-					return array(
-						'items_removed'  => false,
-						'items_retained' => true,
-						'messages'       => array( __( 'MHM Temzilo: some appointment records could not be anonymised. Please try again.', 'mhm-temzilo' ) ),
-						'done'           => true,
-					);
+					return self::notWritten();
 				}
 			}
 		}
@@ -115,17 +126,59 @@ final class Eraser {
 			$messages[] = sprintf( __( 'Some booking answers could not be removed from order #%d. Remove them manually.', 'mhm-temzilo' ), $id );
 		}
 		$retained = $retained || (bool) $messages;
+		foreach ( $ahead as $id => $text ) {
+			if ( ReservationRepository::isAnonymised( $id ) ) {
+				$messages[] = $text;
+			}
+		}
 		return array(
 			'items_removed'  => $removed,
 			'items_retained' => $retained,
 			'messages'       => $messages,
 			// Kalıcı hata varsa WP aracı sonsuza dek sayfa istemesin: biter.
-			'done'           => $retained || ( count( $ids ) < self::PAGE && ! $orders_full ),
+			'done'           => $retained || ( count( $ids ) < self::PAGE && ! $orders_full && ! $old_full ),
 		);
 	}
 
 	/**
-	 * `woocommerce_privacy_remove_order_personal_data( $order )`: siparişin rezervasyonlarındaki anlık kopyalar boşalır.
+	 * Yazılamadı: WP iletiyi gösterir, sayfa istemeyi bırakır.
+	 *
+	 * @return array{items_removed:bool,items_retained:bool,messages:list<string>,done:bool}
+	 */
+	private static function notWritten(): array {
+		return array(
+			'items_removed'  => false,
+			'items_retained' => true,
+			'messages'       => array( __( 'MHM Temzilo: some appointment records could not be anonymised. Please try again.', 'mhm-temzilo' ) ),
+			'done'           => true,
+		);
+	}
+
+	/**
+	 * Henüz başlamamış, yeri duran randevular için mağazaya söylenecek cümle: müşterisi artık e-posta almaz, saat ise dolu kalır.
+	 *
+	 * @param list<int> $ids Rezervasyonlar.
+	 * @return array<int,string> Rezervasyon kimliği → cümle.
+	 */
+	private static function stillBooked( array $ids ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$out = array();
+		foreach ( $ids as $id ) {
+			$r = ReservationRepository::find( $id );
+			if ( null !== $r && $r->isActive() && $r->startsAt > Clock::now() ) {
+				$out[ $id ] = sprintf(
+					/* translators: 1: appointment number, 2: date and time */
+					__( 'MHM Temzilo: appointment #%1$d (%2$s) is still booked. Its customer details were erased, so the customer gets no more emails about it. Cancel it if it should not take place.', 'mhm-temzilo' ),
+					$id,
+					Format::when( $r )
+				);
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * `woocommerce_privacy_remove_order_personal_data( $order )`: siparişin rezervasyonlarındaki anlık kopyalar boşalır; önündeki
+	 * randevular için siparişe not düşer.
 	 *
 	 * @param mixed $order Sipariş.
 	 */
@@ -135,7 +188,13 @@ final class Eraser {
 		}
 		$ids = array_map( static fn( $r ): int => $r->id, ReservationRepository::forOrder( $order->get_id() ) );
 		if ( $ids ) {
+			$ahead = self::stillBooked( $ids );
 			Anonymiser::reservations( $ids, $order->get_customer_id() > 0 ? $order->get_customer_id() : null ); // Sipariş metasını da siler.
+			foreach ( $ahead as $id => $text ) {
+				if ( ReservationRepository::isAnonymised( $id ) ) {
+					$order->add_order_note( $text );
+				}
+			}
 		} else {
 			Anonymiser::scrubOrderAnswers( $order->get_id() ); // Satırsız sipariş: meta doğrudan.
 		}

@@ -11,6 +11,7 @@ use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\EventLog;
 use MhmTemzilo\Reservation\LockBusyException;
+use MhmTemzilo\Reservation\RefundHint;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SlotTakenException;
@@ -34,6 +35,9 @@ final class PaymentListener {
 
 	/** Kilit meşgul/veritabanı hatasında siparişi yeniden değerlendiren iş (`['order_id' => …, 'attempt' => n]`). */
 	public const SYNC_HOOK = 'mhmappt_order_sync';
+
+	/** Sipariş metası: sipariş `refunded` durumundan çıktı, sonraki ödeme olayı bekleniyor (1.5.0). */
+	public const META_REOPENED = '_mhmappt_reopened';
 
 	/** Yeniden deneme gecikmesi (sn). */
 	private const RETRY_DELAY = 60;
@@ -75,6 +79,11 @@ final class PaymentListener {
 	 */
 	public static function onStatusChanged( $orderId, $from, $to ): void {
 		$orderId = (int) $orderId;
+		if ( in_array( $to, array( 'cancelled', 'refunded' ), true ) ) {
+			self::markReopened( $orderId, false );
+		} elseif ( 'refunded' === $from && ReservationRepository::forOrder( $orderId ) ) {
+			self::markReopened( $orderId, true );
+		}
 		if ( in_array( $to, wc_get_is_paid_statuses(), true ) ) {
 			self::onPaid( $orderId );
 		} elseif ( 'cancelled' === $to ) {
@@ -116,12 +125,13 @@ final class PaymentListener {
 	}
 
 	/**
-	 * Sipariş iptal edildi: etkin satırlar `cancelled`, birimler silinir. Son durumdaki (`expired` dahil) satırlar ezilmez.
+	 * Sipariş iptal edildi: etkin ya da çakışmalı satırlar `cancelled`, birimler silinir. Son durumdaki (`expired` dahil)
+	 * satırlar ezilmez.
 	 *
 	 * @param int $orderId Sipariş.
 	 */
 	public static function onCancelled( int $orderId ): void {
-		if ( ! ReservationRepository::forOrder( $orderId, true ) ) {
+		if ( ! self::hasOpen( $orderId ) ) {
 			return;
 		}
 		try {
@@ -141,15 +151,15 @@ final class PaymentListener {
 		$orderId = (int) $orderId;
 		try {
 			// Tek işlem (final review F6): olaylar hepsi yazıldıktan sonra gelir, müşteri iptal e-postası sipariş başına bir.
-			ReservationRepository::cancelForOrder( $orderId, 'refunded', array( 'held', 'confirmed', 'conflict' ), 'refunded' );
+			ReservationRepository::cancelForOrder( $orderId, 'refunded', ReservationRepository::OPEN, 'refunded' );
 		} catch ( LockBusyException | \RuntimeException $e ) {
 			self::retryLater( $orderId, $e );
 		}
 	}
 
 	/**
-	 * Sipariş çöpe atıldı ya da kalıcı silindi (final review F9): etkin satırlar depo yolundan `cancelled` (reason
-	 * `order_deleted`, müşteriye e-posta yok); saat boşalır. İdempotent (etkin satır yoksa hiçbir şey).
+	 * Sipariş çöpe atıldı ya da kalıcı silindi (final review F9): etkin ya da çakışmalı satırlar depo yolundan `cancelled` (reason
+	 * `order_deleted`, müşteriye e-posta yok); saat boşalır. İdempotent (açık satır yoksa hiçbir şey).
 	 *
 	 * Kancalar: `woocommerce_before_trash_order` / `woocommerce_before_delete_order` (HPOS ve eski depolama, `$order->delete()`),
 	 * eski depolamanın yazı listesi `wp_trash_post` / `before_delete_post` (WC sipariş kancası tetiklenmez). Çöpten geri alma
@@ -159,15 +169,29 @@ final class PaymentListener {
 	 */
 	public static function onOrderRemoved( $orderId ): void {
 		$orderId = (int) $orderId;
-		if ( $orderId <= 0 || ! ReservationRepository::forOrder( $orderId, true ) ) {
+		if ( $orderId <= 0 || ! self::hasOpen( $orderId ) ) {
 			return;
 		}
 		try {
-			ReservationRepository::cancelForOrder( $orderId, 'order_deleted', ReservationRepository::ACTIVE, null, false );
+			ReservationRepository::cancelForOrder( $orderId, 'order_deleted', ReservationRepository::OPEN, null, false );
 		} catch ( \Throwable $e ) {
 			// Pre-ZIP gate G4: hiçbir istisna (LogicException, \Error dahil) sipariş silmeyi durdurmaz.
 			self::log( $orderId, $e ); // Sipariş gidiyor: yeniden deneme işi siparişi bulamaz; satır yönetici listesinde kalır.
 		}
+	}
+
+	/**
+	 * Siparişle birlikte kapanacak satır var mı.
+	 *
+	 * @param int $orderId Sipariş.
+	 */
+	private static function hasOpen( int $orderId ): bool {
+		foreach ( ReservationRepository::forOrder( $orderId ) as $r ) {
+			if ( in_array( $r->status, ReservationRepository::OPEN, true ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -306,14 +330,28 @@ final class PaymentListener {
 		// Siparişin HER `expired` satırı ödenmiş dilimdir (etkin satır olsa da): çok dilimli siparişte tembel süre dolumu
 		// satır başınadır, bir kısmı düşmüş olabilir. Yeniden gönderilen eski dilimler `expired` değil `superseded` olur
 		// (`replaceForOrder`), onlar burada yok sayılır. Siparişle birlikte iptal edilen satır da sipariş yeniden
-		// etkinleşince müşterinindir; kişinin (yönetici/müşteri) iptal ettiği ya da parası tamamen iade edilmiş randevu
-		// geri alınmaz.
-		$expired = $by( 'expired' );
-		$undone  = array_values( array_filter( $by( 'cancelled' ), static fn( Reservation $r ): bool => 'order' === ( self::lastCancel( $r->id )['reason'] ?? null ) ) );
-		$undone  = $undone && self::fullyRefunded( $orderId ) ? array() : $undone;
-		if ( $expired || $undone ) {
-			$stable = self::takeBack( $orderId, $expired, $undone, $state ) && $stable;
-			$rows   = ReservationRepository::forOrder( $orderId );
+		// etkinleşince müşterinindir; kişinin (yönetici/müşteri) iptal ettiği randevu geri alınmaz. Parası iade edilmiş
+		// olanlar için kural `settleReleased()`'te.
+		$expired  = $by( 'expired' );
+		$undone   = array();
+		$refunded = array();
+		$reopened = '' !== (string) Fresh::order( $orderId )?->get_meta( self::META_REOPENED );
+		foreach ( $by( 'cancelled' ) as $r ) {
+			$why = EventLog::lastCancel( $r->id )['reason'] ?? null;
+			if ( 'order' === $why ) {
+				$undone[] = $r;
+			} elseif ( $reopened && 'refunded' === $why ) {
+				$refunded[] = $r;
+			}
+		}
+		if ( $expired || $undone || $refunded ) {
+			$stable = self::settleReleased( $orderId, $expired, $undone, $refunded, $state ) && $stable;
+		}
+		if ( $reopened && $stable ) {
+			self::markReopened( $orderId, false );
+		}
+		if ( $expired || $undone || $refunded ) {
+			$rows = ReservationRepository::forOrder( $orderId );
 			if ( ! $stable || ! $by( 'held', 'confirmed' ) ) {
 				return $stable;
 			}
@@ -358,6 +396,105 @@ final class PaymentListener {
 	}
 
 	/**
+	 * Yeniden etkinleşen siparişin bırakılmış satırları. Geri ödenmiş para hiçbir saati kendiliğinden yeniden almaz; belirsizse
+	 * mağaza duyar (satır `conflict` olur: saat verilir ya da iptal edilir). Sıra: tam iade → çakışmadan kapananlar →
+	 * kısmi iade → geri alma. İade kuralları yalnız başlangıcı ileride olan satırları bildirir.
+	 *
+	 * @param int               $orderId  Sipariş.
+	 * @param list<Reservation> $expired  Süresi dolmuş satırlar.
+	 * @param list<Reservation> $undone   Siparişle birlikte iptal edilmiş satırlar.
+	 * @param list<Reservation> $refunded Tam iadeyle iptal edilmiş satırlar (sipariş `refunded` durumundan çıktıysa).
+	 * @param string            $state    Yazılacak ödeme durumu.
+	 * @return bool false = satır arada değişti, yeniden oku.
+	 * @throws LockBusyException Sipariş kilidi alınamadı.
+	 * @throws \LogicException Satır yeniden almaya uygun değil (arada iptal edildi).
+	 */
+	private static function settleReleased( int $orderId, array $expired, array $undone, array $refunded, string $state ): bool { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$now   = Clock::now();
+		$ahead = static fn( Reservation $r ): bool => $r->startsAt >= $now;
+		$past  = static fn( Reservation $r ): bool => $r->startsAt < $now;
+		$back  = array_merge( $expired, $undone );
+		$full  = $back && self::fullyRefunded( $orderId );
+
+		$returned = array_filter( array_merge( $full ? $back : array(), $refunded ), $ahead );
+		if ( $returned ) {
+			self::markConflict( $orderId, array_values( $returned ), 'refunded_order_active', $state );
+		}
+		if ( $full || ! $back ) {
+			return true;
+		}
+
+		// Siparişle birlikte kapanmış çakışma yine çakışma olur, saati boş olsa da alınmaz: yerine yeni sipariş geçmiş bir
+		// randevu bu kapıdan geri gelmemeli.
+		$was_open = array_values( array_filter( $undone, static fn( Reservation $r ): bool => 'conflict' === ( EventLog::lastCancel( $r->id )['from'] ?? null ) ) );
+		if ( $was_open ) {
+			self::reopenConflicts( $orderId, $was_open, $state );
+			$undone = array_values( array_udiff( $undone, $was_open, static fn( Reservation $a, Reservation $b ): int => $a->id <=> $b->id ) );
+			$back   = array_merge( $expired, $undone );
+		}
+
+		$order   = $back ? Fresh::order( $orderId ) : null;
+		$covered = $order ? RefundHint::covers( $back, $order ) : 'none';
+		if ( 'all' === $covered ) {
+			return true; // O saatlerin parası dönmüş: iş kapanmış, sessiz.
+		}
+		if ( 'unclear' === $covered ) {
+			$unsure = array_values( array_filter( $back, $ahead ) );
+			if ( $unsure ) {
+				self::markConflict( $orderId, $unsure, 'partly_refunded_order_active', $state );
+			}
+			$expired = array_values( array_filter( $expired, $past ) );
+			$undone  = array_values( array_filter( $undone, $past ) );
+		}
+		return ! $expired && ! $undone ? true : self::takeBack( $orderId, $expired, $undone, $state );
+	}
+
+	/**
+	 * Siparişin `refunded` durumundan çıktığını siparişe yazar ya da işareti kaldırır. İşaretsiz, tam iadeyle iptal edilmiş
+	 * satır sessiz kalır: site `woocommerce_order_fully_refunded_status` ile siparişi ödenmiş durumda tutabilir, o siparişin
+	 * bir sonraki durum değişimi yeniden etkinleşme değildir.
+	 *
+	 * @param int  $orderId Sipariş.
+	 * @param bool $on      Yaz / kaldır.
+	 */
+	private static function markReopened( int $orderId, bool $on ): void {
+		$order = Fresh::order( $orderId );
+		$is    = $order && '' !== (string) $order->get_meta( self::META_REOPENED );
+		if ( ! $order || $is === $on ) {
+			return;
+		}
+		if ( $on ) {
+			$order->update_meta_data( self::META_REOPENED, '1' );
+		} else {
+			$order->delete_meta_data( self::META_REOPENED );
+		}
+		$order->save_meta_data();
+	}
+
+	/**
+	 * Siparişle birlikte kapanmış çakışmaları önceki nedenleriyle yeniden açar (not + e-posta; neden başına bir kez).
+	 *
+	 * @param int               $orderId Sipariş.
+	 * @param list<Reservation> $rows    Satırlar.
+	 * @param string            $state   Yazılacak ödeme durumu.
+	 */
+	private static function reopenConflicts( int $orderId, array $rows, string $state ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$groups = array();
+		foreach ( $rows as $r ) {
+			$reason = 'released_order_active';
+			foreach ( EventLog::for( $r->id ) as $e ) {
+				if ( 'status' === $e['type'] && 'conflict' === ( $e['data']['to'] ?? null ) && '' !== (string) ( $e['data']['reason'] ?? '' ) ) {
+					$reason = (string) $e['data']['reason'];
+				}
+			}
+			$groups[ $reason ][] = $r;
+		}
+		foreach ( $groups as $reason => $group ) {
+			self::markConflict( $orderId, $group, (string) $reason, $state );
+		}
+	}
+
+	/**
 	 * Bırakılmış dilimleri siparişe geri verir: hepsi ya da hiçbiri. Dolu ya da saati geçmiş olanlar `conflict` olur.
 	 *
 	 * @param int               $orderId Sipariş.
@@ -383,6 +520,7 @@ final class PaymentListener {
 					$back[0]->id,
 					array(
 						'expect_status' => array( $back[0]->status ),
+						'ids'           => array_map( static fn( Reservation $r ): int => $r->id, $back ), // Çakışma kendiliğinden saat almaz.
 						'cancelled_ids' => array_map( static fn( Reservation $r ): int => $r->id, $undone ),
 						'payment_state' => $state,
 						'reason'        => 'late_paid',
@@ -456,24 +594,8 @@ final class PaymentListener {
 	 * @param int $id Rezervasyon.
 	 */
 	private static function cancelledWhileUnpaid( int $id ): bool {
-		$last = self::lastCancel( $id );
+		$last = EventLog::lastCancel( $id );
 		return null !== $last && in_array( $last['reason'] ?? null, array( 'admin', 'customer' ), true ) && 'held' === ( $last['from'] ?? null );
-	}
-
-	/**
-	 * Son `cancelled` geçişinin olay verisi (yoksa null).
-	 *
-	 * @param int $id Rezervasyon.
-	 * @return array<string,mixed>|null
-	 */
-	private static function lastCancel( int $id ): ?array {
-		$last = null;
-		foreach ( EventLog::for( $id ) as $e ) {
-			if ( 'status' === $e['type'] && 'cancelled' === ( $e['data']['to'] ?? null ) ) {
-				$last = (array) $e['data'];
-			}
-		}
-		return $last;
 	}
 
 	/**
@@ -491,7 +613,7 @@ final class PaymentListener {
 			$marked = ReservationRepository::recordOnce( $r->id, 'admin_cancelled_paid', array( 'order_id' => $orderId ), array( 'expect_status' => array( 'cancelled' ) ), array() );
 			if ( null !== $marked ) {
 				$ids[]    = $r->id;
-				$by_admin = $by_admin && 'admin' === ( self::lastCancel( $r->id )['reason'] ?? null );
+				$by_admin = $by_admin && 'admin' === ( EventLog::lastCancel( $r->id )['reason'] ?? null );
 			}
 		}
 		if ( $ids ) {
@@ -511,7 +633,8 @@ final class PaymentListener {
 	 *
 	 * @param int               $orderId Sipariş.
 	 * @param list<Reservation> $rows    Satırlar.
-	 * @param string            $reason  late_paid_taken | superseded_paid | released_order_active.
+	 * @param string            $reason  late_paid_taken | superseded_paid | released_order_active | refunded_order_active |
+	 *                                   partly_refunded_order_active.
 	 * @param string            $state   Yazılacak ödeme durumu.
 	 * @param bool              $fire    `mhmtemzilo_conflict` burada tetiklensin mi (false = çağıran birleştirir).
 	 * @return list<int> Çakışmaya geçenler.
@@ -536,8 +659,10 @@ final class PaymentListener {
 			return array();
 		}
 		$texts = array(
-			'superseded_paid'       => __( 'MHM Temzilo: payment arrived for a booking that had been replaced by a newer order. The time slot was not booked again. Refund or reschedule manually.', 'mhm-temzilo' ),
-			'released_order_active' => __( 'MHM Temzilo: the order became active again after its booking had been released, but the time slot is no longer available. Refund or reschedule manually.', 'mhm-temzilo' ),
+			'superseded_paid'              => __( 'MHM Temzilo: payment arrived for a booking that had been replaced by a newer order. The time slot was not booked again. Refund or reschedule manually.', 'mhm-temzilo' ),
+			'refunded_order_active'        => __( 'MHM Temzilo: this order had been fully refunded and is active again. Its booking was not booked again. If the customer has paid again, set a time for the booking; otherwise cancel it.', 'mhm-temzilo' ),
+			'partly_refunded_order_active' => __( 'MHM Temzilo: part of this order had been refunded before it became active again, so it is not clear which times the customer keeps. None of them was booked again. Set a time for the ones that stay and cancel the others.', 'mhm-temzilo' ),
+			'released_order_active'        => __( 'MHM Temzilo: the order became active again after its booking had been released, but the time slot is no longer available. Refund or reschedule manually.', 'mhm-temzilo' ),
 		);
 		self::note( $orderId, $texts[ $reason ] ?? __( 'MHM Temzilo: payment arrived after the booking hold expired and the time slot is taken by another booking. Refund or reschedule manually.', 'mhm-temzilo' ) );
 		if ( $fire ) {
@@ -559,7 +684,8 @@ final class PaymentListener {
 		 *
 		 * @param int       $orderId Sipariş.
 		 * @param list<int> $ids     Çakışmaya geçen rezervasyonlar.
-		 * @param string    $reason  late_paid_taken | superseded_paid | admin_cancelled_paid | superseded_admin_cancelled_paid | released_order_active.
+		 * @param string    $reason  late_paid_taken | superseded_paid | admin_cancelled_paid | superseded_admin_cancelled_paid | released_order_active |
+		 *                           refunded_order_active | partly_refunded_order_active.
 		 */
 		do_action( 'mhmtemzilo_conflict', $orderId, $ids, $reason );
 	}

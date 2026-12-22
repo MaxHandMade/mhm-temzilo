@@ -8,11 +8,12 @@
 namespace MhmTemzilo\Availability;
 
 use MhmTemzilo\Db\Schema;
+use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Schedule\Rules;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- imzalar sözleşmeyle $startUtc/$fromUtc/$toUtc.
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase, WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- imzalar ve Reservation alanları sözleşmeyle camelCase.
 
 /**
  * Birim üretimi (saf) ve dolu birimleri okuma (tek veritabanı okuması).
@@ -73,9 +74,10 @@ final class Units {
 	 * @param \DateTimeImmutable $toUtc              Aralık sonu (hariç).
 	 * @param int                $resourceId         Kaynak.
 	 * @param int                $excludeReservation Bu rezervasyonun satırları sayılmaz (0 = yok; yönetici saat değişimi).
+	 * @param Reservation|null   $breakOf            Bu satırın bitişinden sonraki birimleri (molası) sayılmaz: hemen arkasına aynı siparişin saati geliyor.
 	 * @return array<string,list<array{product_id:?int,starts_at:?string,capacity:?int,seats:int}>> 'Y-m-d H:i:s' UTC birim → gruplar.
 	 */
-	public static function occupancy( \DateTimeImmutable $fromUtc, \DateTimeImmutable $toUtc, int $resourceId = self::RESOURCE_ID, int $excludeReservation = 0 ): array {
+	public static function occupancy( \DateTimeImmutable $fromUtc, \DateTimeImmutable $toUtc, int $resourceId = self::RESOURCE_ID, int $excludeReservation = 0, ?Reservation $breakOf = null ): array {
 		global $wpdb;
 		$utc = new \DateTimeZone( 'UTC' );
 		$occ = Schema::table( 'occupancy' );
@@ -83,13 +85,15 @@ final class Units {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- eklentinin kendi doluluk tablosu; müsaitlik okuması taze olmalı (önbellek yanlış dolu/boş gösterir); yanıt düzeyindeki önbellek Availability/RestController'da sürümlüdür.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT o.unit_start, r.product_id, r.starts_at, MIN(r.capacity) AS capacity, COUNT(*) AS seats FROM %i o LEFT JOIN %i r ON r.id = o.reservation_id WHERE o.resource_id = %d AND o.unit_start >= %s AND o.unit_start < %s AND o.reservation_id <> %d GROUP BY o.unit_start, r.product_id, r.starts_at',
+				'SELECT o.unit_start, r.product_id, r.starts_at, MIN(r.capacity) AS capacity, COUNT(*) AS seats FROM %i o LEFT JOIN %i r ON r.id = o.reservation_id WHERE o.resource_id = %d AND o.unit_start >= %s AND o.unit_start < %s AND o.reservation_id <> %d AND NOT ( o.reservation_id = %d AND o.unit_start >= %s ) GROUP BY o.unit_start, r.product_id, r.starts_at',
 				$occ,
 				$res,
 				$resourceId,
 				$fromUtc->setTimezone( $utc )->format( self::FORMAT ),
 				$toUtc->setTimezone( $utc )->format( self::FORMAT ),
-				max( 0, $excludeReservation )
+				max( 0, $excludeReservation ),
+				$breakOf ? $breakOf->id : 0,
+				( $breakOf ? $breakOf->endsAt : $toUtc )->setTimezone( $utc )->format( self::FORMAT )
 			),
 			ARRAY_A
 		);

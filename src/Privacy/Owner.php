@@ -13,7 +13,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Silici ve dışa aktarıcının ortak eşleşmesi. Siparişte adres düzeltildiyse satırdaki kopya eski adresi taşır; yalnız
- * kopyaya bakmak kişinin satırını atlardı. Boşaltılmış satır sipariş üzerinden yeniden eşleşmez.
+ * kopyaya bakmak kişinin satırını atlar, eski adresin sahibine de başkasının randevusunu verirdi (`outdated`). Boşaltılmış
+ * satır sipariş üzerinden yeniden eşleşmez.
  */
 final class Owner {
 
@@ -25,7 +26,7 @@ final class Owner {
 	 */
 	public static function ids( string $email ): array {
 		global $wpdb;
-		return array_map(
+		$ids = array_map(
 			'intval',
 			(array) $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz (WP kişisel veri aracı); WordPress API'si yok, taze okuma gerekir.
 				$wpdb->prepare(
@@ -36,6 +37,47 @@ final class Owner {
 				)
 			)
 		);
+		return array_values( array_diff( $ids, self::outdated( $email ) ) );
+	}
+
+	/**
+	 * Adresi yalnız satırdaki kopyada kalmış randevular: siparişi duruyor, anonimleştirilmemiş ve başka geçerli bir fatura
+	 * adresi taşıyor. Bu adresin sahibine ait değildir.
+	 *
+	 * @param string $email E-posta.
+	 * @return list<int>
+	 */
+	public static function outdated( string $email ): array {
+		global $wpdb;
+		if ( '' === $email || ! function_exists( 'wc_get_order' ) ) {
+			return array();
+		}
+		$rows  = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, order_id FROM %i WHERE customer_email = %s AND order_id IS NOT NULL ORDER BY id ASC', Schema::table( 'reservations' ), $email ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz (WP kişisel veri aracı); WordPress API'si yok, taze okuma gerekir.
+		$moved = array();
+		$ids   = array();
+		foreach ( $rows as $row ) {
+			$order_id           = (int) $row['order_id'];
+			$moved[ $order_id ] = $moved[ $order_id ] ?? self::moved( $order_id, $email );
+			if ( $moved[ $order_id ] ) {
+				$ids[] = (int) $row['id'];
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * Sipariş artık başka bir kişinin adresini mi taşıyor?
+	 *
+	 * @param int    $order_id Sipariş.
+	 * @param string $email    Satırdaki adres.
+	 */
+	private static function moved( int $order_id, string $email ): bool {
+		$order = wc_get_order( $order_id );
+		if ( ! $order instanceof \WC_Order || 'yes' === $order->get_meta( '_anonymized' ) ) {
+			return false;
+		}
+		$now = (string) $order->get_billing_email();
+		return (bool) is_email( $now ) && 0 !== strcasecmp( $now, $email );
 	}
 
 	/**

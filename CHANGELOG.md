@@ -3,6 +3,32 @@
 All notable changes to MHM Temzilo. Versions follow [Semantic Versioning](https://semver.org/). Versions before 1.2.0
 were released under an earlier name; their entries describe them as they shipped, with the old name removed.
 
+## 1.5.0 — 2026-12-23
+
+### Added
+- Calendar subscription: a secret, read-only address with your confirmed appointments for Google Calendar, Apple
+  Calendar or Outlook. It is off by default. The customer's name is included only if you turn that on; phone number,
+  email address and booking answers never are. A new address can be created at any time and stops the old one.
+
+### Fixed
+- When a break is set, a time that was moved away can be moved back next to the other times of the same order, also in
+  front of them or between them. The break stays at the end of the run.
+- The break after a completed or no-show appointment stays when the next time of the same order is cancelled or moved.
+- When reminders are turned on or the reminder time is changed, appointments that are already booked follow the new
+  setting.
+- When a fully refunded order becomes active again, its times are not booked again; the shop gets an order note and an
+  email. The same happens after a partial refund when it is not clear which times the customer keeps. A small goodwill
+  refund changes nothing: all times come back.
+- Cancelling or deleting an order also closes its appointments that are marked as conflict.
+- Erasing a customer's personal data names the upcoming appointments that stay booked, in the WordPress tool and as an
+  order note when WooCommerce erases an order.
+- When the email address in an order was corrected, the personal data export and eraser no longer match the appointment
+  by the old address. The eraser replaces the old address in the appointment.
+- A time that stayed blocked after an interrupted database connection becomes free again by itself.
+
+### Developers
+- `mhmtemzilo_conflict` can also carry the reasons `refunded_order_active` and `partly_refunded_order_active`.
+
 ## 1.4.1 — 2026-12-22
 
 ### Fixed

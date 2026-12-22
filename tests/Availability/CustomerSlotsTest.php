@@ -13,6 +13,7 @@ use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
+use MhmTemzilo\Reservation\SlotTakenException;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Support\Clock;
@@ -212,5 +213,81 @@ class CustomerSlotsTest extends TemziloTestCase {
 		$p = $this->product();
 		$r = $this->book( $p, '2026-11-19T07:00:00Z' );
 		$this->assertSame( '10:00 am', SlotCalculator::customerSlots( $p, $r, self::DAY, array() )[0]['label'] );
+	}
+
+	/**
+	 * Müşteriye sunulan her saat kabul edilir, sunulmayan ızgara saatlerinin hiçbiri kabul edilmez (1.5.0 F).
+	 *
+	 * @dataProvider runs
+	 * @param int      $index    Taşınan saatin sırası.
+	 * @param int      $buffer   Mola (dk).
+	 * @param string[] $times    Siparişin saatleri (yerel).
+	 * @param string   $joins    Sunulması gereken, kardeşine bitişik saat.
+	 * @param int|null $finished Tamamlanmış saatin sırası.
+	 */
+	public function test_customer_picker_matches_what_the_move_accepts( int $index, int $buffer, array $times, string $joins, ?int $finished = null ): void {
+		Rules::save( array( 'bufferMin' => $buffer ) );
+		WeeklySchedule::save( array_fill( 0, 7, array( array( 'from' => '08:00', 'to' => '16:00' ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa düzen.
+		$p     = $this->product();
+		$at    = static fn( string $time ): \DateTimeImmutable => new \DateTimeImmutable( self::DAY . ' ' . $time, new \DateTimeZone( 'Europe/Istanbul' ) );
+		$claim = static fn( int $order, array $times ): array => ReservationRepository::claim(
+			array(
+				'product_id' => $p->productId,
+				'order_id'   => $order,
+				'slots'      => array_map( $at, $times ),
+				'duration'   => 30,
+				'buffer'     => $buffer,
+				'status'     => 'confirmed',
+			)
+		);
+		$start = static function () use ( $claim, $times, $finished ): array {
+			$ids = $claim( 9201, $times );
+			if ( null !== $finished ) {
+				ReservationRepository::setStatus( $ids[ $finished ], 'completed' );
+			}
+			return $ids;
+		};
+		$ids   = $start();
+		$claim( 9300, array( '14:00' ) );
+		$r = ReservationRepository::find( $ids[ $index ] );
+		$this->assertNotNull( $r );
+		$offered = $this->labels( SlotCalculator::customerSlots( $p, $r, self::DAY, array_map( $at, $times ) ) );
+		$this->assertContains( $joins, $offered );
+
+		$accepted = array();
+		for ( $m = 8 * 60; $m <= 15 * 60 + 30; $m += 30 ) {
+			$time = sprintf( '%02d:%02d', intdiv( $m, 60 ), $m % 60 );
+			if ( in_array( $time, $times, true ) ) {
+				continue; // Kendi ve kardeş başlangıçları müşteriye hiç sunulmaz.
+			}
+			try {
+				ReservationRepository::reschedule( $ids[ $index ], $at( $time ), true, false, null, 'customer' );
+				$accepted[] = $time;
+				foreach ( $ids as $id ) {
+					ReservationRepository::release( $id, 'superseded' );
+				}
+				$ids = $start();
+			} catch ( SlotTakenException $e ) {
+				continue;
+			}
+		}
+		$this->assertSame( $accepted, $offered );
+	}
+
+	/**
+	 * Sipariş düzenleri.
+	 *
+	 * @return array<string,array{0:int,1:int,2:string[],3:string,4?:int}>
+	 */
+	public static function runs(): array {
+		return array(
+			'ilk'        => array( 0, 15, array( '10:00', '10:30', '11:00' ), '11:30' ),
+			'orta'       => array( 1, 15, array( '10:00', '10:30', '11:00' ), '11:30' ),
+			'son'        => array( 2, 15, array( '10:00', '10:30', '11:00' ), '09:30' ),
+			'araya'      => array( 2, 15, array( '10:00', '11:00', '12:30' ), '10:30' ),
+			'arkasına'   => array( 1, 60, array( '10:00', '12:30' ), '10:30' ),
+			'önüne'      => array( 0, 60, array( '09:00', '12:30' ), '12:00' ),
+			'biten saat' => array( 1, 15, array( '10:00', '12:30' ), '10:30', 0 ),
+		);
 	}
 }

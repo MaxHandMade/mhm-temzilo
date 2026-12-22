@@ -10,10 +10,13 @@
 
 namespace MhmTemzilo\Tests\Lifecycle;
 
+use MhmTemzilo\Availability\RestController as AvailabilityRest;
+use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Lifecycle\HoldScheduler;
 use MhmTemzilo\Lifecycle\PaymentListener;
 use MhmTemzilo\Reservation\EventLog;
 use MhmTemzilo\Reservation\ReservationRepository;
+use MhmTemzilo\Reservation\SlotTakenException;
 use MhmTemzilo\Support\Clock;
 use MhmTemzilo\Tests\Support\CheckoutFixtures;
 use MhmTemzilo\Tests\Support\LifecycleFixtures;
@@ -304,6 +307,81 @@ class HoldSchedulerTest extends TemziloTestCase {
 		HoldScheduler::sweep();
 		$this->assertSame( 'expired', $this->row( $ids[0] )->status );
 		$this->assertSame( 'failed', $this->order( $oid )->get_status() );
+	}
+
+	/**
+	 * (1.5.0 B) Bağlantı alma sırasında koptuğunda rezervasyonsuz kalan birimler saati sonsuza dek dolu gösterirdi.
+	 */
+	public function test_sweeper_frees_units_without_a_reservation(): void {
+		[ , $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null );
+		$this->orphan_unit( 999999, '2026-11-20 07:00:00' );
+		$version = (int) get_option( AvailabilityRest::VERSION_OPTION );
+		HoldScheduler::sweep();
+		$this->assertSame( 0, $this->units_of( 999999 ) );
+		$this->assertGreaterThan( 0, $this->units_of( $ids[0] ), 'sahipli birimlere dokunulmaz' );
+		$this->assertGreaterThan( $version, (int) get_option( AvailabilityRest::VERSION_OPTION ), 'saat seçiciler taze okur' );
+	}
+
+	public function test_clean_sweep_does_not_touch_the_cache_version(): void {
+		$this->booked_order( 'bacs', 'confirmed', 'paid', null );
+		$version = get_option( AvailabilityRest::VERSION_OPTION );
+		HoldScheduler::sweep();
+		$this->assertSame( $version, get_option( AvailabilityRest::VERSION_OPTION ) );
+	}
+
+	public function test_time_is_bookable_again_after_a_dropped_connection(): void {
+		$pid = $this->bookable();
+		$this->orphan_unit( 999999, '2026-11-17 07:00:00' );
+		try {
+			$this->rival( $pid );
+			$this->fail( 'sahipsiz birim saati dolu tutar (kurgu)' );
+		} catch ( SlotTakenException $e ) {
+			$this->assertSame( 1, self::rows( 'occupancy' ) );
+		}
+		HoldScheduler::sweep();
+		$this->assertSame( 'confirmed', $this->row( $this->rival( $pid ) )->status );
+	}
+
+	public function test_orphan_cleanup_error_does_not_break_the_sweeper(): void {
+		$this->orphan_unit( 999999, '2026-11-20 07:00:00' );
+		$break = static fn( $q ) => str_contains( (string) $q, 'SELECT DISTINCT o.reservation_id' ) ? 'SELECT broken FROM' : $q;
+		add_filter( 'query', $break );
+		try {
+			HoldScheduler::sweep();
+		} finally {
+			remove_filter( 'query', $break );
+		}
+		$this->assertSame( 1, $this->units_of( 999999 ), 'sonraki tur yeniden dener' );
+	}
+
+	/**
+	 * Rezervasyonu olmayan doluluk birimi yazar.
+	 *
+	 * @param int    $id   Var olmayan rezervasyon.
+	 * @param string $unit Birim başlangıcı (UTC).
+	 */
+	private function orphan_unit( int $id, string $unit ): void {
+		global $wpdb;
+		$wpdb->insert(
+			Schema::table( 'occupancy' ),
+			array(
+				'resource_id'    => 1,
+				'unit_start'     => $unit,
+				'seat'           => 1,
+				'reservation_id' => $id,
+			)
+		);
+		$this->assertSame( 1, $this->units_of( $id ) );
+	}
+
+	/**
+	 * Rezervasyonun doluluk birimi sayısı.
+	 *
+	 * @param int $id Rezervasyon.
+	 */
+	private function units_of( int $id ): int {
+		global $wpdb;
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE reservation_id = %d', Schema::table( 'occupancy' ), $id ) );
 	}
 
 	public function test_expiry_of_paid_order_confirms_instead(): void {

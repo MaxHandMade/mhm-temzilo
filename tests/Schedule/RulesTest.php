@@ -135,4 +135,40 @@ class RulesTest extends TemziloTestCase {
 		$this->assertSame( 'The appointment length must be a multiple of 15 minutes.', $dur->get_error_message() );
 		$this->assertNotContains( '%1$s must be a multiple of %2$d minutes.', $seen, 'bileşik ileti kalmadı' );
 	}
+
+	public function test_calendar_feed_is_off_by_default_and_survives_a_partial_save(): void {
+		$this->assertFalse( Rules::load()->calendarFeedOn );
+		$this->assertFalse( Rules::load()->calendarFeedNames );
+		Rules::save(
+			array(
+				'calendarFeedOn'    => true,
+				'calendarFeedNames' => true,
+			)
+		);
+		// Çalışma saatleri ekranı aynı seçeneği takvim alanları olmadan kaydeder.
+		Rules::save( array( 'bufferMin' => 15 ) );
+		$this->assertTrue( Rules::load()->calendarFeedOn );
+		$this->assertTrue( Rules::load()->calendarFeedNames );
+	}
+
+	public function test_on_change_gets_old_and_new_on_the_first_save_too(): void {
+		delete_option( Rules::OPTION );
+		$seen = array();
+		Rules::onChange(
+			static function ( Rules $old, Rules $rules ) use ( &$seen ): void {
+				$seen[] = array( $old->reminderHours, $rules->reminderHours );
+			}
+		);
+		Rules::save( array( 'reminderHours' => 48 ) );
+		Rules::save( array( 'reminderHours' => 12 ) );
+		Rules::save( array( 'reminderHours' => 12 ) );
+		$this->assertSame( array( array( 24, 48 ), array( 48, 12 ) ), $seen );
+	}
+
+	public function test_from_stored_fills_missing_fields_and_survives_a_broken_value(): void {
+		$this->assertSame( 48, Rules::fromStored( array( 'reminderHours' => 48 ) )->reminderHours );
+		$this->assertSame( 14, Rules::fromStored( array( 'reminderHours' => 48 ) )->horizonDays );
+		$this->assertSame( 24, Rules::fromStored( 'bozuk' )->reminderHours );
+		$this->assertSame( 24, Rules::fromStored( false )->reminderHours );
+	}
 }
