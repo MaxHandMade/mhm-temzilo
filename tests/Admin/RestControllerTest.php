@@ -1151,6 +1151,17 @@ class RestControllerTest extends TemziloTestCase {
 		$this->assertNotSame( $first, self::data( $renewed ) );
 		$this->assertSame( array( 'url' => CalendarFeed::address() ), self::data( $renewed ) );
 
+		// Codex pre-ZIP: yazılamayan yenileme "yeni adres hazır" dememeli; eski adres çalışmaya devam ediyor.
+		$kept  = CalendarFeed::address();
+		$break = static fn( $q ) => preg_match( '/^\s*UPDATE\b.*mhmappt_feed_secret/is', (string) $q ) ? 'SELECT broken syntax FROM' : $q;
+		add_filter( 'query', $break );
+		$GLOBALS['wpdb']->suppress_errors( true );
+		$failed = $this->call( 'POST', '/calendar-feed/renew' );
+		$GLOBALS['wpdb']->suppress_errors( false );
+		remove_filter( 'query', $break );
+		$this->assertSame( 500, $failed->get_status() );
+		$this->assertSame( $kept, CalendarFeed::address() );
+
 		delete_option( CalendarFeed::OPTION );
 		$this->assertStringContainsString( 'mhmappt_feed=', self::data( $this->call( 'GET', '/calendar-feed' ) )['url'], 'elle silinen anahtar yeniden oluşur' );
 	}

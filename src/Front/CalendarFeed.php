@@ -89,12 +89,16 @@ final class CalendarFeed {
 
 	/**
 	 * Yeni adres üretir; eskisi o an geçersizdir. Kapalıyken hiçbir şey yazmaz, boş döner.
+	 *
+	 * @throws \RuntimeException Yazılamadı: eski adres hâlâ çalışıyor, "yeni adres hazır" denemez.
 	 */
 	public static function renew(): string {
 		if ( ! Rules::load()->calendarFeedOn ) {
 			return '';
 		}
-		self::store();
+		if ( ! self::store() ) {
+			throw new \RuntimeException( 'mhmappt_feed_secret' );
+		}
 		return self::address();
 	}
 
@@ -143,7 +147,7 @@ final class CalendarFeed {
 		$host  = (string) wp_parse_url( home_url(), PHP_URL_HOST );
 		$host  = '' !== $host ? $host : 'localhost';
 		$name  = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
-		$name  = Ics::text( '' !== $name ? $name : $host );
+		$name  = self::text( '' !== $name ? $name : $host );
 		$names = Rules::load()->calendarFeedNames;
 		$lines = array(
 			'BEGIN:VCALENDAR',
@@ -207,16 +211,27 @@ final class CalendarFeed {
 			'DTSTART:' . Ics::utc( $r->startsAt ),
 			'DTEND:' . Ics::utc( $r->endsAt ),
 			'SEQUENCE:' . $r->sequence,
-			'SUMMARY:' . Ics::text( $summary ),
+			'SUMMARY:' . self::text( $summary ),
 		);
 		if ( '' !== $r->locationText ) {
-			$lines[] = 'LOCATION:' . Ics::text( $r->locationText );
+			$lines[] = 'LOCATION:' . self::text( $r->locationText );
 		}
 		if ( $notes ) {
-			$lines[] = 'DESCRIPTION:' . Ics::text( implode( "\n", $notes ) );
+			$lines[] = 'DESCRIPTION:' . self::text( implode( "\n", $notes ) );
 		}
 		array_push( $lines, 'STATUS:CONFIRMED', 'TRANSP:OPAQUE', 'END:VEVENT' );
 		return $lines;
+	}
+
+	/**
+	 * TEXT değeri. Adı müşteri yazar: satır sonu sayılabilen karakterler (denetim, U+0085, U+2028, U+2029) boşluğa döner.
+	 * Bozuk UTF-8 onarılır; katlama onu boş satıra çevirirdi.
+	 *
+	 * @param string $s Metin.
+	 */
+	private static function text( string $s ): string {
+		$s = str_replace( array( "\r\n", "\r" ), "\n", wp_scrub_utf8( $s ) );
+		return Ics::text( (string) preg_replace( '/[\x00-\x09\x0B-\x1F\x7F\x{0085}\x{2028}\x{2029}]+/u', ' ', $s ) );
 	}
 
 	/**
@@ -230,8 +245,8 @@ final class CalendarFeed {
 	/**
 	 * Yeni anahtar yazar.
 	 */
-	private static function store(): void {
-		update_option( self::OPTION, bin2hex( random_bytes( 16 ) ), false );
+	private static function store(): bool {
+		return update_option( self::OPTION, bin2hex( random_bytes( 16 ) ), false );
 	}
 
 	/**

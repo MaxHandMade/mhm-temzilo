@@ -219,6 +219,26 @@ class CalendarFeedTest extends TemziloTestCase {
 		$this->assertStringContainsString( "\r\nDESCRIPTION:Customer: Ali Veli\r\n", self::body() );
 	}
 
+	/** Fable pre-ZIP: adı müşteri yazar; bazı programlar bu karakterleri satır sonu sayar, takvime satır sokulabilirdi. */
+	public function test_a_name_cannot_break_out_of_its_line(): void {
+		$name = "Ali\u{2028}END:VEVENT\u{2029}\u{0085}\x0B\x0C\x1C\x7FVeli";
+		$this->book( '2026-11-17T07:00:00Z', array( 'customer' => array( 'name' => $name ) ) );
+		$this->on( true );
+		$body = self::body();
+		$this->assertDoesNotMatchRegularExpression( '/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]|\x{0085}|\x{2028}|\x{2029}/u', $body );
+		$this->assertStringContainsString( "\r\nSUMMARY:Danışmanlık · Ali END:VEVENT Veli\r\n", $body );
+	}
+
+	/** Bozuk kodlu metin (eski veri) satırı boşaltmaz; boş satır tüm takvimi geçersiz kılar. */
+	public function test_broken_encoding_does_not_leave_an_empty_line(): void {
+		add_filter( 'pre_option_blogname', static fn(): string => "Caf\xE9 " . str_repeat( 'uzun ad ', 12 ) );
+		$this->on();
+		$body = CalendarFeed::body();
+		$this->assertStringNotContainsString( "\r\n\r\n", $body );
+		$this->assertStringContainsString( "\r\nX-WR-CALNAME:Caf", $body );
+		$this->assertTrue( wp_is_valid_utf8( $body ) );
+	}
+
 	/** RFC 5545 en az bir bileşen ister; yeni mağazanın randevusu yoktur. */
 	public function test_empty_calendar_is_valid(): void {
 		update_option( 'blogname', 'Ayşe&#039;nin Atölyesi, Kadıköy' );

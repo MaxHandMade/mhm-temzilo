@@ -875,7 +875,11 @@ final class RestController {
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public static function renew_calendar_feed() {
-		$url = CalendarFeed::renew();
+		try {
+			$url = CalendarFeed::renew();
+		} catch ( \RuntimeException $e ) {
+			return new \WP_Error( 'mhmtemzilo_db_error', __( 'Saving failed. Please try again.', 'mhm-temzilo' ), array( 'status' => 500 ) );
+		}
 		if ( '' === $url ) {
 			return new \WP_Error( 'mhmtemzilo_invalid_state', __( 'The calendar subscription is switched off.', 'mhm-temzilo' ), array( 'status' => 409 ) );
 		}
