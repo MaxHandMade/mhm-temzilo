@@ -44,6 +44,7 @@ class UninstallTest extends TemziloTestCase {
 	public function test_uninstall_drops_when_rule_true(): void {
 		update_option( 'mhmappt_rules', array( 'deleteDataOnUninstall' => true ) );
 		update_option( 'mhmappt_db_version', '1' );
+		update_option( 'mhmappt_feed_secret', str_repeat( 'a', 32 ), false );
 		// WP test kütüphanesi DROP TABLE'ı DROP TEMPORARY TABLE'a çevirir; gerçek tablo için süzgeçleri kaldır.
 		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
 		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
@@ -54,6 +55,7 @@ class UninstallTest extends TemziloTestCase {
 			}
 			$this->assertFalse( get_option( 'mhmappt_rules' ) );
 			$this->assertFalse( get_option( 'mhmappt_db_version' ) );
+			$this->assertFalse( get_option( 'mhmappt_feed_secret' ), 'takvim adresi de gider' );
 		} finally {
 			// Sonraki testler için şemayı geri kur.
 			Schema::install();
@@ -221,9 +223,10 @@ class UninstallTest extends TemziloTestCase {
 			'mhmappt'
 		);
 		as_schedule_recurring_action( time() + DAY_IN_SECONDS, DAY_IN_SECONDS, 'mhmappt_retention', array(), 'mhmappt' );
+		as_schedule_single_action( time() + 60, 'mhmappt_reminders_sync', array( 'hours' => 24 ), 'mhmappt' );
 		as_unschedule_all_actions( '', array(), 'mhmtemzilo-test-other' );
 		as_schedule_single_action( time() + 600, 'mhmtemzilo_test_other_plugin', array(), 'mhmtemzilo-test-other' );
-		$this->assertSame( 5, self::pending_in( 'mhmappt' ) );
+		$this->assertSame( 6, self::pending_in( 'mhmappt' ) );
 
 		try {
 			$this->run_uninstall();

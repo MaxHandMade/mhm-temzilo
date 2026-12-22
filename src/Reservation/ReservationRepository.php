@@ -1102,6 +1102,22 @@ final class ReservationRepository {
 	}
 
 	/**
+	 * Takvim aboneliğinin bir sayfası: kesin randevular (`confirmed`, `completed`, `no_show`), (starts_at, id) artan. Üst
+	 * sınır yoktur; çağıran son satırı vererek kısa sayfaya kadar ilerler (anahtar kümesi sayfalaması).
+	 *
+	 * @param \DateTimeImmutable $from  En erken başlangıç (dahil).
+	 * @param int                $limit Sayfa boyu.
+	 * @param Reservation|null   $after Önceki sayfanın son satırı (null = ilk sayfa).
+	 * @return list<Reservation>
+	 */
+	public static function feedRows( \DateTimeImmutable $from, int $limit = 200, ?Reservation $after = null ): array {
+		global $wpdb;
+		$from = $from->setTimezone( new \DateTimeZone( 'UTC' ) )->format( self::FMT );
+		$last = null === $after ? $from : max( $from, $after->startsAt->format( self::FMT ) );
+		return self::hydrate( $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE status IN ('confirmed', 'completed', 'no_show') AND starts_at >= %s AND (starts_at > %s OR id > %d) ORDER BY starts_at ASC, id ASC LIMIT %d", Schema::table( 'reservations' ), $last, $last, null === $after ? 0 : $after->id, max( 1, $limit ) ), ARRAY_A ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, takvim güncel listeyi ister.
+	}
+
+	/**
 	 * Şimdiden sonra başlayan etkin satırların bir sayfası (çalışma saati değişikliği uyarısı), (starts_at, id) artan.
 	 * Anahtar kümesi sayfalaması: sonraki sayfa için son satırın başlangıcı ve kimliği verilir; tavan yoktur, çağıran
 	 * boş sayfaya kadar ilerler. Süresi dolmuş ama henüz bırakılmamış `held` satırlar dahil değildir (zamanlayıcı bırakır).
