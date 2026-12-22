@@ -239,6 +239,46 @@ class RefundHintTest extends TemziloTestCase {
 		$this->assertSame( array( 'check', null ), array_values( RefundHint::for( $r, wc_get_order( $o->get_id() ) ) ) );
 	}
 
+	/**
+	 * Adet dilim sayısından azsa (ör. siparişte elle değiştirilmiş adet) satılan adedin tamamı iade edilince bütün satırlar kapanır:
+	 * satılandan fazla adet iade edilemez.
+	 */
+	public function test_refunding_every_sold_unit_settles_all_bookings_of_the_line(): void {
+		[ $o, $r, $item ] = $this->paid( 100.0, array( self::SLOTS[0], self::SLOTS[1] ), 0.0, 'paid', 1 );
+		$ids              = array_map( static fn( Reservation $x ): int => $x->id, ReservationRepository::forOrder( $o->get_id() ) );
+		$this->assertCount( 2, $ids );
+		foreach ( $ids as $id ) {
+			$this->assertTrue( ReservationRepository::setStatus( $id, 'cancelled', null, array( 'reason' => 'admin', 'notify' => false ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		}
+		// Siparişte başka iade edilebilir tutar kalır: sipariş `refunded` olmaz.
+		$fee = new \WC_Order_Item_Fee();
+		$fee->set_name( 'Ek' );
+		$fee->set_total( '50' );
+		$o->add_item( $fee );
+		$o->set_total( '150' );
+		$o->save();
+		$this->assertFalse( RefundHint::settled( $this->must( $ids[0] ), $o ), 'iade yok' );
+		$refund = wc_create_refund(
+			array(
+				'order_id'   => $o->get_id(),
+				'amount'     => '100',
+				'line_items' => array(
+					$item->get_id() => array(
+						'qty'          => 1,
+						'refund_total' => '100',
+					),
+				),
+			)
+		);
+		$this->assertInstanceOf( \WC_Order_Refund::class, $refund );
+		$o = wc_get_order( $o->get_id() );
+		$this->assertInstanceOf( \WC_Order::class, $o );
+		foreach ( $ids as $id ) {
+			$this->assertTrue( RefundHint::settled( $this->must( $id ), $o ) );
+		}
+		$this->assertSame( RefundHint::CHECK, RefundHint::for( $this->must( $r->id ), $o )['kind'] );
+	}
+
 	public function test_kinds_other_than_paid_have_no_amount(): void {
 		[ $o, $r ] = $this->paid( 100.0, array( self::SLOTS[0] ), 0.0, 'on_site' );
 		$this->assertSame( array( 'on_site', null ), array_values( RefundHint::for( $r, $o ) ) );

@@ -115,7 +115,8 @@ final class RefundHint {
 			ReservationRepository::forOrder( $o->get_id() ),
 			static fn( Reservation $x ): bool => $x->orderItemId === $r->orderItemId && 'cancelled' === $x->status && 'paid' === $x->paymentState
 		);
-		$want = max( 1, count( $rows ) );
+		$sold = $item instanceof \WC_Order_Item_Product ? max( 1, (int) $item->get_quantity() ) : PHP_INT_MAX;
+		$want = min( $sold, max( 1, count( $rows ) ) ); // Satılan adetten fazlası iade edilemez.
 
 		$half   = 0.5 / 10 ** wc_get_price_decimals(); // Yarım kuruş payı: kayan nokta toplamı eşitliği kaçırmasın.
 		$units  = 0;

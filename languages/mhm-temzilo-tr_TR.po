@@ -207,35 +207,35 @@ msgstr "Eksik parametre: %s"
 msgid "Product #%d"
 msgstr "Ürün #%d"
 
-#: src/Admin/RestController.php:1124
+#: src/Admin/RestController.php:1118
 msgid "an administrator"
 msgstr "bir yönetici"
 
-#: src/Admin/RestController.php:1204
+#: src/Admin/RestController.php:1198
 msgid "That time is no longer available."
 msgstr "Bu saat artık boş değil."
 
-#: src/Admin/RestController.php:1212
+#: src/Admin/RestController.php:1206
 msgid "Too many pending bookings."
 msgstr "Ödeme bekleyen randevu sayısı çok fazla."
 
-#: src/Admin/RestController.php:1214
+#: src/Admin/RestController.php:1208
 msgid "This booking is being updated. Please try again in a moment."
 msgstr "Bu randevu şu anda güncelleniyor. Lütfen biraz sonra yeniden dene."
 
-#: src/Admin/RestController.php:1233
+#: src/Admin/RestController.php:1227
 msgid "Not found."
 msgstr "Bulunamadı."
 
-#: src/Admin/RestController.php:1238
+#: src/Admin/RestController.php:1232
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr "Bu saat çalışma saatlerinin dışında ya da 15 dakikalık adıma uymuyor."
 
-#: src/Admin/RestController.php:1243
+#: src/Admin/RestController.php:1237
 msgid "This appointment cannot be changed in its current status."
 msgstr "Bu randevu şu anki durumunda değiştirilemez."
 
-#: src/Admin/RestController.php:1248
+#: src/Admin/RestController.php:1242
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr "Yalnız süresi dolmamış havale tutması uzatılabilir."
 
@@ -335,67 +335,67 @@ msgstr "Bu hizmet için %1$d ile %2$d arasında saat seçmelisin."
 msgid "Chosen appointment start times (ISO-8601, UTC)."
 msgstr "Seçilen randevu başlangıçları (ISO-8601, UTC)."
 
-#: src/Front/OrderDisplay.php:497
+#: src/Front/OrderDisplay.php:517
 msgid "Awaiting payment, your time slot is being held."
 msgstr "Ödeme bekleniyor; saatin senin için tutuluyor."
 
-#: src/Front/OrderDisplay.php:501
+#: src/Front/OrderDisplay.php:521
 msgid "Your appointment is confirmed."
 msgstr "Randevun onaylandı."
 
-#: src/Front/OrderDisplay.php:571
+#: src/Front/OrderDisplay.php:591
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Held"
 msgstr "Tutuluyor"
 
-#: src/Front/OrderDisplay.php:572
+#: src/Front/OrderDisplay.php:592
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Confirmed"
 msgstr "Onaylı"
 
-#: src/Front/OrderDisplay.php:573
+#: src/Front/OrderDisplay.php:593
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Completed"
 msgstr "Tamamlandı"
 
-#: src/Front/OrderDisplay.php:574
+#: src/Front/OrderDisplay.php:594
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "No-show"
 msgstr "Gelmedi"
 
-#: src/Front/OrderDisplay.php:575
+#: src/Front/OrderDisplay.php:595
 #: build/admin/appointments.js:1
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:1
 msgid "Cancelled"
 msgstr "İptal edildi"
 
-#: src/Front/OrderDisplay.php:576
+#: src/Front/OrderDisplay.php:596
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Expired"
 msgstr "Süresi doldu"
 
-#: src/Front/OrderDisplay.php:577
+#: src/Front/OrderDisplay.php:597
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Conflict"
 msgstr "Çakışma"
 
-#: src/Front/OrderDisplay.php:578
+#: src/Front/OrderDisplay.php:598
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Superseded"
 msgstr "Yeni siparişle değişti"
 
 #: src/Admin/Menu.php:180
-#: src/Front/OrderDisplay.php:738
-#: src/Front/OrderDisplay.php:782
-#: src/Front/OrderDisplay.php:808
+#: src/Front/OrderDisplay.php:766
+#: src/Front/OrderDisplay.php:810
+#: src/Front/OrderDisplay.php:836
 #: src/Privacy/Exporter.php:94
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
@@ -403,7 +403,7 @@ msgstr "Yeni siparişle değişti"
 msgid "Appointment"
 msgstr "Randevu"
 
-#: src/Front/OrderDisplay.php:852
+#: src/Front/OrderDisplay.php:880
 msgid "Open appointment details"
 msgstr "Randevu ayrıntılarını aç"
 
@@ -499,12 +499,12 @@ msgstr "Bir randevu onaylandığında mağazaya gönderilir (sipariş başına b
 msgid "[{site_title}] New booking: {booking_date}"
 msgstr "[{site_title}] Yeni randevu: {booking_date}"
 
-#: src/Notify/Email/BookingEmail.php:144
+#: src/Notify/Email/BookingEmail.php:145
 msgid "Recipient(s)"
 msgstr "Alıcı(lar)"
 
 #. translators: %s: default recipient address.
-#: src/Notify/Email/BookingEmail.php:147
+#: src/Notify/Email/BookingEmail.php:148
 #, php-format
 msgid "Enter recipients (comma separated) for this email. Defaults to %s."
 msgstr "Bu e-postanın alıcılarını gir (virgülle ayır). Varsayılan: %s."
@@ -756,8 +756,8 @@ msgstr "Takvim dosyaları (.ics) ektedir, her randevu için bir tane."
 msgid "The calendar file (.ics) is attached."
 msgstr "Takvim dosyası ekte (.ics)."
 
-#: templates/emails/mhmtemzilo-customer-cancelled.php:30
-#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:29
+#: templates/emails/mhmtemzilo-customer-cancelled.php:33
+#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:32
 msgid "The bank transfer was not received before the deadline, so your booking has been cancelled and the time slot released."
 msgstr "Havale süresi içinde gelmediği için randevun iptal edildi ve saat bırakıldı."
 
@@ -1915,7 +1915,7 @@ msgstr "Bu randevu işletme tarafından iptal edildi ve artık ödenemez. Lütfe
 msgid "We could not reserve your appointment right now. Nothing was charged. Please try again in a few minutes."
 msgstr "Randevun şu anda ayrılamadı. Hiçbir ücret alınmadı. Lütfen birkaç dakika sonra yeniden dene."
 
-#: src/Front/OrderDisplay.php:503
+#: src/Front/OrderDisplay.php:523
 msgid "We could not keep this time. The shop will contact you to arrange a new time or a refund."
 msgstr "Bu saati tutamadık. İşletme yeni bir saat ya da iade için seninle iletişime geçecek."
 
@@ -1929,8 +1929,8 @@ msgstr "MHM Temzilo: #%1$d numaralı randevu (%2$s) %3$s tarafından iptal edild
 msgid "Cancel this appointment? It holds no time, so no time becomes free; the order is not changed."
 msgstr "Bu randevu iptal edilsin mi? Randevu saat tutmuyor, boşa çıkan bir saat olmaz; sipariş değişmez."
 
-#: templates/emails/mhmtemzilo-customer-cancelled.php:30
-#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:29
+#: templates/emails/mhmtemzilo-customer-cancelled.php:33
+#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:32
 msgid "Your booking has been cancelled."
 msgstr "Randevun iptal edildi."
 
@@ -3096,7 +3096,7 @@ msgid "The number of customer reschedules must be between 0 and 10."
 msgstr "Müşterinin saat değiştirme sayısı 0 ile 10 arasında olmalıdır."
 
 #: src/SelfService/RestController.php:198
-#: templates/front/appointment-manage.php:78
+#: templates/front/appointment-manage.php:79
 #: build/front/manage.js:6
 msgid "This link has expired or is not valid. Request a new one."
 msgstr "Bu bağlantının süresi doldu ya da geçerli değil. Yenisini iste."
@@ -3135,25 +3135,25 @@ msgstr "Müşteri #%1$d numaralı randevuyu taşıdı: %2$s → %3$s"
 msgid "Your appointment has been moved."
 msgstr "Randevunun saati değiştirildi."
 
-#: src/SelfService/RestController.php:524
+#: src/SelfService/RestController.php:527
 msgid "Too many requests. Please try again later."
 msgstr "Çok fazla istek. Lütfen daha sonra yeniden dene."
 
-#: src/SelfService/RestController.php:536
+#: src/SelfService/RestController.php:539
 #: templates/front/appointment-manage.php:18
 #: build/front/manage.js:12
 msgid "Changes are no longer possible online. Please contact the shop."
 msgstr "Değişiklikler artık çevrim içi yapılamıyor. Lütfen mağazayla iletişime geç."
 
-#: src/SelfService/RestController.php:546
+#: src/SelfService/RestController.php:549
 msgid "This time cannot be booked. Please choose another time."
 msgstr "Bu saat için randevu alınamaz. Lütfen başka bir saat seç."
 
-#: src/SelfService/RestController.php:565
+#: src/SelfService/RestController.php:568
 msgid "This appointment changed in the meantime. Please reload the page."
 msgstr "Bu randevu bu arada değişti. Lütfen sayfayı yenile."
 
-#: src/SelfService/RestController.php:570
+#: src/SelfService/RestController.php:573
 msgid "We could not save your change right now. Please try again in a moment."
 msgstr "Değişikliğini şu anda kaydedemedik. Lütfen birazdan yeniden dene."
 
@@ -3164,13 +3164,13 @@ msgstr "Değişikliğini şu anda kaydedemedik. Lütfen birazdan yeniden dene."
 msgid "View or change your booking #%s"
 msgstr "#%s numaralı randevunu görüntüle ya da değiştir"
 
-#: templates/emails/mhmtemzilo-customer-cancelled.php:27
-#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:26
+#: templates/emails/mhmtemzilo-customer-cancelled.php:28
+#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:27
 msgid "You cancelled your booking."
 msgstr "Randevunu iptal ettin."
 
-#: templates/emails/mhmtemzilo-customer-cancelled.php:28
-#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:27
+#: templates/emails/mhmtemzilo-customer-cancelled.php:30
+#: templates/emails/plain/mhmtemzilo-customer-cancelled.php:29
 msgid "Your payment is not refunded automatically. Please contact the shop about any refund."
 msgstr "Ödemen otomatik olarak iade edilmez. İade için lütfen mağazayla iletişime geç."
 
@@ -3180,19 +3180,19 @@ msgid "The link works for 30 minutes and only once."
 msgstr "Bağlantı 30 dakika boyunca ve yalnız bir kez çalışır."
 
 #: templates/front/appointment-manage.php:28
-#: templates/front/appointment-manage.php:101
+#: templates/front/appointment-manage.php:102
 #: build/front/manage.js:12
 msgid "Contact the shop"
 msgstr "Mağazayla iletişime geç"
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:92
+#: templates/front/appointment-manage.php:93
 #: build/front/manage.js:9
 #, php-format,js-format
 msgid "You can change or cancel this appointment until %s."
 msgstr "Bu randevuyu %s tarihine kadar değiştirebilir ya da iptal edebilirsin."
 
-#: templates/front/appointment-manage.php:108
+#: templates/front/appointment-manage.php:109
 msgid "Your answers"
 msgstr "Yanıtların"
 
@@ -3439,14 +3439,14 @@ msgid "After this, the name, email, phone and booking answers of past appointmen
 msgstr "Bu süreden sonra geçmiş randevuların adı, e-postası, telefonu ve randevu yanıtları kaldırılır. Randevu kaydı (tarih, hizmet, durum) istatistik için kalır."
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:86
+#: templates/front/appointment-manage.php:87
 #: build/front/manage.js:7
 #, js-format,php-format
 msgid "You can cancel this appointment until %s."
 msgstr "Bu randevuyu %s tarihine kadar iptal edebilirsin."
 
 #. translators: %s: date and time, e.g. "December 14, 2026, 10:00".
-#: templates/front/appointment-manage.php:89
+#: templates/front/appointment-manage.php:90
 #: build/front/manage.js:8
 #, js-format,php-format
 msgid "You can change the time of this appointment until %s."
@@ -3470,25 +3470,25 @@ msgstr "MHM Temzilo: #%1$d numaralı randevu (%2$s) %3$s tarafından iptal edild
 msgid "The customer cancelled this booking."
 msgstr "Müşteri bu randevuyu iptal etti."
 
-#: src/Reservation/RefundHint.php:63
+#: src/Reservation/RefundHint.php:73
 msgid "The customer paid for this booking. Refund it in WooCommerce if your policy allows it."
 msgstr "Müşteri bu randevunun ödemesini yapmıştı. İptal politikan izin veriyorsa WooCommerce'te iade et."
 
 #. translators: %s: money amount with currency, e.g. "€50.00".
-#: src/Reservation/RefundHint.php:66
+#: src/Reservation/RefundHint.php:76
 #, php-format
 msgid "This booking's share of the order: %s."
 msgstr "Bu randevunun sipariş içindeki payı: %s."
 
-#: src/Reservation/RefundHint.php:70
+#: src/Reservation/RefundHint.php:80
 msgid "No payment will be collected on site."
 msgstr "Yerinde ödeme tahsil edilmeyecek."
 
-#: src/Reservation/RefundHint.php:72
+#: src/Reservation/RefundHint.php:82
 msgid "No payment was taken for this booking, so there is nothing to refund."
 msgstr "Bu randevu için ödeme alınmadı; iade edilecek bir tutar yok."
 
-#: src/Reservation/RefundHint.php:74
+#: src/Reservation/RefundHint.php:84
 msgid "The order itself was not changed; refund it in WooCommerce if needed."
 msgstr "Siparişin kendisi değiştirilmedi; gerekiyorsa WooCommerce'te iade et."
 
