@@ -13,6 +13,7 @@ src/Checkout/SlotValidator.php
 src/Checkout/StoreApiExtension.php
 src/Db/PendingSchemaNotice.php
 src/Db/Schema.php
+src/Front/CalendarFeed.php
 src/Front/OrderDisplay.php
 src/I18n/LanguagePackPreference.php
 src/Lifecycle/GatewayNotice.php

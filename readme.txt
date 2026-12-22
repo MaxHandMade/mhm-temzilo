@@ -42,7 +42,7 @@ never booked by more customers than the product allows (one by default).
   no-show, extend a bank-transfer payment window, full history.
 * Add appointments by hand (phone or walk-in bookings).
 * Calendar subscription: see your confirmed appointments in Google Calendar, Apple Calendar or Outlook through a secret
-  address that you add once. Cancelled appointments are removed at the next refresh. Off by default.
+  address (off by default).
 * Working hours per weekday with several ranges, closed days and extra opening hours, booking rules (length, earliest and
   latest booking, break between appointments, payment hold times, reminder time).
 * Per-product settings on the product's Temzilo tab: slot length, minimum and maximum number of slots, per-slot or fixed
@@ -73,10 +73,7 @@ MHM Temzilo works with any payment method that supports the WooCommerce Checkout
 
 * WordPress personal data export and erasure include appointments and their history.
 * Personal details of past appointments are anonymised after a retention period you choose (default 24 months).
-* When you erase the details of a customer whose appointment is still ahead, WordPress shows you which appointment stays
-  booked, so you can cancel it.
-* The calendar subscription is off by default. Anyone who knows its secret address can see the appointments. The
-  customer's name is included only if you turn that on; phone number and email address never are.
+* When you erase a customer who still has an upcoming appointment, WordPress shows you which one stays booked.
 * Deleting the plugin keeps your data unless you turn on "Delete all Temzilo data when the plugin is deleted".
 * Booking answers are personal data: they are stored on the order and with the booking, are included in the WordPress
   export, and are erased or anonymised together with the booking (including after the retention period). Please do not
@@ -158,7 +155,7 @@ The calendar subscription is off by default. If you turn it on in Temzilo → Se
 * the order number and your site name,
 * the customer's name, only if you turn on "Also show the customer's name".
 
-Phone numbers, email addresses and booking answers are never part of the list. Your site sends nothing by itself; the terms of the calendar service you choose apply to what it fetches. You can create a new address at any time, which stops the old one, or turn the subscription off.
+Phone numbers, email addresses and booking answers are never part of the list. Anyone who knows the address can see the list, so keep it private. Your site sends nothing by itself; the terms of the calendar service you choose apply to what it fetches. You can create a new address at any time, which stops the old one, or turn the subscription off.
 
 The calendar file (.ics) in the emails and on the appointment card is created on your own site and is not sent to any service.
 
