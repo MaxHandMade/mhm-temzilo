@@ -46,8 +46,8 @@ final class ReservationRepository {
 	/** Birim tutan (etkin) durumlar. */
 	public const ACTIVE = array( 'held', 'confirmed' );
 
-	/** Son durumlar: `releaseForOrder` bunlara dokunmaz. */
-	public const TERMINAL = array( 'cancelled', 'expired', 'completed', 'no_show', 'superseded', 'conflict' );
+	/** Siparişle birlikte kapanan durumlar: etkinler + mağazanın çözmesini bekleyen çakışma. */
+	public const OPEN = array( 'held', 'confirmed', 'conflict' );
 
 	/** Bu durumlara geçen satırın birimleri silinir (setStatus da bu değişmezi korur). */
 	public const FREEING = array( 'cancelled', 'expired', 'superseded', 'conflict' );
@@ -130,7 +130,7 @@ final class ReservationRepository {
 	}
 
 	/**
-	 * Siparişin etkin (son durumda olmayan) satırlarını bırakır: birimler silinir, durum yazılır. Sipariş kilidi altında.
+	 * Siparişin açık (etkin ya da çakışmalı) satırlarını bırakır: birimler silinir, durum yazılır. Sipariş kilidi altında.
 	 *
 	 * @param int    $orderId Sipariş.
 	 * @param string $status  Yeni durum.
@@ -141,7 +141,7 @@ final class ReservationRepository {
 		self::assertReleaseStatus( $status );
 		return self::transact(
 			static function () use ( $orderId, $status ): int {
-				$rows = self::lockOrder( $orderId, self::TERMINAL, false );
+				$rows = self::lockOrder( $orderId, self::OPEN, true );
 				foreach ( $rows as $r ) {
 					self::deleteUnits( $r->id );
 					self::writeStatus( $r, $status, null, self::ctx( array( 'reason' => 'order' ), $r->orderId ) );
@@ -686,6 +686,7 @@ final class ReservationRepository {
 	 * @param int                 $id  Siparişin herhangi bir rezervasyonu.
 	 * @param array<string,mixed> $ctx notify, reason, payment_state (isteğe bağlı), buffer (dk; vars. Rules::bufferMin),
 	 *                                 cancelled_ids (list<int>: `cancelled` olsa da geri alınacak satırlar),
+	 *                                 ids (list<int>: yalnız bu satırlar; yoksa siparişin uygun tüm satırları),
 	 *                                 expect_* (verilen satır için; bkz. setStatus).
 	 * @return bool Yeniden alındı mı (false = geri alınacak satır yok ya da beklenti tutmadı; no-op).
 	 * @throws SlotTakenException Satırlardan birinin saati dolu; hiçbiri değişmedi (çağıran `conflict` yazabilir).
@@ -702,7 +703,9 @@ final class ReservationRepository {
 		$orderId = $row->orderId;
 		// Siparişle birlikte iptal edilmiş satırlar yalnız çağıran adıyla isterse geri alınır.
 		$revive   = array_map( 'intval', (array) ( $ctx['cancelled_ids'] ?? array() ) );
-		$eligible = static fn( Reservation $r ): bool => in_array( $r->status, self::RECLAIMABLE, true ) || ( 'cancelled' === $r->status && in_array( $r->id, $revive, true ) );
+		$only     = isset( $ctx['ids'] ) ? array_map( 'intval', (array) $ctx['ids'] ) : null;
+		$eligible = static fn( Reservation $r ): bool => ( null === $only || in_array( $r->id, $only, true ) )
+			&& ( in_array( $r->status, self::RECLAIMABLE, true ) || ( 'cancelled' === $r->status && in_array( $r->id, $revive, true ) ) );
 		// Yalnız çakışma iletisi için (ROLLBACK sonrası hangi dilimlerin dolu olduğu).
 		$known   = null === $orderId ? array( $row ) : self::forOrder( $orderId );
 		$for_err = array_values( array_filter( $known, $eligible ) );

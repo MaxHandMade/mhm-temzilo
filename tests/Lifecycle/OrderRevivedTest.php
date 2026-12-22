@@ -9,6 +9,7 @@ namespace MhmTemzilo\Tests\Lifecycle;
 
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Lifecycle\HoldScheduler;
+use MhmTemzilo\Reservation\EventLog;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Support\Clock;
 use MhmTemzilo\Tests\Support\CheckoutFixtures;
@@ -221,5 +222,127 @@ class OrderRevivedTest extends TemziloTestCase {
 		HoldScheduler::sweep();
 		$this->assertSame( array( 'confirmed', 'on_site' ), array( $this->row( $ids[0] )->status, $this->row( $ids[0] )->paymentState ) );
 		$this->assertSame( 0, $this->noted( $oid, 'payment arrived' ), 'kapıda ödemede "ödeme geldi" denmez' );
+	}
+
+	// ------------------------------------------------- çakışma siparişiyle birlikte kapanır (1.5.0 E)
+
+	/**
+	 * Satırı mağazanın gördüğü çakışma durumuna getirir.
+	 *
+	 * @param int    $id     Rezervasyon.
+	 * @param string $reason Neden.
+	 */
+	private function into_conflict( int $id, string $reason = 'late_paid_taken' ): void {
+		$this->assertTrue( ReservationRepository::setStatus( $id, 'conflict', 'paid', array( 'reason' => $reason ) ) );
+		$this->assertSame( 0, $this->units( $id ) );
+	}
+
+	/**
+	 * Son durum olayının nedeni.
+	 *
+	 * @param int $id Rezervasyon.
+	 */
+	private function last_reason( int $id ): string {
+		$status = array_values( array_filter( EventLog::for( $id ), static fn( array $e ): bool => 'status' === $e['type'] ) );
+		return (string) ( end( $status )['data']['reason'] ?? '' );
+	}
+
+	/**
+	 * Satırların durumları, verilen sırayla.
+	 *
+	 * @param list<int> $ids Rezervasyonlar.
+	 * @return list<string>
+	 */
+	private function statuses( array $ids ): array {
+		return array_map( fn( int $id ): string => $this->row( $id )->status, $ids );
+	}
+
+	public function test_cancelled_order_closes_its_conflict(): void {
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null, array( self::SLOT ) );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->into_conflict( $ids[0] );
+		$this->sent = array();
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->assertSame( array( 'cancelled' ), $this->statuses( $ids ) );
+		$this->assertSame( 'order', $this->last_reason( $ids[0] ) );
+		$this->assertCount( 1, $this->sent_of( 'mhmappt_customer_cancelled' ) );
+	}
+
+	public function test_trashed_order_closes_its_conflict(): void {
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null, array( self::SLOT ) );
+		$this->into_conflict( $ids[0] );
+		$this->sent = array();
+		$this->order( $oid )->delete( false );
+		$this->assertSame( array( 'cancelled' ), $this->statuses( $ids ) );
+		$this->assertSame( 'order_deleted', $this->last_reason( $ids[0] ) );
+		$this->assertSame( array(), $this->sent_of( 'mhmappt_customer_cancelled' ) );
+	}
+
+	public function test_mixed_order_is_cancelled_whole(): void {
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null, array( self::SLOT, '2026-11-18T08:00:00Z' ) );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->into_conflict( $ids[1] );
+		$this->sent = array();
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->assertSame( array( 'cancelled', 'cancelled' ), $this->statuses( $ids ) );
+		$this->assertSame( 0, $this->units( $ids[0] ) );
+		$this->assertCount( 1, $this->sent_of( 'mhmappt_customer_cancelled' ) );
+	}
+
+	public function test_completed_booking_stays(): void {
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null, array( self::SLOT, '2026-11-18T08:00:00Z' ) );
+		$this->order( $oid )->update_status( 'processing' );
+		ReservationRepository::setStatus( $ids[0], 'completed' );
+		$units = $this->units( $ids[0] );
+		$this->assertGreaterThan( 0, $units );
+		$this->into_conflict( $ids[1] );
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->assertSame( array( 'completed', 'cancelled' ), $this->statuses( $ids ) );
+		$this->assertSame( $units, $this->units( $ids[0] ) );
+	}
+
+	/**
+	 * @dataProvider conflict_reasons
+	 *
+	 * @param string $reason Çakışmanın ilk nedeni.
+	 */
+	public function test_conflict_returns_as_conflict( string $reason ): void {
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null, array( self::SLOT ) );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->into_conflict( $ids[0], $reason );
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->order( $oid )->update_status( 'processing' ); // Saat boş, yine de kendiliğinden alınmaz.
+		$this->assertSame( array( 'conflict' ), $this->statuses( $ids ) );
+		$this->assertSame( 0, $this->units( $ids[0] ) );
+		$this->assertSame( array( array( $oid, $ids, $reason ) ), $this->conflicts );
+		$this->order( $oid )->update_status( 'completed' );
+		$this->assertCount( 1, $this->conflicts, 'ikinci ödendi olayı sessiz' );
+	}
+
+	/** @return array<string,array{0:string}> */
+	public static function conflict_reasons(): array {
+		return array(
+			'yerine yenisi alınan' => array( 'superseded_paid' ),
+			'saati dolan'          => array( 'late_paid_taken' ),
+		);
+	}
+
+	public function test_conflict_closed_by_the_shop_stays_closed(): void {
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null, array( self::SLOT ) );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->into_conflict( $ids[0] );
+		$this->assertTrue( ReservationRepository::release( $ids[0], 'cancelled', array( 'reason' => 'admin' ) ) );
+		$this->order( $oid )->update_status( 'completed' );
+		$this->assertSame( array( 'cancelled' ), $this->statuses( $ids ) );
+		$this->assertSame( array(), $this->conflicts );
+	}
+
+	public function test_take_back_leaves_a_conflict_alone(): void {
+		[ $oid, $ids ] = $this->booked_order( 'temzilo_card', 'held', 'pending', '+45 minutes', array( self::SLOT, '2026-11-18T08:00:00Z' ) );
+		$this->into_conflict( $ids[0] );
+		$this->assertTrue( ReservationRepository::release( $ids[1], 'expired' ) );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assertSame( array( 'conflict', 'confirmed' ), $this->statuses( $ids ) );
+		$this->assertSame( 0, $this->units( $ids[0] ) );
 	}
 }
