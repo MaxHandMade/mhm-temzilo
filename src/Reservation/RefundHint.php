@@ -171,6 +171,7 @@ final class RefundHint {
 		$units   = 0;
 		$no_qty  = 0.0; // Kaleme adetsiz yazılmış tutarlar.
 		$no_line = 0.0; // Hiçbir kaleme yazılmamış iadeler.
+		$money   = 0.0; // Kaleme yazılmış tutarların tümü.
 		foreach ( $refunds as $refund ) {
 			$lines = $refund->get_items( array( 'line_item', 'fee', 'shipping' ) );
 			if ( ! $lines ) {
@@ -182,18 +183,22 @@ final class RefundHint {
 					continue;
 				}
 				$qty    = (int) abs( $l->get_quantity() );
+				$back   = abs( (float) $l->get_total() + (float) $l->get_total_tax() );
 				$units += $qty;
+				$money += $back;
 				if ( 0 === $qty ) {
-					$no_qty += abs( (float) $l->get_total() + (float) $l->get_total_tax() );
+					$no_qty += $back;
 				}
 			}
 		}
 		$whole  = $price > 0.0 ? (int) floor( ( $no_qty + $half ) / $price ) : 0;
 		$units += $whole;
 		$rest   = $no_qty - $whole * $price + $no_line;
+		// `all` sessizdir: adet dönmüş ama parası eksikse (kesinti yapılmış ya da tutar elle değiştirilmiş) mağazaya sorulur.
+		$all = $money + $half >= min( $units, $sold ) * $price ? 'all' : 'unclear';
 
 		if ( $units >= $sold ) {
-			return 'all';
+			return $all;
 		}
 		if ( $price > 0.0 && $rest + $half >= $price ) {
 			return 'unclear';
@@ -217,7 +222,7 @@ final class RefundHint {
 		if ( $units <= $closed ) {
 			return 'none';
 		}
-		return $units - $closed >= count( $candidates ) ? 'all' : 'unclear';
+		return $units - $closed >= count( $candidates ) ? $all : 'unclear';
 	}
 
 	/**
