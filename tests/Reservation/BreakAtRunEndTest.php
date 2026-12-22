@@ -255,7 +255,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 			)
 		);
 		WeeklySchedule::save( $week );
-		$ids     = $this->book( array( '10:00', '10:30', '11:00' ) );
+		$ids = $this->book( array( '10:00', '10:30', '11:00' ) );
 		$this->book( array( '14:00' ), 9300 );
 		$offered = array_column( SlotCalculator::adminSlots( 30, $buffer, '2026-11-17', $ids[ $index ], self::P ), 'label' );
 		$this->assertNotSame( array(), $offered );
