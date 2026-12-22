@@ -184,4 +184,200 @@ class RemindersTest extends TemziloTestCase {
 		$this->run_reminder( $args );
 		$this->assertSame( array(), $this->sent_of( 'mhmappt_customer_reminder' ) );
 	}
+
+	// ------------------------------------------------- ayar değişince (1.5.0 C); randevu 2026-11-21 07:00Z, şimdi 11-16 06:00Z
+
+	public function test_switching_on_plans_reminders_for_existing_bookings(): void {
+		Rules::save( array( 'reminderOn' => false ) );
+		$id = $this->confirmed_row( self::FAR );
+		$this->assertSame( array(), $this->reminder_jobs( $id ) );
+		Rules::save( array( 'reminderOn' => true ) );
+		$this->assertSame( 1, $this->run_sync() );
+		$this->assertSame( array( '2026-11-20 07:00' ), $this->reminder_times( $id ) );
+	}
+
+	public function test_new_hours_add_the_reminder(): void {
+		$id = $this->confirmed_row( self::FAR );
+		Rules::save( array( 'reminderHours' => 48 ) );
+		$this->run_sync();
+		$this->assertSame( array( '2026-11-19 07:00', '2026-11-20 07:00' ), $this->reminder_times( $id ) );
+		$args       = $this->reminder_jobs( $id )[0]['args'];
+		$this->sent = array();
+		Clock::freeze( new \DateTimeImmutable( '2026-11-19T07:00:00Z' ) );
+		$this->run_reminder( $args );
+		Clock::freeze( new \DateTimeImmutable( '2026-11-20T07:00:00Z' ) );
+		$this->run_reminder( $args );
+		$this->assertCount( 1, $this->sent_of( 'mhmappt_customer_reminder' ), 'iki iş, tek e-posta' );
+	}
+
+	public function test_lowered_hours_do_not_send_early(): void {
+		Rules::save( array( 'reminderHours' => 48 ) );
+		$id = $this->confirmed_row( self::FAR );
+		$this->assertSame( array( '2026-11-19 07:00' ), $this->reminder_times( $id ) );
+		$args = $this->reminder_jobs( $id )[0]['args'];
+		Rules::save( array( 'reminderHours' => 24 ) ); // Zincir bilerek koşturulmaz: bu randevuya geç ulaşabilir.
+		$this->sent = array();
+		Clock::freeze( new \DateTimeImmutable( '2026-11-19T07:00:00Z' ) );
+		$this->run_reminder( $args );
+		$this->assertSame( array(), $this->sent_of( 'mhmappt_customer_reminder' ), 'erken gitmez' );
+		$this->assertContains( '2026-11-20 07:00', $this->reminder_times( $id ), 'doğru anın işi var' );
+		Clock::freeze( new \DateTimeImmutable( '2026-11-20T07:00:00Z' ) );
+		$this->run_reminder( $args );
+		$this->assertCount( 1, $this->sent_of( 'mhmappt_customer_reminder' ) );
+	}
+
+	public function test_same_save_twice_adds_no_second_job(): void {
+		$id = $this->confirmed_row( self::FAR );
+		Rules::save( array( 'reminderHours' => 48 ) );
+		Rules::save( array( 'reminderHours' => 48 ) );
+		$this->run_sync();
+		Reminders::sync( 48 );
+		$this->assertSame( array( '2026-11-19 07:00', '2026-11-20 07:00' ), $this->reminder_times( $id ) );
+	}
+
+	public function test_raised_hours_do_not_lose_a_near_reminder(): void {
+		$id = $this->confirmed_row( '2026-11-17T12:00:00Z' ); // 30 saat sonra.
+		$this->assertSame( array( '2026-11-16 12:00' ), $this->reminder_times( $id ) );
+		$args = $this->reminder_jobs( $id )[0]['args'];
+		Rules::save( array( 'reminderHours' => 48 ) );
+		$this->run_sync();
+		$this->assertSame( array( '2026-11-16 12:00' ), $this->reminder_times( $id ), '24 saatlik iş duruyor' );
+		$this->sent = array();
+		Clock::freeze( new \DateTimeImmutable( '2026-11-16T12:00:00Z' ) );
+		$this->run_reminder( $args );
+		$this->assertCount( 1, $this->sent_of( 'mhmappt_customer_reminder' ) );
+	}
+
+	public function test_sent_reminder_is_not_sent_again(): void {
+		Rules::save( array( 'reminderHours' => 48 ) );
+		$id   = $this->confirmed_row( self::FAR );
+		$args = $this->reminder_jobs( $id )[0]['args'];
+		Clock::freeze( new \DateTimeImmutable( '2026-11-19T07:00:00Z' ) );
+		$this->sent = array();
+		$this->run_reminder( $args );
+		$this->assertCount( 1, $this->sent_of( 'mhmappt_customer_reminder' ) );
+		Rules::save( array( 'reminderHours' => 24 ) );
+		$this->run_sync();
+		$this->assertContains( '2026-11-20 07:00', $this->reminder_times( $id ) );
+		Clock::freeze( new \DateTimeImmutable( '2026-11-20T07:00:00Z' ) );
+		$this->run_reminder( $args );
+		$this->assertCount( 1, $this->sent_of( 'mhmappt_customer_reminder' ), 'ikinci kez gitmez' );
+	}
+
+	public function test_older_chain_stops(): void {
+		Rules::save( array( 'reminderOn' => false ) );
+		$id = $this->confirmed_row( self::FAR );
+		Rules::save(
+			array(
+				'reminderOn'    => true,
+				'reminderHours' => 48,
+			)
+		);
+		Reminders::sync( 24 );
+		$this->assertSame( array(), $this->reminder_jobs( $id ), 'eski ayarın zinciri hiçbir şey kurmaz' );
+		Rules::save( array( 'reminderOn' => false ) );
+		Reminders::sync( 48 );
+		$this->assertSame( array(), $this->reminder_jobs( $id ), 'kapalıyken de' );
+	}
+
+	/** Kuyruk süreci uzun yaşar: başka süreçte yapılan kaydı bayat kopyadan değil veritabanından okumalı. */
+	public function test_chain_reads_the_settings_fresh(): void {
+		global $wpdb;
+		$id = $this->confirmed_row( self::FAR );
+		Rules::save( array( 'reminderHours' => 24 ) );
+		$stored = array_merge( (array) get_option( Rules::OPTION ), array( 'reminderHours' => 48 ) );
+		$wpdb->update( $wpdb->options, array( 'option_value' => maybe_serialize( $stored ) ), array( 'option_name' => Rules::OPTION ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- başka sürecin kaydı.
+		Reminders::sync( 48 );
+		$this->assertContains( '2026-11-19 07:00', $this->reminder_times( $id ) );
+	}
+
+	public function test_more_than_one_page(): void {
+		Rules::save( array( 'reminderOn' => false ) );
+		$pid = $this->bookable();
+		for ( $i = 0; $i < 101; $i++ ) {
+			ReservationRepository::claim(
+				array(
+					'product_id'    => $pid,
+					'slots'         => array( ( new \DateTimeImmutable( '2026-11-20T00:00:00Z' ) )->modify( '+' . ( 30 * $i ) . ' minutes' ) ),
+					'duration'      => 30,
+					'buffer'        => 0,
+					'status'        => 'confirmed',
+					'payment_state' => 'manual',
+				)
+			);
+		}
+		Rules::save( array( 'reminderOn' => true ) );
+		$this->assertSame( 2, $this->run_sync(), 'iki sayfa' );
+		$jobs = array_map( static fn( array $j ): int => (int) $j['args']['reservation_id'], $this->reminder_jobs() );
+		$this->assertCount( 101, $jobs );
+		$this->assertCount( 101, array_unique( $jobs ) );
+	}
+
+	public function test_unrelated_save_queues_nothing(): void {
+		Rules::save( array( 'leadHours' => 5 ) );
+		$this->assertSame( array(), $this->sync_jobs() );
+		Rules::save( array( 'reminderOn' => false ) );
+		Rules::save( array( 'reminderHours' => 48 ) );
+		$this->assertSame( array(), $this->sync_jobs(), 'kapalıyken saat değişimi' );
+	}
+
+	public function test_switching_off_queues_nothing(): void {
+		Rules::save( array( 'reminderOn' => false ) );
+		$this->assertSame( array(), $this->sync_jobs() );
+	}
+
+	/** Beş gün sonraki randevu. */
+	private const FAR = '2026-11-21T07:00:00Z';
+
+	/**
+	 * Randevunun bekleyen hatırlatma anları (UTC, artan).
+	 *
+	 * @param int $id Rezervasyon.
+	 * @return list<string>
+	 */
+	private function reminder_times( int $id ): array {
+		$out = array_map( static fn( array $j ): string => gmdate( 'Y-m-d H:i', $j['ts'] ), $this->reminder_jobs( $id ) );
+		sort( $out );
+		return $out;
+	}
+
+	/**
+	 * Bekleyen ayar zinciri işlerinin kimlikleri.
+	 *
+	 * @return list<int>
+	 */
+	private function sync_jobs(): array {
+		return array_map(
+			'intval',
+			array_keys(
+				as_get_scheduled_actions(
+					array(
+						'hook'     => Reminders::SYNC_HOOK,
+						'group'    => 'mhmappt',
+						'status'   => \ActionScheduler_Store::STATUS_PENDING,
+						'per_page' => -1,
+					)
+				)
+			)
+		);
+	}
+
+	/**
+	 * Zinciri bitene dek kendi saklı argümanlarıyla koşar.
+	 *
+	 * @return int Koşan iş sayısı.
+	 */
+	private function run_sync(): int {
+		$n    = 0;
+		$jobs = $this->sync_jobs();
+		while ( $jobs && $n < 20 ) {
+			foreach ( $jobs as $job ) {
+				\ActionScheduler_QueueRunner::instance()->process_action( $job );
+				$this->assertSame( \ActionScheduler_Store::STATUS_COMPLETE, \ActionScheduler::store()->get_status( (string) $job ) );
+				++$n;
+			}
+			$jobs = $this->sync_jobs();
+		}
+		return $n;
+	}
 }
