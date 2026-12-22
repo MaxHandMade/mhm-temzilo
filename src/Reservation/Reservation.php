@@ -109,7 +109,7 @@ final class Reservation {
 	}
 
 	/**
-	 * Etkin mi (birim tutuyor): held|confirmed.
+	 * Etkin mi: held|confirmed. Birim tutanlar için `ReservationRepository::OCCUPYING`.
 	 */
 	public function isActive(): bool {
 		return in_array( $this->status, ReservationRepository::ACTIVE, true );

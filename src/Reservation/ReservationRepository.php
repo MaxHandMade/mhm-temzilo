@@ -43,8 +43,11 @@ defined( 'ABSPATH' ) || exit;
  */
 final class ReservationRepository {
 
-	/** Birim tutan (etkin) durumlar. */
+	/** Etkin durumlar: randevu bekleniyor. */
 	public const ACTIVE = array( 'held', 'confirmed' );
+
+	/** Birim tutan durumlar: etkinler + bitmiş randevu (saati geçmişte de doludur). `FREEING`'in tersi. */
+	public const OCCUPYING = array( 'held', 'confirmed', 'completed', 'no_show' );
 
 	/** Siparişle birlikte kapanan durumlar: etkinler + mağazanın çözmesini bekleyen çakışma. */
 	public const OPEN = array( 'held', 'confirmed', 'conflict' );
@@ -497,7 +500,7 @@ final class ReservationRepository {
 				if ( $held > 0 && $r->startsAt->getTimestamp() === $new_start->getTimestamp() ) {
 					$minutes = $held * Rules::STEP; // Yerinde kalıyor: molası da olduğu gibi kalır.
 				} else {
-					$minutes = Breaks::movingMinutes( $r, null === $r->orderId ? array() : self::forOrder( $r->orderId, true ), $held, $buffer );
+					$minutes = Breaks::movingMinutes( $r, null === $r->orderId ? array() : self::occupying( $r->orderId ), $held, $buffer );
 					self::handOverBreak( $r ); // Kabulden ÖNCE: yeni saat, önceki saate kalan molaya da çarpmamalı.
 				}
 				$units = Units::span( $new_start, $minutes, 0 );
@@ -595,13 +598,13 @@ final class ReservationRepository {
 		if ( null === $freed->orderId || $buffer <= 0 ) {
 			return;
 		}
-		$plan = Breaks::handover( $freed, self::forOrder( $freed->orderId, true ), $buffer );
+		$plan = Breaks::handover( $freed, self::occupying( $freed->orderId ), $buffer );
 		if ( null === $plan ) {
 			return;
 		}
 		// Yeni sahip kilit altında yeniden okunur: bu arada bırakıldıysa birimler sahipsiz kalmasın.
 		$to = self::lockById( $plan['to']->id );
-		if ( null === $to || ! $to->isActive() || $to->endsAt->getTimestamp() !== $plan['to']->endsAt->getTimestamp() ) {
+		if ( null === $to || ! self::isOccupying( $to ) || $to->endsAt->getTimestamp() !== $plan['to']->endsAt->getTimestamp() ) {
 			return;
 		}
 		$in = implode( ',', array_fill( 0, count( $plan['units'] ), '%s' ) );
@@ -709,7 +712,7 @@ final class ReservationRepository {
 		// Yalnız çakışma iletisi için (ROLLBACK sonrası hangi dilimlerin dolu olduğu).
 		$known   = null === $orderId ? array( $row ) : self::forOrder( $orderId );
 		$for_err = array_values( array_filter( $known, $eligible ) );
-		$stayed  = array_values( array_filter( $known, static fn( Reservation $r ): bool => $r->isActive() ) );
+		$stayed  = array_values( array_filter( $known, array( self::class, 'isOccupying' ) ) );
 		return self::transact(
 			static function () use ( $id, $orderId, $ctx, $buffer, $payment, $eligible ): bool {
 				global $wpdb;
@@ -739,7 +742,7 @@ final class ReservationRepository {
 				$all     = array();
 				$refused = array();
 				$current = array();
-				$stay    = array_values( array_filter( $rows, static fn( Reservation $r ): bool => $r->isActive() ) );
+				$stay    = array_values( array_filter( $rows, array( self::class, 'isOccupying' ) ) );
 				$spans   = Breaks::spans( $targets, $stay, $buffer );
 				foreach ( $stay as $r ) {
 					// Bu saat boşalınca öndeki kardeşe geçen mola geri çekilir; ret olursa ROLLBACK geri getirir.
@@ -911,6 +914,25 @@ final class ReservationRepository {
 			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE order_id = %d ORDER BY starts_at ASC, id ASC', $res, $orderId ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
 		}
 		return self::hydrate( $rows );
+	}
+
+	/**
+	 * Siparişin birim tutan satırları (başlangıca göre artan): mola kararı bunlara bakar, biten saat de öndeki saattir.
+	 *
+	 * @param int $orderId Sipariş.
+	 * @return list<Reservation>
+	 */
+	public static function occupying( int $orderId ): array {
+		return array_values( array_filter( self::forOrder( $orderId ), array( self::class, 'isOccupying' ) ) );
+	}
+
+	/**
+	 * Satır birim tutuyor mu.
+	 *
+	 * @param Reservation $r Satır.
+	 */
+	private static function isOccupying( Reservation $r ): bool {
+		return in_array( $r->status, self::OCCUPYING, true );
 	}
 
 	/**

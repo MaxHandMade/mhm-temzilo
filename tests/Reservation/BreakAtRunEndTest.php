@@ -236,6 +236,64 @@ class BreakAtRunEndTest extends TemziloTestCase {
 	}
 
 	/**
+	 * Tamamlandı ya da gelmedi diye işaretlenen saat birimini korur: mola ona da geçer, ondan da geri alınır (1.5.0 F1).
+	 *
+	 * @dataProvider finished
+	 * @param string $status Durum.
+	 */
+	public function test_break_moves_to_a_finished_hour( string $status ): void {
+		[ $a, $b ] = $this->book( array( '10:00', '10:30' ) );
+		ReservationRepository::setStatus( $a, $status );
+		ReservationRepository::release( $b, 'expired' );
+		$this->assertSame( '10:00 10:15 10:30', $this->units( $a ) );
+		$this->assertTrue( ReservationRepository::reclaim( $b, array( 'payment_state' => 'paid' ) ) );
+		$this->assertSame( '10:00 10:15', $this->units( $a ) );
+		$this->assertSame( '10:30 10:45 11:00', $this->units( $b ) );
+	}
+
+	/**
+	 * Taşımada da öyle.
+	 *
+	 * @dataProvider finished
+	 * @param string $status Durum.
+	 */
+	public function test_moving_away_leaves_the_break_to_a_finished_hour( string $status ): void {
+		[ $a, $b ] = $this->book( array( '10:00', '10:30' ) );
+		ReservationRepository::setStatus( $a, $status );
+		$this->assertTrue( ReservationRepository::reschedule( $b, self::hour( '14:00' ), false, false ) );
+		$this->assertSame( '10:00 10:15 10:30', $this->units( $a ) );
+		$this->assertSame( '14:00 14:15 14:30', $this->units( $b ) );
+	}
+
+	/**
+	 * Bitmiş saat durumları.
+	 *
+	 * @return array<string,array{0:string}>
+	 */
+	public static function finished(): array {
+		return array(
+			'tamamlandı' => array( 'completed' ),
+			'gelmedi'    => array( 'no_show' ),
+		);
+	}
+
+	/**
+	 * Bilinçli bırakılan sınır (1.5.0 F, "Left as it is"): süresi geçmiş tutmanın ikinci saatini süpürücüden önce başkası
+	 * alır, sonra ilk müşteri öder. Boş kalan ilk saati müşteride kalır (arkasında mola olmadan), ikincisi çakışma olur.
+	 */
+	public function test_late_timer_keeps_the_first_time_and_reports_the_second(): void {
+		$order = wc_create_order();
+		$this->assertInstanceOf( \WC_Order::class, $order );
+		[ $a, $b ] = $this->book( array( '10:00', '10:30' ), $order->get_id(), 'held' );
+		Clock::freeze( self::hour( '09:05' ) );
+		[ $x ] = $this->book( array( '10:30' ), 9300 );
+		$order->update_status( 'processing' );
+		$status = static fn( int $id ): ?string => ReservationRepository::find( $id )?->status;
+		$this->assertSame( array( 'confirmed', 'conflict', 'confirmed' ), array_map( $status, array( $a, $b, $x ) ) );
+		$this->assertSame( array( '10:00 10:15', '', '10:30 10:45 11:00' ), array_map( array( $this, 'units' ), array( $a, $b, $x ) ) );
+	}
+
+	/**
 	 * Yönetici seçicisinin sunduğu HER saat kabul edilir, sunmadığı hiçbiri kabul edilmez (iki yol aynı kuraldan).
 	 *
 	 * @dataProvider run_positions

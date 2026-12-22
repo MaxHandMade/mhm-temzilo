@@ -26,7 +26,7 @@ final class Breaks {
 	 * `conflict` satırda güncel mola ile.
 	 *
 	 * @param Reservation       $r        Taşınan rezervasyon.
-	 * @param list<Reservation> $siblings Siparişin etkin satırları (kendisi olabilir, sayılmaz).
+	 * @param list<Reservation> $siblings Siparişin birim tutan satırları (kendisi olabilir, sayılmaz).
 	 * @param int               $held     Tuttuğu birim sayısı.
 	 * @param int               $buffer   Güncel ara (dk).
 	 */
@@ -44,7 +44,7 @@ final class Breaks {
 	 * silinmez, sahibi değişir. Kesintisiz ilerler; başkasının oturduğu ya da boş birimde durur.
 	 *
 	 * @param Reservation       $freed    Boşalan (iptal edilen ya da taşınan) satır; birimleri henüz yerinde.
-	 * @param list<Reservation> $siblings Siparişin etkin satırları.
+	 * @param list<Reservation> $siblings Siparişin birim tutan satırları.
 	 * @param int               $buffer   Güncel ara (dk).
 	 * @return array{to:Reservation,units:list<string>}|null Yeni sahip ve birimler ('Y-m-d H:i:s' UTC).
 	 */
@@ -84,7 +84,7 @@ final class Breaks {
 	 * Yeniden alınacak satırların birimleri: süre + mola; mola siparişin sıradaki saatine kadar kısalır.
 	 *
 	 * @param list<Reservation> $targets Yeniden alınacak satırlar.
-	 * @param list<Reservation> $rows    Siparişin yerinde kalan etkin satırları (hedefler de olabilir).
+	 * @param list<Reservation> $rows    Siparişin yerinde kalan, birim tutan satırları (hedefler de olabilir).
 	 * @param int               $buffer  Ara (dk).
 	 * @return array<int,list<\DateTimeImmutable>> Rezervasyon kimliği → birimler (artan).
 	 */

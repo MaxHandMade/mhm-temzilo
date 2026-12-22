@@ -171,13 +171,13 @@ final class SlotCalculator {
 	}
 
 	/**
-	 * Aynı siparişin etkin satırları (kendisi dahil).
+	 * Aynı siparişin birim tutan satırları (kendisi dahil).
 	 *
 	 * @param Reservation $r Rezervasyon.
 	 * @return list<Reservation>
 	 */
 	private static function siblings( Reservation $r ): array {
-		return null === $r->orderId ? array() : ReservationRepository::forOrder( $r->orderId, true );
+		return null === $r->orderId ? array() : ReservationRepository::occupying( $r->orderId );
 	}
 
 	/**
