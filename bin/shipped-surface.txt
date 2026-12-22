@@ -168,6 +168,7 @@ src/Reservation/HoldQuotaException.php
 src/Reservation/LockBusyException.php
 src/Reservation/OrderCancelledException.php
 src/Reservation/OrderSupersededException.php
+src/Reservation/RefundHint.php
 src/Reservation/Reservation.php
 src/Reservation/ReservationRepository.php
 src/Reservation/SameOrderStartException.php
