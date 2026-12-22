@@ -3,8 +3,8 @@
  * cancellation/change policy text, personal-data retention in months, "delete data on uninstall" (off by default) and
  * a link to the WooCommerce email settings, where the appointment emails live (§7).
  *
- * All three values are fields of `mhmappt_rules` (GET|PUT /admin/rules); only these three are sent, so the booking
- * rules saved on the Working hours screen are kept. `uninstall.php` reads `deleteDataOnUninstall` from the same option.
+ * All values are fields of `mhmappt_rules` (GET|PUT /admin/rules); only the fields on this screen are sent, so the
+ * booking rules saved on the Working hours screen are kept. `uninstall.php` reads `deleteDataOnUninstall` from the same option.
  * The retention clean-up itself is Task 16; this screen only stores the setting.
  */
 import { useEffect, useState } from '@wordpress/element';
@@ -16,6 +16,7 @@ import PageHeader from '../../../vendor/mhm/ui-core/src-react/components/PageHea
 import Widget from '../../../vendor/mhm/ui-core/src-react/components/Widget';
 
 import BookableProducts from './BookableProducts';
+import CalendarFeed from './CalendarFeed';
 import { errorMessage, getRules, pageData, saveRules } from '../shared/api';
 
 const POLICY_MAX = 5000;
@@ -40,6 +41,14 @@ const changesFrom = ( r ) => {
 	out.leadHours = r.leadHours; // Yalnız yardım metni için; yükte gönderilmez.
 	return out;
 };
+// "Calendar subscription" kartı alanları (1.5.0); aynı kural: yanıtta yoksa kart da yük de yok.
+const calendarFrom = ( r ) =>
+	r.calendarFeedOn === undefined || r.calendarFeedNames === undefined
+		? {}
+		: {
+				calendarFeedOn: !! r.calendarFeedOn,
+				calendarFeedNames: !! r.calendarFeedNames,
+			};
 const wholeIn = ( value, max ) => {
 	const v = String( value ).trim();
 	return /^\d+$/.test( v ) && Number( v ) <= max;
@@ -51,18 +60,27 @@ export default function App() {
 	const [ loadError, setLoadError ] = useState( '' );
 	const [ notice, setNotice ] = useState( null );
 	const [ saving, setSaving ] = useState( false );
+	// What the server last stored: the calendar address exists only for a SAVED switch. `version` counts the answers.
+	const [ stored, setStored ] = useState( { feedOn: false, version: 0 } );
+
+	const fill = ( r ) => {
+		setValues( {
+			policyText: r.policyText || '',
+			retentionMonths: r.retentionMonths,
+			deleteDataOnUninstall: !! r.deleteDataOnUninstall,
+			...changesFrom( r ),
+			...calendarFrom( r ),
+		} );
+		setStored( ( prev ) => ( {
+			feedOn: !! r.calendarFeedOn,
+			version: prev.version + 1,
+		} ) );
+	};
 
 	useEffect( () => {
 		let alive = true;
 		getRules().then(
-			( r ) =>
-				alive &&
-				setValues( {
-					policyText: r.policyText || '',
-					retentionMonths: r.retentionMonths,
-					deleteDataOnUninstall: !! r.deleteDataOnUninstall,
-					...changesFrom( r ),
-				} ),
+			( r ) => alive && fill( r ),
 			( e ) => alive && setLoadError( errorMessage( e ) )
 		);
 		return () => {
@@ -121,15 +139,11 @@ export default function App() {
 			retentionMonths: Number( months ),
 			deleteDataOnUninstall: !! values.deleteDataOnUninstall,
 			...changes,
+			...calendarFrom( values ),
 		} )
 			.then(
 				( r ) => {
-					setValues( {
-						policyText: r.policyText || '',
-						retentionMonths: r.retentionMonths,
-						deleteDataOnUninstall: !! r.deleteDataOnUninstall,
-						...changesFrom( r ),
-					} );
+					fill( r );
 					setNotice( {
 						tone: 'success',
 						text: __( 'Settings saved.', 'mhm-temzilo' ),
@@ -369,6 +383,25 @@ export default function App() {
 						</>
 					) }
 				</Widget>
+			) }
+
+			{ values.calendarFeedOn !== undefined && (
+				<CalendarFeed
+					on={ values.calendarFeedOn }
+					names={ values.calendarFeedNames }
+					savedOn={ stored.feedOn }
+					version={ stored.version }
+					set={ set }
+					onRenewed={ () =>
+						setNotice( {
+							tone: 'success',
+							text: __(
+								'The new address is ready. The old address no longer works.',
+								'mhm-temzilo'
+							),
+						} )
+					}
+				/>
 			) }
 
 			<Widget level={ 2 } title={ __( 'Personal data', 'mhm-temzilo' ) }>

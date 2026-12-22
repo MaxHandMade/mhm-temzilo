@@ -151,6 +151,12 @@ export const getRules = () => api.get( '/rules' );
  */
 export const saveRules = ( fields ) => put( '/rules', fields );
 
+/** GET /calendar-feed: `{ url }`, the secret calendar address ('' while the subscription is off). */
+export const getCalendarFeed = () => api.get( '/calendar-feed' );
+
+/** POST /calendar-feed/renew: `{ url }`, a new address; the old one stops working at once. */
+export const renewCalendarFeed = () => api.post( '/calendar-feed/renew' );
+
 export const listExceptions = () => api.get( '/exceptions' );
 
 /**

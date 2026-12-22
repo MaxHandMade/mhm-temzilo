@@ -3,7 +3,13 @@
  * Only these three rule fields are sent; the booking rules belong to the Working hours screen.
  */
 import '@testing-library/jest-dom';
-import { render, screen, fireEvent } from '@testing-library/react';
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 
 import App from '../settings/App';
@@ -341,4 +347,323 @@ test( 'settings_customer_changes_canvas_copy', async () => {
 			'The new time still follows "Earliest booking" (12 hours). Example: with a 48-hour change window, a customer 50 hours before the appointment can pick a new time from 24 hours ahead.'
 		)
 	).toBeInTheDocument();
+} );
+
+/* Calendar subscription (1.5.0, canvas states A–D). */
+
+const FEED_URL = `http://x.test/?mhmappt_feed=${ '7f3c9a1e'.repeat( 4 ) }`;
+const NEW_URL = `http://x.test/?mhmappt_feed=${ 'c41d07e9'.repeat( 4 ) }`;
+const FEED_ON = 'Show appointments in my calendar app';
+
+/**
+ * Rules with the two calendar fields, and the two calendar-feed routes.
+ *
+ * @param {Object}   over       Rule overrides.
+ * @param {Object}   feed       Route answers.
+ * @param {Function} feed.get   GET /calendar-feed.
+ * @param {Function} feed.renew POST /calendar-feed/renew.
+ */
+function withCalendar( over = {}, { get, renew } = {} ) {
+	const original = apiFetch.getMockImplementation();
+	let rules = {
+		...RULES,
+		calendarFeedOn: false,
+		calendarFeedNames: false,
+		...over,
+	};
+	apiFetch.mockImplementation( ( request ) => {
+		const { path, method } = request;
+		if ( path.endsWith( '/admin/rules' ) ) {
+			calls.push( request );
+			if ( method === 'PUT' ) {
+				rules = { ...rules, ...request.data };
+			}
+			return Promise.resolve( rules );
+		}
+		if ( path.endsWith( '/admin/calendar-feed' ) ) {
+			calls.push( request );
+			return get ? get() : Promise.resolve( { url: FEED_URL } );
+		}
+		if ( path.endsWith( '/admin/calendar-feed/renew' ) ) {
+			calls.push( request );
+			return renew ? renew() : Promise.resolve( { url: NEW_URL } );
+		}
+		return original( request );
+	} );
+}
+
+const feedCalls = () =>
+	calls.filter( ( c ) => c.path.includes( '/calendar-feed' ) );
+const urlField = () => screen.findByLabelText( 'Secret calendar address' );
+
+/**
+ * Replaces the two copy mechanisms for one test (jsdom has neither).
+ *
+ * @param {Object|undefined}   clipboard navigator.clipboard.
+ * @param {Function|undefined} exec      document.execCommand.
+ */
+function withCopy( clipboard, exec ) {
+	Object.defineProperty( window.navigator, 'clipboard', {
+		value: clipboard,
+		configurable: true,
+	} );
+	document.execCommand = exec;
+}
+
+test( 'calendar_card_off_by_default', async () => {
+	withCalendar();
+	render( <App /> );
+	const box = await screen.findByLabelText( FEED_ON );
+	expect( box ).not.toBeChecked();
+	expect( box ).toHaveAccessibleDescription( /Off by default\.$/ );
+	expect(
+		screen.queryByLabelText( 'Secret calendar address' )
+	).not.toBeInTheDocument();
+	expect(
+		screen.queryByLabelText( "Also show the customer's name" )
+	).not.toBeInTheDocument();
+	expect( feedCalls() ).toHaveLength( 0 );
+
+	// Between "Customer changes" and "Personal data".
+	const titles = screen
+		.getAllByRole( 'heading', { level: 2 } )
+		.map( ( h ) => h.textContent );
+	expect( titles.indexOf( 'Calendar subscription' ) ).toBe(
+		titles.indexOf( 'Personal data' ) - 1
+	);
+} );
+
+test( 'calendar_card_unsaved', async () => {
+	withCalendar();
+	render( <App /> );
+	fireEvent.click( await screen.findByLabelText( FEED_ON ) );
+	expect(
+		screen.getByText( 'The address is created when you save the settings.' )
+	).toBeInTheDocument();
+	expect(
+		screen.queryByLabelText( 'Secret calendar address' )
+	).not.toBeInTheDocument();
+	expect( feedCalls() ).toHaveLength( 0 );
+} );
+
+test( 'calendar_card_saved', async () => {
+	withCalendar();
+	window.mhmTemziloAdmin.docsBase = 'http://docs.test/docs/';
+	render( <App /> );
+	fireEvent.click( await screen.findByLabelText( FEED_ON ) );
+	fireEvent.click( screen.getByRole( 'button', { name: 'Save settings' } ) );
+	const field = await urlField();
+	expect( field ).toHaveValue( FEED_URL );
+	expect( field ).toHaveAttribute( 'readonly' );
+	expect( puts()[ 0 ].data ).toMatchObject( {
+		calendarFeedOn: true,
+		calendarFeedNames: false,
+	} );
+	expect(
+		screen.queryByText(
+			'The address is created when you save the settings.'
+		)
+	).not.toBeInTheDocument();
+	expect(
+		screen.getByRole( 'link', { name: /How to add it to a calendar/ } )
+	).toHaveAttribute(
+		'href',
+		'http://docs.test/docs/configuration/calendar-subscription/'
+	);
+
+	// The name option is sent with the next save; unticking hides the address at once.
+	fireEvent.click( screen.getByLabelText( "Also show the customer's name" ) );
+	fireEvent.click( screen.getByRole( 'button', { name: 'Save settings' } ) );
+	await waitFor( () => expect( puts() ).toHaveLength( 2 ) );
+	expect( puts()[ 1 ].data ).toMatchObject( {
+		calendarFeedOn: true,
+		calendarFeedNames: true,
+	} );
+	await waitFor( () => expect( feedCalls() ).toHaveLength( 2 ) );
+	fireEvent.click( screen.getByLabelText( FEED_ON ) );
+	expect(
+		screen.queryByLabelText( 'Secret calendar address' )
+	).not.toBeInTheDocument();
+} );
+
+test( 'calendar_help_link_needs_the_docs_base', async () => {
+	withCalendar( { calendarFeedOn: true } );
+	render( <App /> );
+	await urlField();
+	expect(
+		screen.queryByRole( 'link', { name: /How to add it to a calendar/ } )
+	).not.toBeInTheDocument();
+} );
+
+test( 'calendar_card_missing_fields', async () => {
+	render( <App /> );
+	await screen.findByLabelText( 'Cancellation and change policy' );
+	expect(
+		screen.queryByRole( 'heading', { name: 'Calendar subscription' } )
+	).not.toBeInTheDocument();
+	fireEvent.click( screen.getByRole( 'button', { name: 'Save settings' } ) );
+	await screen.findByText( 'Settings saved.' );
+	expect( Object.keys( puts()[ 0 ].data ) ).toEqual( [
+		'policyText',
+		'retentionMonths',
+		'deleteDataOnUninstall',
+	] );
+} );
+
+const COPY_FAILED = 'Could not copy. Select the address and copy it yourself.';
+
+const granted = () => ( { writeText: jest.fn( () => Promise.resolve() ) } );
+const denied = () => ( {
+	writeText: jest.fn( () => Promise.reject( new Error( 'denied' ) ) ),
+} );
+
+/** Opens the card with an address and clicks Copy. */
+async function clickCopy() {
+	withCalendar( { calendarFeedOn: true } );
+	render( <App /> );
+	const field = await urlField();
+	await act( async () => {
+		fireEvent.click( screen.getByRole( 'button', { name: 'Copy' } ) );
+	} );
+	return field;
+}
+
+test( 'calendar_copy_uses_the_clipboard', async () => {
+	const clipboard = granted();
+	withCopy( clipboard, undefined );
+	await clickCopy();
+	expect(
+		await screen.findByRole( 'button', { name: 'Copied' } )
+	).toBeInTheDocument();
+	expect( clipboard.writeText ).toHaveBeenCalledWith( FEED_URL );
+	expect( screen.queryByText( COPY_FAILED ) ).not.toBeInTheDocument();
+} );
+
+test( 'calendar_copy_without_the_clipboard_api', async () => {
+	const exec = jest.fn( () => true );
+	withCopy( undefined, exec ); // Plain http.
+	await clickCopy();
+	expect(
+		await screen.findByRole( 'button', { name: 'Copied' } )
+	).toBeInTheDocument();
+	expect( exec ).toHaveBeenCalledWith( 'copy' );
+	expect( screen.queryByText( COPY_FAILED ) ).not.toBeInTheDocument();
+} );
+
+test.each( [
+	[ 'execCommand refuses', () => undefined, () => false ],
+	[ 'no execCommand', () => undefined, undefined ],
+	[ 'clipboard denied', denied, () => false ],
+] )( 'calendar_copy_failure_is_said: %s', async ( _name, clipboard, exec ) => {
+	withCopy( clipboard(), exec );
+	const field = await clickCopy();
+	expect( await screen.findByText( COPY_FAILED ) ).toBeInTheDocument();
+	expect(
+		screen.queryByRole( 'button', { name: 'Copied' } )
+	).not.toBeInTheDocument();
+	// Left selected, ready for Ctrl+C.
+	expect( field ).toHaveFocus();
+	expect( field.selectionEnd - field.selectionStart ).toBe( FEED_URL.length );
+} );
+
+const RENEW_QUESTION =
+	'The old address stops working at once. You have to replace it in every calendar you added it to.';
+
+test( 'calendar_renew', async () => {
+	withCalendar( { calendarFeedOn: true } );
+	render( <App /> );
+	const field = await urlField();
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	expect( screen.getByText( RENEW_QUESTION ) ).toBeInTheDocument();
+	expect( feedCalls().filter( ( c ) => c.method ) ).toHaveLength( 0 );
+
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	await screen.findByText(
+		'The new address is ready. The old address no longer works.'
+	);
+	expect( field ).toHaveValue( NEW_URL );
+	expect( feedCalls().filter( ( c ) => c.method === 'POST' ) ).toHaveLength(
+		1
+	);
+} );
+
+test( 'calendar_renew_failure_keeps_the_address', async () => {
+	withCalendar(
+		{ calendarFeedOn: true },
+		{
+			renew: () =>
+				Promise.reject( {
+					code: 'mhmtemzilo_invalid_state',
+					message: 'The calendar subscription is switched off.',
+				} ),
+		}
+	);
+	render( <App /> );
+	const field = await urlField();
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	expect(
+		await screen.findByText( 'The calendar subscription is switched off.' )
+	).toBeInTheDocument();
+	expect( field ).toHaveValue( FEED_URL );
+	expect(
+		screen.queryByText( /The new address is ready/ )
+	).not.toBeInTheDocument();
+} );
+
+test( 'calendar_late_answer_does_not_bring_the_old_address_back', async () => {
+	let answer;
+	let first = true;
+	withCalendar(
+		{ calendarFeedOn: true },
+		{
+			get: () => {
+				if ( first ) {
+					first = false;
+					return Promise.resolve( { url: FEED_URL } );
+				}
+				return new Promise( ( resolve ) => ( answer = resolve ) );
+			},
+		}
+	);
+	render( <App /> );
+	const field = await urlField();
+	fireEvent.click( screen.getByRole( 'button', { name: 'Save settings' } ) );
+	await waitFor( () => expect( answer ).toBeDefined() );
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	await waitFor( () => expect( field ).toHaveValue( NEW_URL ) );
+	await act( async () => answer( { url: FEED_URL } ) );
+	expect( field ).toHaveValue( NEW_URL );
+} );
+
+test( 'calendar_address_error', async () => {
+	withCalendar(
+		{ calendarFeedOn: true },
+		{ get: () => Promise.reject( { message: 'No connection.' } ) }
+	);
+	render( <App /> );
+	const error = await screen.findByText( 'No connection.' );
+	expect( error.closest( '.mhmui-widget' ) ).toHaveTextContent(
+		'Calendar subscription'
+	);
+	expect(
+		screen.queryByLabelText( 'Secret calendar address' )
+	).not.toBeInTheDocument();
+	expect( screen.getByLabelText( FEED_ON ) ).toBeEnabled();
+	expect(
+		screen.getByRole( 'button', { name: 'Save settings' } )
+	).toBeEnabled();
 } );

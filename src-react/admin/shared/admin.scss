@@ -470,7 +470,111 @@
 	}
 }
 
+/* Settings: calendar subscription (1.5.0 canvas). */
+.mhmtemzilo-calendar {
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+
+	p {
+		margin: 0;
+	}
+
+	.mhmui-notice {
+		margin: 0;
+	}
+
+	.mhmui-confirm {
+		align-items: flex-start;
+	}
+
+	.mhmui-confirm__prompt {
+		box-sizing: border-box;
+		width: 100%;
+		padding: 12px;
+		border: 1px solid var(--mhmui-border-divider, #dcdcde);
+		border-radius: var(--mhmui-radius, 4px);
+		background: var(--mhmui-neutral-soft, #f6f7f7);
+	}
+}
+
+.mhmtemzilo-calendar__option {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+
+	input[type="checkbox"] {
+		flex: none;
+		margin: 3px 0 0;
+	}
+
+	> div {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+	}
+}
+
+.mhmtemzilo-calendar__option label,
+.mhmtemzilo-calendar__address label {
+	font-weight: 600;
+}
+
+.mhmtemzilo-calendar__address {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.mhmtemzilo-calendar__copy {
+	display: flex;
+	gap: 8px;
+
+	.mhmui-admin & input[type="text"] {
+		flex: 1 1 auto;
+		min-width: 0;
+		margin: 0;
+		background: var(--mhmui-neutral-soft, #f6f7f7);
+		font-family: Consolas, Monaco, monospace;
+		font-size: 12px;
+	}
+
+	.mhmui-button {
+		flex: none;
+	}
+}
+
+.mhmtemzilo-calendar__box {
+	padding: 10px 12px;
+	border-radius: var(--mhmui-radius, 4px);
+	background: var(--mhmui-neutral-soft, #f6f7f7);
+
+	&--info {
+		background: var(--mhmui-info-soft, #e5f0fa);
+	}
+}
+
 @media (max-width: 782px) {
+	.mhmtemzilo-calendar__copy {
+		flex-direction: column;
+
+		/* 16px: iOS zooms the page into any smaller field. */
+		.mhmui-admin & input[type="text"] {
+			min-height: 44px;
+			font-size: 16px;
+		}
+
+		.mhmui-button {
+			justify-content: center;
+			min-height: 44px;
+		}
+	}
+
+	.mhmtemzilo-calendar .mhmui-confirm {
+		align-items: stretch;
+	}
+
 	.mhmui-admin .mhmtemzilo-range input[type="time"],
 	.mhmtemzilo-rule__control input,
 	.mhmtemzilo-rule__control select,

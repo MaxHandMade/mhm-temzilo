@@ -15,6 +15,7 @@ use MhmTemzilo\Availability\RestController as PublicAvailability;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Db\Schema;
+use MhmTemzilo\Front\CalendarFeed;
 use MhmTemzilo\Lifecycle\HoldScheduler;
 use MhmTemzilo\Notify\Contact;
 use MhmTemzilo\Notify\Format;
@@ -357,6 +358,26 @@ final class RestController {
 					'permission_callback' => $perm,
 					'args'                => $rule_args,
 				),
+			)
+		);
+
+		register_rest_route(
+			$ns,
+			self::BASE . '/calendar-feed',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array( self::class, 'get_calendar_feed' ),
+				'permission_callback' => $perm,
+			)
+		);
+
+		register_rest_route(
+			$ns,
+			self::BASE . '/calendar-feed/renew',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'renew_calendar_feed' ),
+				'permission_callback' => $perm,
 			)
 		);
 
@@ -839,6 +860,26 @@ final class RestController {
 			return self::bad_request( $rules );
 		}
 		return new \WP_REST_Response( self::rules_body( $rules ) );
+	}
+
+	/**
+	 * GET /calendar-feed → {url}: gizli takvim adresi, kapalıyken boş. `GET /rules` taşımaz (onu başka ekranlar da okur).
+	 */
+	public static function get_calendar_feed(): \WP_REST_Response {
+		return new \WP_REST_Response( array( 'url' => CalendarFeed::address() ) );
+	}
+
+	/**
+	 * POST /calendar-feed/renew → {url}: yeni adres; eskisi o an çalışmaz olur.
+	 *
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public static function renew_calendar_feed() {
+		$url = CalendarFeed::renew();
+		if ( '' === $url ) {
+			return new \WP_Error( 'mhmtemzilo_invalid_state', __( 'The calendar subscription is switched off.', 'mhm-temzilo' ), array( 'status' => 409 ) );
+		}
+		return new \WP_REST_Response( array( 'url' => $url ) );
 	}
 
 	/**

@@ -9,7 +9,7 @@ namespace MhmTemzilo\Schedule;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- alan adları sözleşmeyle camelCase (spec §5).
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- alan ve yöntem adları sözleşmeyle camelCase (spec §5).
 
 /**
  * Değişmez kural nesnesi; `Rules::load()` ile okunur, `Rules::save()` ile (doğrulanarak) yazılır.
