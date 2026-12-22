@@ -8,7 +8,7 @@ import { api, pageData } from '../../shared/api';
 import { dayNames } from '../../shared/hours';
 import { toMinutes, weekError } from '../../schedule/validate';
 import { PRESETS, presetLabel } from '../presets';
-import { startsFor, weeklyCount } from '../preview';
+import { startsFor, timeText, weeklyCount } from '../preview';
 import PreviewPanel from '../ui/PreviewPanel';
 
 export { dayNames };
@@ -139,7 +139,7 @@ function Preview( { wiz } ) {
 					</div>
 					<div className="mhmtemzilo-hours__starts">
 						{ starts.slice( 0, 9 ).map( ( s ) => (
-							<span key={ s }>{ s }</span>
+							<span key={ s }>{ timeText( s ) }</span>
 						) ) }
 					</div>
 				</>
@@ -159,7 +159,11 @@ function Preview( { wiz } ) {
 				</div>
 				<div>
 					<span>{ __( 'Last start', 'mhm-temzilo' ) }</span>
-					<strong>{ counts.lastStart || '–' }</strong>
+					<strong>
+						{ counts.lastStart
+							? timeText( counts.lastStart )
+							: '–' }
+					</strong>
 				</div>
 			</div>
 		</PreviewPanel>

@@ -114,6 +114,11 @@ class SelfServiceRescheduleTest extends TemziloTestCase {
 		$this->assertSame( $seq + 1, $r->sequence );
 		$this->assertSame( $r->sequence, $res->get_data()['booking']['sequence'] );
 		$this->assertFalse( $res->get_data()['booking']['manage']['reschedule']['allowed'], 'tek değişiklik hakkı kullanıldı' );
+		$booking = $res->get_data()['booking'];
+		$this->assertSame( $booking['date'] . ', ' . $booking['time'], $booking['when'], 'sayfadaki blok yeni saati gösterir' );
+		$this->assertSame( $booking['when'], $booking['current'] );
+		$this->assertStringContainsString( 'November 16, 2026', $booking['cancelDeadline'], 'iptal son anı yeni saatten' );
+		$this->assertSame( $booking['cancelDeadline'], $booking['deadline'], 'yalnız iptal kaldı' );
 
 		$moved = array_values( array_filter( EventLog::for( $id ), static fn( array $e ): bool => 'rescheduled' === $e['type'] ) );
 		$this->assertCount( 1, $moved );

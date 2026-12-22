@@ -660,6 +660,62 @@ test( 'count_update_failure_rolls_back_and_resends', async () => {
 	} );
 } );
 
+test( 'count_is_sent_again_when_it_returns_to_the_cart_quantity_in_flight', async () => {
+	// Cart 2: the first pick sends 1; before the answer the second pick brings the count back to 2.
+	const finish = [];
+	const wait = () => new Promise( ( resolve ) => finish.push( resolve ) );
+	extensionCartUpdate
+		.mockImplementationOnce( wait )
+		.mockImplementationOnce( wait );
+	mockApi();
+	const two = cart( { max: 4, pricing: 'per_slot' } );
+	two.cartItems[ 0 ].quantity = 2;
+	render(
+		<Picker
+			cart={ two }
+			checkoutExtensionData={ { setExtensionData: jest.fn() } }
+		/>
+	);
+	await waitFor( () => timeButton( '10:00' ) );
+	fireEvent.click( timeButton( '10:00' ) );
+	fireEvent.click( timeButton( '11:00' ) );
+	const counts = () =>
+		extensionCartUpdate.mock.calls.map( ( [ call ] ) => call.data.count );
+	await waitFor( () => expect( counts() ).toEqual( [ 1, 2 ] ) );
+	await act( async () => finish.forEach( ( done ) => done() ) );
+	// Settled at 2: going to 1 and back is sent both times.
+	fireEvent.click( timeButton( '11:00' ) );
+	await waitFor( () => expect( counts() ).toEqual( [ 1, 2, 1 ] ) );
+} );
+
+test( 'a_failed_update_keeps_the_quantity_an_earlier_request_set', async () => {
+	// Cart 2 → 1 succeeds, the following 2 fails: the cart is at 1, so choosing two times must be sent again.
+	extensionCartUpdate
+		.mockImplementationOnce( () => Promise.resolve() )
+		.mockImplementationOnce( () =>
+			Promise.reject( { code: 'mhmtemzilo_busy', message: 'x' } )
+		);
+	mockApi();
+	const two = cart( { max: 4, pricing: 'per_slot' } );
+	two.cartItems[ 0 ].quantity = 2;
+	render(
+		<Picker
+			cart={ two }
+			checkoutExtensionData={ { setExtensionData: jest.fn() } }
+		/>
+	);
+	await waitFor( () => timeButton( '10:00' ) );
+	fireEvent.click( timeButton( '10:00' ) );
+	fireEvent.click( timeButton( '11:00' ) );
+	await screen.findByRole( 'alert' );
+	const counts = () =>
+		extensionCartUpdate.mock.calls.map( ( [ call ] ) => call.data.count );
+	expect( counts() ).toEqual( [ 1, 2 ] );
+	fireEvent.click( timeButton( '11:00' ) );
+	fireEvent.click( timeButton( '11:00' ) );
+	await waitFor( () => expect( counts() ).toEqual( [ 1, 2, 2 ] ) );
+} );
+
 test( 'submit_disabled_while_count_update_in_flight', async () => {
 	let finish;
 	extensionCartUpdate.mockImplementationOnce(

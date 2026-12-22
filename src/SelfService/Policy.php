@@ -77,14 +77,15 @@ final class Policy {
 	}
 
 	/**
-	 * Müşterinin kendi yaptığı taşıma sayısı (`rescheduled` olayı, `by = customer`).
+	 * Müşterinin kullandığı değişiklik hakkı: kendi taşımaları ve yöneticinin "Count this as a change (the customer asked)"
+	 * işaretiyle yaptığı taşımalar. Mağazanın kendi isteğiyle yaptığı (işaretsiz) taşıma hakkı azaltmaz.
 	 *
 	 * @param int $id Rezervasyon.
 	 */
 	public static function customerChanges( int $id ): int {
 		$n = 0;
 		foreach ( EventLog::for( $id ) as $e ) {
-			if ( 'rescheduled' === $e['type'] && 'customer' === ( $e['data']['by'] ?? '' ) ) {
+			if ( 'rescheduled' === $e['type'] && ( 'customer' === ( $e['data']['by'] ?? '' ) || ! empty( $e['data']['counted'] ) ) ) {
 				++$n;
 			}
 		}

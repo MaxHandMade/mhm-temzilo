@@ -44,12 +44,19 @@ $mhmtemzilo_contact_text = __( 'Changes are no longer possible online. Please co
 		'current'        => $mhmtemzilo_i['current'],
 		'deadline'       => $mhmtemzilo_i['deadline'],
 		'cancelDeadline' => $mhmtemzilo_i['cancelDeadline'] ?? '',
+		'refundNote'     => $mhmtemzilo_i['refundNote'] ?? true,
 		'contactUrl'     => $contact_url,
+	);
+	// The script prints these as plain text, so entities ("A &amp; B") become characters first. JSON_HEX_AMP keeps any "&" out
+	// of the attribute: the browser would turn "&quot;" into a bare quote and the JSON would no longer parse.
+	$mhmtemzilo_data = array_map(
+		static fn( $mhmtemzilo_v ) => is_string( $mhmtemzilo_v ) ? html_entity_decode( $mhmtemzilo_v, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : $mhmtemzilo_v,
+		$mhmtemzilo_data
 	);
 	?>
 	<div class="mhmtemzilo-manage" role="group" aria-label="<?php echo esc_attr( $mhmtemzilo_i['when'] ); ?>"
 		data-mode="<?php echo esc_attr( 'link' === $mhmtemzilo_i['state'] ? 'link' : 'manage' ); ?>"
-		data-booking="<?php echo esc_attr( (string) wp_json_encode( $mhmtemzilo_data ) ); ?>"
+		data-booking="<?php echo esc_attr( (string) wp_json_encode( $mhmtemzilo_data, JSON_HEX_AMP ) ); ?>"
 		data-sequence="<?php echo esc_attr( (string) $mhmtemzilo_i['sequence'] ); ?>"
 		data-actions="<?php echo esc_attr( (string) wp_json_encode( $mhmtemzilo_i['actions'] ) ); ?>"
 		data-root="<?php echo esc_url( rest_url() ); ?>"

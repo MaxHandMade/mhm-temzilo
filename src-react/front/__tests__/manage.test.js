@@ -306,6 +306,60 @@ describe( 'manage screen', () => {
 		);
 	} );
 
+	it( 'shows the new time and deadlines in the block and the cancel dialog after a move', async () => {
+		apiFetch.mockImplementation( ( req ) =>
+			req.path.includes( '/slots' )
+				? Promise.resolve( { slots } )
+				: Promise.resolve( {
+						message: 'Your appointment has been moved.',
+						booking: {
+							status: 'confirmed',
+							sequence: 4,
+							date: 'December 16, 2026',
+							time: '12:00–14:00',
+							when: 'December 16, 2026, 12:00–14:00',
+							current: 'December 16, 2026, 12:00–14:00',
+							deadline: 'December 15, 2026, 12:00',
+							cancelDeadline: 'December 15, 2026, 12:00',
+							manage: { cancel: { allowed: true } },
+						},
+					} )
+		);
+		mount( { booking: { ...booking, multi: true } } );
+		expect( screen.getByText( booking.when ) ).toBeInTheDocument();
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Change time' } )
+		);
+		fireEvent.click(
+			await screen.findByRole( 'button', { name: '12:00' } )
+		);
+		fireEvent.click(
+			screen.getByRole( 'button', { name: /^Move to .*12:00$/ } )
+		);
+		expect(
+			await screen.findByText( 'December 16, 2026, 12:00–14:00' )
+		).toBeInTheDocument();
+		expect( screen.queryByText( booking.when ) ).toBeNull();
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Cancel appointment' } )
+		);
+		const dialog = screen.getByRole( 'dialog' );
+		expect( dialog ).toHaveTextContent( 'December 16, 2026, 12:00–14:00' );
+		expect( dialog ).toHaveTextContent(
+			'You can cancel online until December 15, 2026, 12:00.'
+		);
+	} );
+
+	it( 'leaves the refund sentence out when nothing was paid', () => {
+		mount( { booking: { ...booking, refundNote: false } } );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Cancel appointment' } )
+		);
+		expect( screen.getByRole( 'dialog' ) ).not.toHaveTextContent(
+			/refund/i
+		);
+	} );
+
 	it( 'sends auth in the body for guests and expect_sequence on move', async () => {
 		apiFetch.mockImplementation( ( req ) =>
 			req.path.includes( '/slots' )

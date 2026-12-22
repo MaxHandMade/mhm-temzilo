@@ -387,6 +387,33 @@ class QuestionsMetaTest extends TemziloTestCase {
 		$this->assertStringNotContainsString( '<script', $html );
 	}
 
+	/**
+	 * Soru metnindeki HTML varlığı düzenleyicinin verisini bozmaz ve olduğu gibi geri gelir (1.4.0): bozuk JSON'da düzenleyici
+	 * boş açılır, ürün kaydedilince sorular silinirdi.
+	 */
+	public function test_entities_in_a_question_round_trip_through_the_editor_data(): void {
+		global $post;
+		require_once WC_ABSPATH . 'includes/admin/wc-meta-box-functions.php';
+		$q          = $this->q( 'a' );
+		$q['label'] = 'Size &quot;L&quot; &amp; colour?';
+		$id         = $this->product( array( Questions::META => wp_json_encode( array( $q ) ) ) );
+		update_option( 'mhmappt_db_version', '5' );
+		Schema::flushColumnsReady();
+		$stored = Questions::sanitize( get_post_meta( $id, Questions::META, true ) );
+		$this->assertStringContainsString( '&quot;', $stored[0]['label'], 'kurulum: varlık saklanıyor' );
+		$post = get_post( $id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- WC alan yardımcısı $post okur.
+		ob_start();
+		ProductTab::render_panel();
+		$doc = new \DOMDocument();
+		$old = libxml_use_internal_errors( true );
+		$doc->loadHTML( '<?xml encoding="UTF-8">' . ob_get_clean() );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $old );
+		$node = $doc->getElementById( 'mhmtemzilo-questions-root' );
+		$this->assertInstanceOf( \DOMElement::class, $node );
+		$this->assertSame( $stored, json_decode( $node->getAttribute( 'data-questions' ), true ) );
+	}
+
 	public function test_script_enqueued_only_on_product_screen_without_inline_data(): void {
 		$saved                 = $GLOBALS['wp_scripts'] ?? null;
 		$GLOBALS['wp_scripts'] = new \WP_Scripts(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test kendi küresel kaydını kurar ve geri koyar.

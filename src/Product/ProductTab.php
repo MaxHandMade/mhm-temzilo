@@ -176,7 +176,8 @@ final class ProductTab {
 			return;
 		}
 		$list = $post instanceof \WP_Post ? Questions::sanitize( get_post_meta( $post->ID, Questions::META, true ) ) : array();
-		echo '<div id="mhmtemzilo-questions-root" data-questions="' . esc_attr( (string) wp_json_encode( $list, JSON_UNESCAPED_UNICODE ) ) . '"></div>';
+		// JSON_HEX_AMP: `esc_attr` var olan `&quot;`u yeniden kodlamaz; tarayıcı onu çıplak tırnağa çevirir, JSON bozulur, düzenleyici boş açılırdı.
+		echo '<div id="mhmtemzilo-questions-root" data-questions="' . esc_attr( (string) wp_json_encode( $list, JSON_UNESCAPED_UNICODE | JSON_HEX_AMP ) ) . '"></div>';
 		echo '</div>';
 	}
 

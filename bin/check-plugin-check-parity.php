@@ -46,6 +46,11 @@ const EXIT_CLEAN = 0;
 const EXIT_FINDINGS = 1;
 const EXIT_CANNOT_MEASURE = 2;
 
+// Plugin Check translates its messages with the site locale and some checks compare translated text, so the same tree
+// could pass on an English CI and fail on a Turkish dev site. The measurement is always taken in English; the site's own
+// setting is not touched.
+const EN_US = '--exec=WP_CLI::add_wp_hook( "locale", static function () { return "en_US"; }, PHP_INT_MAX );';
+
 // An UNSET variable means "the usual Docker stack"; an explicitly EMPTY one
 // means "WordPress is right here". getenv() returns false when unset and ''
 // when set-but-empty, and those two must not collapse -- ?: would turn the
@@ -238,6 +243,7 @@ if ($rc !== 0) {
 
 $pcArgs = in_wp([
     'php', '-d', 'memory_limit=1024M', $wpBin,
+    EN_US,
     'plugin', 'check', $slug,
     '--categories=plugin_repo',
     '--allow-root',
@@ -380,6 +386,7 @@ if ($vendorPhp) {
 
     [$vRc, $vOut, $vErr] = run_cmd(in_wp([
         'php', '-d', 'memory_limit=1024M', $wpBin,
+        EN_US,
         'plugin', 'check', $vendorSlug,
         '--categories=plugin_repo',
         '--allow-root',

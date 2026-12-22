@@ -302,6 +302,91 @@ class ManageCardTest extends TemziloTestCase {
 		$this->assertStringNotContainsString( 'change the time', $html );
 	}
 
+	/**
+	 * `data-booking`, tarayıcının okuduğu gibi: önce HTML ayrıştırıcı, sonra JSON.
+	 *
+	 * @param string $html Çıktı.
+	 * @return array<string,mixed>
+	 */
+	private function booking_data( string $html ): array {
+		$doc = new \DOMDocument();
+		$old = libxml_use_internal_errors( true );
+		$doc->loadHTML( '<?xml encoding="UTF-8">' . $html );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $old );
+		$node = ( new \DOMXPath( $doc ) )->query( '//*[@data-booking]' )->item( 0 );
+		$this->assertInstanceOf( \DOMElement::class, $node );
+		$data = json_decode( $node->getAttribute( 'data-booking' ), true );
+		$this->assertIsArray( $data, 'data-booking geçerli JSON olmalı: ' . $node->getAttribute( 'data-booking' ) );
+		return $data;
+	}
+
+	/**
+	 * HTML varlığı içeren metin JSON'u bozmaz (1.4.0): `esc_attr` var olan `&quot;`u yeniden kodlamaz, tarayıcı onu çıplak
+	 * tırnağa çevirir ve düğmeler hiç çizilmezdi.
+	 */
+	public function test_entities_in_texts_do_not_break_the_booking_data(): void {
+		$u               = self::factory()->user->create();
+		[ $oid, , $pid ] = $this->member_booking( $u );
+		wp_set_current_user( $u );
+		update_post_meta( $pid, '_mhmappt_policy', 'Say &quot;hi&quot; at the door' );
+		$product = wc_get_product( $pid );
+		$product->set_name( 'Cut &amp; colour' );
+		$product->save();
+		$data = $this->booking_data( $this->manage_html( $oid ) );
+		$this->assertSame( 'Say "hi" at the door', $data['policy'] );
+		$this->assertSame( 'Cut & colour', $data['service'] );
+	}
+
+	/**
+	 * (1.4.0) İlk açık gün yalnız saat seçicinin açılabildiği satırda hesaplanır: bağlantı isteyen misafir ve yalnız iptal
+	 * edebilen müşteri için takvim taranmaz.
+	 */
+	public function test_first_open_day_is_computed_only_when_the_picker_can_open(): void {
+		$scans     = 0;
+		$table     = \MhmTemzilo\Db\Schema::table( 'exceptions' );
+		$count     = static function ( $sql ) use ( &$scans, $table ) {
+			$scans += str_contains( (string) $sql, $table ) ? 1 : 0;
+			return $sql;
+		};
+		[ $guest ] = $this->guest_booking();
+		$u         = self::factory()->user->create();
+		[ $mine ]  = $this->member_booking( $u, array( '2026-11-17T08:00:00Z' ) );
+
+		add_filter( 'query', $count );
+		try {
+			$link  = $this->booking_data( $this->manage_html( $guest ) );
+			$scan1 = $scans;
+			wp_set_current_user( $u );
+			$both  = $this->booking_data( $this->manage_html( $mine ) );
+			$scan2 = $scans;
+			Rules::save( array( 'maxCustomerReschedules' => 0 ) );
+			$scans  = 0;
+			$cancel = $this->booking_data( $this->manage_html( $mine ) );
+		} finally {
+			remove_filter( 'query', $count );
+		}
+		$this->assertSame( '', $link['firstDay'], 'misafir önce bağlantı ister' );
+		$this->assertSame( 0, $scan1 );
+		$this->assertSame( '2026-11-17', $both['firstDay'] );
+		$this->assertGreaterThan( 0, $scan2, 'sayaç gerçekten takvim sorgusunu sayıyor' );
+		$this->assertSame( '', $cancel['firstDay'], 'yalnız iptal' );
+		$this->assertSame( 0, $scans );
+	}
+
+	public function test_refund_sentence_flag_is_off_only_when_nothing_was_paid(): void {
+		$u             = self::factory()->user->create();
+		[ $oid, $ids ] = $this->member_booking( $u );
+		wp_set_current_user( $u );
+		$this->assertTrue( $this->booking_data( $this->manage_html( $oid ) )['refundNote'] );
+		global $wpdb;
+		$wpdb->update( \MhmTemzilo\Db\Schema::table( 'reservations' ), array( 'payment_state' => 'free' ), array( 'id' => $ids[0] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- test: ücretsiz satır.
+		$o = wc_get_order( $oid );
+		$o->set_total( '0' );
+		$o->save();
+		$this->assertFalse( $this->booking_data( $this->manage_html( $oid ) )['refundNote'] );
+	}
+
 	public function test_manage_data_names_the_first_open_day(): void {
 		$u       = self::factory()->user->create();
 		[ $oid ] = $this->member_booking( $u );

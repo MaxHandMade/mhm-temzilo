@@ -49,8 +49,18 @@ class CustomerChangeEmailsTest extends TemziloTestCase {
 		);
 	}
 
+	public function test_pay_on_site_cancel_mail_has_no_refund_sentence(): void {
+		[ , $ids ]  = $this->booked_order( 'cod', 'confirmed', 'on_site', null );
+		$this->sent = array();
+		$this->assertTrue( ReservationRepository::setStatus( $ids[0], 'cancelled', null, array( 'reason' => 'customer' ) ) );
+		$mail = $this->sent_of( 'mhmappt_customer_cancelled' );
+		$this->assertCount( 1, $mail );
+		$this->assertStringContainsString( 'You cancelled your booking.', $mail[0]['body'] );
+		$this->assertStringNotContainsString( 'refund', $mail[0]['body'] );
+	}
+
 	public function test_customer_cancel_mail_only_triggering_row(): void {
-		[ $oid, $ids ] = $this->booked_order( 'cod', 'confirmed', 'on_site', null, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ) );
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ) );
 		$this->assertTrue( ReservationRepository::setStatus( $ids[1], 'cancelled', null, array( 'reason' => 'admin', 'notify' => false ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		$this->sent = array();
 		$this->assertTrue( ReservationRepository::setStatus( $ids[0], 'cancelled', null, array( 'reason' => 'customer' ) ) );
@@ -62,6 +72,43 @@ class CustomerChangeEmailsTest extends TemziloTestCase {
 		$this->assertStringContainsString( 'You cancelled your booking.', $mail[0]['body'] );
 		$this->assertStringContainsString( 'Your payment is not refunded automatically. Please contact the shop about any refund.', $mail[0]['body'] );
 		$this->assertGreaterThan( 0, $oid );
+	}
+
+	public function test_free_booking_cancel_mail_has_no_refund_sentence(): void {
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'free', null );
+		$o             = wc_get_order( $oid );
+		$o->set_total( '0' );
+		$o->save();
+		foreach ( array( 'html', 'plain' ) as $type ) {
+			$r = ReservationRepository::find( $ids[0] );
+			$this->assertNotNull( $r );
+			$html = wc_get_template_html(
+				( 'plain' === $type ? 'emails/plain/' : 'emails/' ) . 'mhmtemzilo-customer-cancelled.php',
+				array(
+					'email_heading'      => 'H',
+					'additional_content' => '',
+					'bookings'           => array( Format::row( $r, $o ) ),
+					'order'              => $o,
+					'order_number'       => (string) $oid,
+					'order_url'          => '',
+					'reason'             => 'customer',
+					'refund_note'        => false,
+					'has_ics'            => false,
+					'sent_to_admin'      => false,
+					'plain_text'         => 'plain' === $type,
+					'email'              => WC()->mailer()->get_emails()['Temzilo_Customer_Cancelled'],
+				),
+				'',
+				MHMTEMZILO_DIR . '/templates/'
+			);
+			$this->assertStringContainsString( 'You cancelled your booking.', $html, $type );
+			$this->assertStringNotContainsString( 'refund', $html, $type );
+		}
+		$this->sent = array();
+		$this->assertTrue( ReservationRepository::setStatus( $ids[0], 'cancelled', null, array( 'reason' => 'customer' ) ) );
+		$mail = $this->sent_of( 'mhmappt_customer_cancelled' );
+		$this->assertCount( 1, $mail );
+		$this->assertStringNotContainsString( 'refund', $mail[0]['body'] );
 	}
 
 	public function test_other_reasons_text_unchanged(): void {
@@ -86,7 +133,8 @@ class CustomerChangeEmailsTest extends TemziloTestCase {
 		$this->assertSame( 'admin@example.org', $cancel[0]['to'] );
 		$this->assertStringContainsString( 'Customer cancelled: ', $cancel[0]['subject'] );
 		$this->assertStringContainsString( '(order #', $cancel[0]['subject'] );
-		$this->assertStringContainsString( 'The customer cancelled this booking. The order itself was not changed; refund it in WooCommerce if needed.', $cancel[0]['body'] );
+		$this->assertStringContainsString( 'The customer cancelled this booking. No payment will be collected on site.', $cancel[0]['body'] );
+		$this->assertStringNotContainsStringIgnoringCase( 'refund', $cancel[0]['body'], 'işletmede ödenecek randevuda iade istenmez' );
 
 		$this->sent = array();
 		$from       = new \DateTimeImmutable( '2026-11-18T08:00:00Z' );
@@ -96,6 +144,22 @@ class CustomerChangeEmailsTest extends TemziloTestCase {
 		$this->assertStringContainsString( 'Customer moved: ', $move[0]['subject'] );
 		$this->assertStringContainsString( 'The customer moved this booking from ' . Format::whenAt( $from ) . ' to ' . Format::when( $r ) . '.', $move[0]['body'] );
 		$this->assertStringNotContainsString( 'refund it in WooCommerce', $move[0]['body'] );
+	}
+
+	public function test_admin_customer_cancel_mail_follows_the_payment_state(): void {
+		[ , $paid ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null );
+		Emails::customerChanged( ReservationRepository::find( $paid[0] ), 'cancel', null );
+		$this->assertStringContainsString( 'The customer paid for this booking. Refund it in WooCommerce if your policy allows it.', $this->sent_of( 'mhmappt_admin_customer_change' )[0]['body'] );
+
+		$this->sent     = array();
+		[ $oid, $free ] = $this->booked_order( 'bacs', 'confirmed', 'free', null, array( '2026-11-17T08:00:00Z' ) );
+		$order          = wc_get_order( $oid );
+		$order->set_total( '0' );
+		$order->save();
+		Emails::customerChanged( ReservationRepository::find( $free[0] ), 'cancel', null );
+		$body = $this->sent_of( 'mhmappt_admin_customer_change' )[0]['body'];
+		$this->assertStringContainsString( 'No payment was taken for this booking, so there is nothing to refund.', $body );
+		$this->assertStringNotContainsString( 'Refund it in WooCommerce', $body );
 	}
 
 	public function test_view_or_change_text_only_when_can_manage(): void {

@@ -14,6 +14,7 @@ use MhmTemzilo\Front\OrderDisplay;
 use MhmTemzilo\Notify\Emails;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\LockBusyException;
+use MhmTemzilo\Reservation\RefundHint;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SameOrderStartException;
@@ -303,17 +304,14 @@ final class RestController {
 
 		// COMMIT sonrası: not, yönetici e-postası, olay. Müşteri iptal e-postası ve hatırlatma durum kancasından gelir.
 		$fresh = ReservationRepository::find( $r->id ) ?? $r;
-		$tail  = 'on_site' === $r->paymentState
-			? __( 'Customer cancelled. No payment will be collected on site.', 'mhm-temzilo' )
-			: __( 'Customer cancelled; refund in WooCommerce if needed.', 'mhm-temzilo' );
 		self::note(
 			$o->get_id(),
 			sprintf(
-				/* translators: 1: payment follow-up sentence, 2: booking ID, 3: appointment date and time. */
-				__( 'MHM Temzilo: %1$s Booking #%2$d (%3$s) was cancelled by the customer.', 'mhm-temzilo' ),
-				$tail,
+				/* translators: 1: booking ID, 2: appointment date and time, 3: sentence about the payment. */
+				__( 'MHM Temzilo: booking #%1$d (%2$s) was cancelled by the customer. %3$s', 'mhm-temzilo' ),
 				$r->id,
-				self::when( $r->startsAt )
+				self::when( $r->startsAt ),
+				RefundHint::sentence( $fresh, $o )
 			)
 		);
 		Emails::customerChanged( $fresh, 'cancel', null );
@@ -416,19 +414,22 @@ final class RestController {
 	}
 
 	/**
-	 * Başarı gövdesi: `{ booking, message }`; `booking` = kart verisi + `sequence` + `manage` (karar özeti).
+	 * Başarı gövdesi: `{ booking, message }`; `booking` = kart verisi + yönet bloğunun saat metinleri + `sequence` + `manage`
+	 * (karar özeti).
 	 *
 	 * @param Reservation $r       Güncel satır.
 	 * @param \WC_Order   $o       Sipariş.
 	 * @param string      $message İleti.
 	 */
 	private static function success( Reservation $r, \WC_Order $o, string $message ): \WP_REST_Response {
-		$booking             = OrderDisplay::cardData( $r, $o );
-		$booking['sequence'] = $r->sequence;
-		$booking['manage']   = array(
-			Policy::CANCEL     => self::summary( Policy::decide( $r, Policy::CANCEL, $o ) ),
-			Policy::RESCHEDULE => self::summary( Policy::decide( $r, Policy::RESCHEDULE, $o ) ),
+		$decisions           = array(
+			Policy::CANCEL     => Policy::decide( $r, Policy::CANCEL, $o ),
+			Policy::RESCHEDULE => Policy::decide( $r, Policy::RESCHEDULE, $o ),
 		);
+		$card                = OrderDisplay::cardData( $r, $o );
+		$booking             = array_merge( $card, OrderDisplay::manageTimes( $r, $card, $decisions ) );
+		$booking['sequence'] = $r->sequence;
+		$booking['manage']   = array_map( array( self::class, 'summary' ), $decisions );
 		return new \WP_REST_Response(
 			array(
 				'booking' => $booking,

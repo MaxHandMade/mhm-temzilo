@@ -344,6 +344,22 @@ class OrderDisplayTest extends TemziloTestCase {
 		$this->assertStringNotContainsString( 'STALE', $html );
 	}
 
+	public function test_label_row_is_dropped_when_every_booking_is_cancelled(): void {
+		list( $oid, $ids ) = $this->booked_order( 'cod', 'confirmed', 'on_site', null );
+		$item              = current( $this->order( $oid )->get_items() );
+		$this->assertInstanceOf( \WC_Order_Item_Product::class, $item );
+		$item->update_meta_data( CheckoutFlow::META_LABEL, '17 Kasim 10:00' );
+		$item->save();
+		$this->assertTrue( ReservationRepository::release( $ids[0], 'cancelled' ) );
+
+		$item = current( $this->order( $oid )->get_items() );
+		$this->assertInstanceOf( \WC_Order_Item_Product::class, $item );
+		$key = static fn( $m ) => $m->key;
+		$this->assertNotContains( CheckoutFlow::META_LABEL, array_map( $key, $item->get_formatted_meta_data() ), 'müşteri boş "Appointment:" görmez' );
+		$this->assertNotContains( CheckoutFlow::META_LABEL, array_map( $key, $item->get_all_formatted_meta_data( '' ) ), 'yönetici listesi de boş satır basmaz' );
+		$this->assertSame( '17 Kasim 10:00', $item->get_meta( CheckoutFlow::META_LABEL ), 'saklı değere dokunulmaz' );
+	}
+
 	public function test_label_falls_back_to_stored_when_item_has_no_reservation(): void {
 		$order = wc_create_order();
 		$order->add_product( wc_get_product( $this->bookable() ), 1 );

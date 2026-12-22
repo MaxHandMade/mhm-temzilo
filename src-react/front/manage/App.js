@@ -52,7 +52,7 @@ function errorText( error ) {
 }
 
 export default function App( {
-	booking,
+	booking: initialBooking,
 	sequence: initialSequence,
 	auth: initialAuth = '',
 	actions: initialActions,
@@ -60,6 +60,9 @@ export default function App( {
 	orderKey = '',
 	expired: initialExpired = false,
 } ) {
+	// After a move the server sends the new time and deadlines; the rest of the booking does not change.
+	const [ times, setTimes ] = useState( {} );
+	const booking = { ...initialBooking, ...times };
 	const [ mode, setMode ] = useState( initialMode );
 	const [ auth, setAuth ] = useState( initialAuth );
 	const [ sequence, setSequence ] = useState( initialSequence );
@@ -146,6 +149,10 @@ export default function App( {
 				? message
 				: `${ message } ${ next.date }, ${ next.time }`.trim();
 		patchCard( booking.index, next );
+		if ( next.when ) {
+			const { when, current, deadline, cancelDeadline } = next;
+			setTimes( { when, current, deadline, cancelDeadline } );
+		}
 		setFailure( '' );
 		setLive( text );
 		setPicked( null );
@@ -429,12 +436,14 @@ export default function App( {
 							{ booking.policy }
 						</p>
 					) : null }
-					<p>
-						{ __(
-							'Cancelling does not refund your payment automatically. Please contact the shop about any refund.',
-							'mhm-temzilo'
-						) }
-					</p>
+					{ false === booking.refundNote ? null : (
+						<p>
+							{ __(
+								'Cancelling does not refund your payment automatically. Please contact the shop about any refund.',
+								'mhm-temzilo'
+							) }
+						</p>
+					) }
 					<div className="mhmtemzilo-appointment__actions">
 						<button
 							type="button"

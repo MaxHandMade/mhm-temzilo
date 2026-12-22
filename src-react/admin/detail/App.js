@@ -412,6 +412,20 @@ export default function App( { id } ) {
 				</Notice>
 			) }
 
+			{ appt.refund_hint && appt.refund_hint.text && (
+				<Notice tone="info">
+					{ appt.refund_hint.text }
+					{ appt.order && appt.order.url && (
+						<>
+							{ ' ' }
+							<a href={ appt.order.url }>
+								{ __( 'Open the order', 'mhm-temzilo' ) }
+							</a>
+						</>
+					) }
+				</Notice>
+			) }
+
 			<DetailLayout
 				asideLabel={ __( 'Change time', 'mhm-temzilo' ) }
 				aside={

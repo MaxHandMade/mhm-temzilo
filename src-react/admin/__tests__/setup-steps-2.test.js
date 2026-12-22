@@ -5,6 +5,7 @@ import '@testing-library/jest-dom';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
+import { getSettings, setSettings } from '@wordpress/date';
 
 import App from '../setup/App';
 import { formatMoney, parseMoney } from '../setup/money';
@@ -72,7 +73,14 @@ function route( request ) {
 const posts = ( path ) =>
 	calls.filter( ( c ) => c.method === 'POST' && c.path.endsWith( path ) );
 
+const siteTimeFormat = ( time ) =>
+	setSettings( {
+		...getSettings(),
+		formats: { ...getSettings().formats, time },
+	} );
+
 beforeEach( () => {
+	siteTimeFormat( 'H:i' );
 	document.documentElement.lang = 'en';
 	calls = [];
 	productError = null;
@@ -690,6 +698,18 @@ test( 'step3_preview_uses_chosen_bookable_products_own_length', async () => {
 	const starts = document.querySelector( '.mhmtemzilo-product__starts' );
 	expect( starts ).toHaveTextContent( '16:00' );
 	expect( starts ).toHaveTextContent( '16:30' );
+} );
+
+test( 'step3_preview_uses_the_site_time_format', async () => {
+	siteTimeFormat( 'g:i a' );
+	openStep( 3 );
+	await screen.findByLabelText( 'Product' );
+	const starts = document.querySelector( '.mhmtemzilo-product__starts' );
+	expect( starts ).toHaveTextContent( '4:00 pm' );
+	expect( starts ).not.toHaveTextContent( '16:00' );
+	expect(
+		screen.getByText( 'Selected' ).parentElement
+	).not.toHaveTextContent( /1[6-9]:/ );
 } );
 
 test( 'step3_preview_uses_store_default_for_a_candidate', async () => {
