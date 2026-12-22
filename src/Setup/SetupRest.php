@@ -114,6 +114,17 @@ final class SetupRest {
 	}
 
 	/**
+	 * Sihirbazın gösterip geri yazdığı fiyat: basit üründe NORMAL fiyat (indirimli fiyat normal fiyatın üzerine yazılmasın).
+	 * Değişken ürünün fiyatı sihirbazca yazılmaz; gösterilen fiyatı döner.
+	 *
+	 * @param \WC_Product $product Ürün.
+	 */
+	private static function editablePrice( \WC_Product $product ): string {
+		$regular = $product->is_type( 'simple' ) ? (string) $product->get_regular_price( 'edit' ) : '';
+		return '' !== $regular ? $regular : (string) $product->get_price();
+	}
+
+	/**
 	 * Ürün özeti (GET /setup ve POST /setup/product ortak biçimi).
 	 *
 	 * @param \WC_Product $product Ürün.
@@ -132,7 +143,7 @@ final class SetupRest {
 			'pricing'     => $b ? $b->pricing : 'per_slot',
 			'editUrl'     => (string) get_edit_post_link( $id, 'raw' ),
 			'permalink'   => (string) get_permalink( $id ),
-			'price'       => (string) $product->get_price(),
+			'price'       => self::editablePrice( $product ),
 			'type'        => $product->get_type(),
 		);
 	}
@@ -243,7 +254,7 @@ final class SetupRest {
 				'name'   => html_entity_decode( $product->get_name(), ENT_QUOTES, 'UTF-8' ),
 				'type'   => $product->get_type(),
 				'status' => $product->get_status(),
-				'price'  => (string) $product->get_price(),
+				'price'  => self::editablePrice( $product ),
 			);
 		}
 		return $out;

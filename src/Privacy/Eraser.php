@@ -8,7 +8,6 @@
 namespace MhmTemzilo\Privacy;
 
 use MhmTemzilo\Checkout\CheckoutFlow;
-use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Reservation\ReservationRepository;
 
 defined( 'ABSPATH' ) || exit;
@@ -56,8 +55,7 @@ final class Eraser {
 	public static function erase( string $email, int $page = 1 ): array {
 		global $wpdb;
 		unset( $page );
-		$res = Schema::table( 'reservations' );
-		$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE customer_email = %s ORDER BY id ASC LIMIT %d', $res, $email, self::PAGE ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon/olay tablolarımız (WP kişisel veri aracı); WordPress API'si yok, tek seferlik sayfalı erişim.
+		$ids = array_slice( Owner::ids( $email ), 0, self::PAGE );
 
 		$removed  = false;
 		$retained = false;

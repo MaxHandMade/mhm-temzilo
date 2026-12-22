@@ -3,6 +3,32 @@
 All notable changes to MHM Temzilo. Versions follow [Semantic Versioning](https://semver.org/). Versions before 1.2.0
 were released under an earlier name; their entries describe them as they shipped, with the old name removed.
 
+## 1.4.1 — 2026-12-22
+
+### Fixed
+- When a cancelled order is paid later, its appointment is booked again if the time is still free, with an order note.
+  If the time is taken, the shop gets a warning email. An appointment that you or the customer cancelled is never
+  booked again, but you are told that money arrived for it, also when only some of the times in the order were
+  cancelled.
+- An order that the shop switches to cash on delivery keeps its appointment.
+- The break between appointments is added once, after the last of the back-to-back times in one order. Until now, two
+  times in a row could not be booked together when a break was set. When the last time is cancelled or moved, the
+  break moves with the run.
+- The setup wizard shows and saves the regular price. A sale price stays as it is.
+- Up to 10 orders waiting for a bank transfer can hold times from the same IP address (it was 2), so customers on a
+  shared network are not turned away. The limits for card payments and for one visitor stay at 2.
+- When the customer's email address, name or phone is corrected in the order, emails, calendar files, the appointments
+  screen and the CSV export use the corrected details. The personal data export and eraser also find the appointment
+  by the corrected email address.
+- On the order payment page, a payment attempt without accepting the terms no longer holds the time.
+- After a product is no longer offered for booking, its existing appointments keep that product's own change and
+  cancel rules.
+- Two change requests sent at the same moment can no longer exceed the number of changes you allow.
+- The CSV export includes all appointments; it used to stop at 10,000 rows without saying so.
+
+### Developers
+- `mhmtemzilo_conflict` can also carry the reason `released_order_active`.
+
 ## 1.4.0 — 2026-12-22
 
 ### Added

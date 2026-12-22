@@ -11,6 +11,7 @@ namespace MhmTemzilo\Tests\Reservation;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Reservation\LockBusyException;
 use MhmTemzilo\Reservation\ReservationRepository;
+use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Support\Clock;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
 
@@ -134,6 +135,35 @@ class ResourceLockTest extends TemziloTestCase {
 		$this->assertBlockedByResourceLock( fn() => ReservationRepository::reclaim( $ids[0] ) );
 		$this->assertSame( 0, $this->occupancy_count() );
 		$this->assertSame( 'expired', ReservationRepository::find( $ids[0] )?->status );
+	}
+
+	/** Mola devri birim sahibini değiştirir: aynı saate katılan başka müşteriyle yarışmasın diye iptal de kilidi bekler. */
+	public function test_freeing_blocked_while_a_break_is_set(): void {
+		Rules::save( array( 'bufferMin' => 15 ) );
+		$ids = ReservationRepository::claim( $this->req( array( 'slots' => array( self::utc( '2026-11-17 07:00:00' ), self::utc( '2026-11-17 07:30:00' ) ) ) ) );
+		$this->assertBlockedByResourceLock( fn() => ReservationRepository::release( $ids[1], 'cancelled' ) );
+		$this->assertBlockedByResourceLock( fn() => ReservationRepository::setStatus( $ids[1], 'expired' ) );
+		$this->assertSame( 'held', ReservationRepository::find( $ids[1] )?->status );
+		$this->assertSame( 4, $this->occupancy_count() );
+	}
+
+	/** Birim bırakmayan geçiş ve molasız mağaza kilidi beklemez. */
+	public function test_other_transitions_do_not_wait(): void {
+		$ids   = ReservationRepository::claim( $this->req() );
+		$name  = self::res_lock();
+		$rival = $this->rival();
+		mysqli_query( $rival, "SELECT GET_LOCK('{$name}', 0)" );
+		$fast = static fn(): int => 1;
+		add_filter( 'mhmtemzilo_lock_timeout', $fast );
+		try {
+			Rules::save( array( 'bufferMin' => 15 ) );
+			$this->assertTrue( ReservationRepository::setStatus( $ids[0], 'confirmed', 'paid' ) );
+			Rules::save( array( 'bufferMin' => 0 ) );
+			$this->assertTrue( ReservationRepository::release( $ids[0], 'cancelled' ) );
+		} finally {
+			remove_filter( 'mhmtemzilo_lock_timeout', $fast );
+			mysqli_close( $rival );
+		}
 	}
 
 	/** Kilit sırası: kaynak kilidi sonda; sipariş kilidi bloklandığında kaynak kilidi hiç alınmamış olmalı. */

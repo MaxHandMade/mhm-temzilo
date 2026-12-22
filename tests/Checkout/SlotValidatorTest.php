@@ -116,8 +116,12 @@ class SlotValidatorTest extends TemziloTestCase {
 				'_mhmappt_max_slots' => '3',
 			)
 		);
-		// 10:00 + 30 dk + 15 dk ara 10:30 birimini kaplar; 10:30 dilimi onunla örtüşür (aksi hâlde kendi 1062'si → yanlış 409).
-		$this->assert_route_error( 'mhmtemzilo_overlap', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ), 2 ) );
+		// Arka arkaya saatlerin arasına mola girmez (K-015).
+		$this->assertCount( 2, SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ), 2 ) );
+		// Boşluk moladan kısaysa ayrı randevudur ve sığmaz (aksi hâlde kendi 1062'si → yanlış 409).
+		Rules::save( array( 'bufferMin' => 45 ) );
+		$this->assert_route_error( 'mhmtemzilo_overlap', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T08:00:00Z' ), 2 ) );
+		Rules::save( array( 'bufferMin' => 15 ) );
 		$this->assertCount( 2, SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T08:00:00Z' ), 2 ) );
 	}
 

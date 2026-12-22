@@ -111,7 +111,8 @@ final class SetupProduct {
 		} elseif ( '' !== $name ) {
 			$product->set_name( $name );
 		}
-		if ( $product->is_type( 'simple' ) ) {
+		// Yalnız normal fiyat, yalnız değiştiyse; indirimli fiyata dokunulmaz.
+		if ( $product->is_type( 'simple' ) && (string) $product->get_regular_price( 'edit' ) !== (string) $price ) {
 			$product->set_regular_price( $price );
 		}
 		$product->set_status( 'publish' );

@@ -27,15 +27,6 @@ final class Policy {
 	public const RESCHEDULE = 'reschedule';
 
 	/**
-	 * Ürün için kendi kendine hizmet açık mı (ürün düzeyi iki yönde baskın).
-	 *
-	 * @param BookableProduct $bp Ürün.
-	 */
-	public static function enabledFor( BookableProduct $bp ): bool {
-		return $bp->selfService ?? Rules::load()->selfServiceOn;
-	}
-
-	/**
 	 * Müşteri e-postasındaki "View or change" bağlantısı için: kendi kendine hizmet açık ve iptal ya da taşıma izinli mi.
 	 * Kapalıyken `decide()` hiç çağrılmaz (e-posta çiziminde süzgeç/okuma yükü olmasın).
 	 *
@@ -43,8 +34,7 @@ final class Policy {
 	 * @param \WC_Order|null $o Sipariş.
 	 */
 	public static function canManage( Reservation $r, ?\WC_Order $o ): bool {
-		$bp = self::product( $r );
-		if ( ! ( null !== $bp ? self::enabledFor( $bp ) : Rules::load()->selfServiceOn ) ) {
+		if ( ! ( self::changeRules( $r )['on'] ?? Rules::load()->selfServiceOn ) ) {
 			return false;
 		}
 		return self::decide( $r, self::CANCEL, $o )->allowed || self::decide( $r, self::RESCHEDULE, $o )->allowed;
@@ -83,13 +73,7 @@ final class Policy {
 	 * @param int $id Rezervasyon.
 	 */
 	public static function customerChanges( int $id ): int {
-		$n = 0;
-		foreach ( EventLog::for( $id ) as $e ) {
-			if ( 'rescheduled' === $e['type'] && ( 'customer' === ( $e['data']['by'] ?? '' ) || ! empty( $e['data']['counted'] ) ) ) {
-				++$n;
-			}
-		}
-		return $n;
+		return EventLog::customerChanges( $id );
 	}
 
 	/**
@@ -116,8 +100,8 @@ final class Policy {
 	 */
 	private static function evaluate( Reservation $r, string $action, ?\WC_Order $o, ?BookableProduct $bp ): Decision {
 		$rules = Rules::load();
-		$on    = null !== $bp ? self::enabledFor( $bp ) : $rules->selfServiceOn;
-		if ( ! $on ) {
+		$own   = self::changeRules( $r );
+		if ( ! ( $own['on'] ?? $rules->selfServiceOn ) ) {
 			return Decision::deny( 'disabled' );
 		}
 		if ( null === $r->orderId || null === $o ) {
@@ -134,15 +118,13 @@ final class Policy {
 			if ( ! $rules->selfCancelOn ) {
 				return Decision::deny( 'disabled' );
 			}
-			$hours = null !== $bp ? $bp->cancelCutoffHours : $rules->cancelCutoffHours;
-			return self::cutoff( $r, $hours );
+			return self::cutoff( $r, $own['cancel'] );
 		}
 		if ( self::RESCHEDULE !== $action ) {
 			return Decision::deny( 'disabled' );
 		}
 
-		$hours    = null !== $bp ? $bp->rescheduleCutoffHours : $rules->rescheduleCutoffHours;
-		$deadline = $r->startsAt->modify( '-' . $hours . ' hours' );
+		$deadline = $r->startsAt->modify( '-' . $own['reschedule'] . ' hours' );
 		if ( Clock::now() > $deadline ) {
 			return Decision::deny( 'past_cutoff', $deadline );
 		}
@@ -178,5 +160,16 @@ final class Policy {
 	private static function product( Reservation $r ): ?BookableProduct {
 		$p = wc_get_product( $r->variationId ? $r->variationId : $r->productId );
 		return $p ? BookableProduct::from( $p ) : null;
+	}
+
+	/**
+	 * Ürünün müşteri değişikliği kuralları: randevuya kapatılmış üründe de kendi ayarı geçer; silinmiş üründe genel ayar.
+	 *
+	 * @param Reservation $r Rezervasyon.
+	 * @return array{on:?bool,cancel:int,reschedule:int}
+	 */
+	private static function changeRules( Reservation $r ): array {
+		$p = wc_get_product( $r->productId );
+		return BookableProduct::changeRules( $p instanceof \WC_Product ? $p : null );
 	}
 }

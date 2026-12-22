@@ -43,6 +43,27 @@ final class Units {
 	}
 
 	/**
+	 * Bir siparişte birlikte alınan dilimlerin birimleri (K-015): bitişinde aynı siparişin sıradaki dilimi başlayan dilim mola
+	 * taşımaz; mola arka arkaya saatlerin sonuna konur. Aralarında boşluk olan dilimler ayrı randevudur, her biri molalıdır.
+	 * Ödeme doğrulaması ve yazma aynı sonucu kullanır.
+	 *
+	 * @param list<\DateTimeImmutable> $starts      Dilim başlangıçları.
+	 * @param int                      $durationMin Süre (dk).
+	 * @param int                      $bufferMin   Ara (dk).
+	 * @return list<list<\DateTimeImmutable>> `$starts` sırasıyla birimler.
+	 */
+	public static function runs( array $starts, int $durationMin, int $bufferMin ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$at = array();
+		foreach ( $starts as $s ) {
+			$at[ $s->getTimestamp() ] = true;
+		}
+		return array_map(
+			static fn( \DateTimeImmutable $s ): array => self::span( $s, $durationMin, isset( $at[ $s->getTimestamp() + $durationMin * MINUTE_IN_SECONDS ] ) ? 0 : $bufferMin ),
+			array_values( $starts )
+		);
+	}
+
+	/**
 	 * [from, to) aralığındaki doluluk, (birim, ebeveyn ürün, başlangıç) üzerinden gruplanmış: TEK sorgu (occupancy ⋈
 	 * reservations, K9; N+1 yok). Müsaitlik bunu `SeatPolicy::seatsLeft`'e verir. Rezervasyonu olmayan (sahipsiz) satırlar
 	 * ürün/başlangıç null grubunda toplanır (yabancı sayılır). Her satır sayılır (süresi geçmiş tutma dahil;

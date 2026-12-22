@@ -9,8 +9,10 @@ namespace MhmTemzilo\Availability;
 
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Product\BookableProduct;
+use MhmTemzilo\Reservation\Breaks;
 use MhmTemzilo\Reservation\Capacity;
 use MhmTemzilo\Reservation\Reservation;
+use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SeatPolicy;
 use MhmTemzilo\Schedule\ExceptionRepository;
 use MhmTemzilo\Schedule\Rules;
@@ -130,7 +132,7 @@ final class SlotCalculator {
 		}
 		$minutes   = self::customerUnits( $r );
 		$limit     = SeatPolicy::limit( $r->capacity, Capacity::forProduct( $p->productId ) );
-		$occupancy = Units::occupancy( $day, $day->modify( '+1 day' )->modify( '+' . $minutes . ' minutes' ), Units::RESOURCE_ID, $r->id );
+		$occupancy = self::withKeptBreak( Units::occupancy( $day, $day->modify( '+1 day' )->modify( '+' . $minutes . ' minutes' ), Units::RESOURCE_ID, $r->id ), $r );
 		$skip      = array( $r->startsAt->getTimestamp() => true );
 		foreach ( $siblingStarts as $sibling ) {
 			$skip[ $sibling->getTimestamp() ] = true;
@@ -158,19 +160,44 @@ final class SlotCalculator {
 	}
 
 	/**
-	 * Taşımada kaplanacak süre (dk) — `ReservationRepository::reschedule()` formülü: tutulan birim sayısı × `Rules::STEP`
-	 * (ara 0; ara eski birimlerde korunur); birimi yoksa süre (+ güncel ara yalnız `conflict` satırda).
+	 * Taşımada kaplanacak süre (dk) — `ReservationRepository::reschedule()` ile aynı kural (`Breaks::movingMinutes`).
 	 *
 	 * @param Reservation $r Rezervasyon.
 	 */
 	public static function customerUnits( Reservation $r ): int {
 		global $wpdb;
 		$held = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE reservation_id = %d', Schema::table( 'occupancy' ), $r->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi doluluk tablomuz; taze okuma gerekir (önbellek birim sayısını bozar).
-		if ( $held > 0 ) {
-			return $held * Rules::STEP;
+		return Breaks::movingMinutes( $r, self::siblings( $r ), $held, Rules::load()->bufferMin );
+	}
+
+	/**
+	 * Aynı siparişin etkin satırları (kendisi dahil).
+	 *
+	 * @param Reservation $r Rezervasyon.
+	 * @return list<Reservation>
+	 */
+	private static function siblings( Reservation $r ): array {
+		return null === $r->orderId ? array() : ReservationRepository::forOrder( $r->orderId, true );
+	}
+
+	/**
+	 * Taşınan satır kalkınca önündeki kardeş saate kalacak mola dolu sayılır (`Breaks::handover`; `reschedule()` ile aynı).
+	 *
+	 * @param array<string,list<array{product_id:?int,starts_at:?string,capacity:?int,seats:int}>> $occupancy Taşınan satır hariç doluluk.
+	 * @param Reservation                                                                          $r         Taşınan rezervasyon.
+	 * @return array<string,list<array{product_id:?int,starts_at:?string,capacity:?int,seats:int}>>
+	 */
+	private static function withKeptBreak( array $occupancy, Reservation $r ): array {
+		$kept = Breaks::handover( $r, self::siblings( $r ), Rules::load()->bufferMin );
+		foreach ( $kept['units'] ?? array() as $unit ) {
+			$occupancy[ $unit ][] = array(
+				'product_id' => $kept['to']->productId,
+				'starts_at'  => $kept['to']->startsAt->format( Units::FORMAT ),
+				'capacity'   => $kept['to']->capacity,
+				'seats'      => 1,
+			);
 		}
-		// `reschedule()` güncel arayı yalnız `conflict` satıra ekler; diğer birimsiz satırlar yalnız süreyi alır.
-		return (int) ( ( $r->endsAt->getTimestamp() - $r->startsAt->getTimestamp() ) / 60 ) + ( 'conflict' === $r->status ? Rules::load()->bufferMin : 0 );
+		return $occupancy;
 	}
 
 	/**
@@ -204,7 +231,7 @@ final class SlotCalculator {
 	 * değilse (K6). `$excludeReservation` birimleri dolu sayılmaz (o randevunun saatini değiştirirken; K4 taşıma kabulü).
 	 *
 	 * @param int      $durationMin        Süre (dk).
-	 * @param int      $bufferMin          Ara (dk).
+	 * @param int      $bufferMin          Ara (dk); saat değişiminde kullanılmaz, satırın taşıyacağı mola hesaplanır.
 	 * @param string   $localDate          Y-m-d (yerel).
 	 * @param int      $excludeReservation Birimleri yok sayılacak rezervasyon (0 = yok).
 	 * @param int      $productId          Ebeveyn ürün (K3 sahipliği; 0 = bilinmiyor → her doluluk yabancı).
@@ -218,7 +245,11 @@ final class SlotCalculator {
 		if ( ! $day || $durationMin < Rules::STEP ) {
 			return array();
 		}
+		$moving    = $excludeReservation > 0 ? ReservationRepository::find( $excludeReservation ) : null;
+		$bufferMin = $moving ? max( 0, self::customerUnits( $moving ) - $durationMin ) : $bufferMin;
 		$occupancy = Units::occupancy( $day, $day->modify( '+1 day' )->modify( '+' . ( $durationMin + $bufferMin ) . ' minutes' ), Units::RESOURCE_ID, $excludeReservation );
+		$in_place  = $occupancy;
+		$occupancy = $moving ? self::withKeptBreak( $occupancy, $moving ) : $occupancy;
 		$current   = $current ?? ( $productId > 0 ? Capacity::forProduct( $productId ) : 1 );
 		$limit     = SeatPolicy::limit( $capacity ?? $current, $current );
 		$now       = Clock::now()->getTimestamp();
@@ -230,7 +261,9 @@ final class SlotCalculator {
 				if ( ! $start || $start->getTimestamp() < $now ) {
 					continue;
 				}
-				$left = SeatPolicy::seatsLeft( $productId, $start, self::unit_keys( $start, $durationMin, $bufferMin ), $occupancy, $limit, true );
+				// Kendi saatinde kalırsa molası değişmez (`reschedule()` ile aynı); çakışan satırın birimi yoktur, mola da ister.
+				$stays = null !== $moving && $moving->isActive() && $start->getTimestamp() === $moving->startsAt->getTimestamp();
+				$left  = SeatPolicy::seatsLeft( $productId, $start, self::unit_keys( $start, $durationMin, $stays ? 0 : $bufferMin ), $stays ? $in_place : $occupancy, $limit, true );
 				if ( $left > 0 ) {
 					$out[] = array(
 						'start'     => $start->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),

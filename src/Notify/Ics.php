@@ -61,12 +61,13 @@ final class Ics {
 			$lines[] = 'LOCATION:' . self::text( $r->locationText );
 		}
 		$lines[] = 'ORGANIZER;CN=' . self::param( '' !== $org_name ? $org_name : $host ) . ':mailto:' . $org_mail;
-		if ( '' !== $r->customerEmail && is_email( $r->customerEmail ) ) {
+		$who     = Contact::of( $r );
+		if ( is_email( $who['email'] ) ) {
 			$attendee = 'ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=FALSE';
-			if ( '' !== $r->customerName ) {
-				$attendee .= ';CN=' . self::param( $r->customerName );
+			if ( '' !== $who['name'] ) {
+				$attendee .= ';CN=' . self::param( $who['name'] );
 			}
-			$lines[] = $attendee . ':mailto:' . $r->customerEmail;
+			$lines[] = $attendee . ':mailto:' . $who['email'];
 		}
 		$lines[] = 'STATUS:' . ( $cancel ? 'CANCELLED' : 'CONFIRMED' );
 		$lines[] = 'TRANSP:OPAQUE';

@@ -973,4 +973,64 @@ class ReservationConcurrencyTest extends TemziloTestCase {
 		$this->assertSame( 1, ReservationRepository::refreshHold( 501, self::utc( '2026-11-10 13:30:00' ) ) );
 		$this->assertSame( '2026-11-10 13:30:00', ReservationRepository::find( $ids[0] )?->holdExpiresAt?->format( 'Y-m-d H:i:s' ) );
 	}
+
+	/**
+	 * Tek IP'den tutma: istenen ödeme durumu, oturum başına ayrı sipariş.
+	 *
+	 * @param int    $pid     Ürün.
+	 * @param int    $n       Sıra (saat ve sipariş).
+	 * @param string $payment Ödeme durumu.
+	 * @param string $session Oturum.
+	 */
+	private function ip_hold( int $pid, int $n, string $payment, string $session ): void {
+		ReservationRepository::claim(
+			array(
+				'product_id'      => $pid,
+				'order_id'        => 91000 + $n,
+				'slots'           => array( ( new \DateTimeImmutable( '2026-11-18T00:00:00Z' ) )->modify( '+' . ( 30 * $n ) . ' minutes' ) ),
+				'duration'        => 30,
+				'status'          => 'held',
+				'payment_state'   => $payment,
+				'hold_expires_at' => \MhmTemzilo\Support\Clock::now()->modify( '+24 hours' ),
+				'session_hash'    => md5( $session ),
+				'ip_hash'         => md5( '203.0.113.7' ),
+			)
+		);
+	}
+
+	public function test_waiting_transfers_do_not_block_other_customers_behind_the_same_ip(): void {
+		$this->ip_hold( 1, 1, 'awaiting_transfer', 'a' );
+		$this->ip_hold( 1, 2, 'awaiting_transfer', 'b' );
+		$this->ip_hold( 1, 3, 'pending', 'c' );
+		$this->ip_hold( 1, 4, 'pending', 'd' );
+		try {
+			$this->ip_hold( 1, 5, 'pending', 'e' );
+			$this->fail( 'kart tutmasında IP sınırı 2' );
+		} catch ( HoldQuotaException $e ) {
+			$this->assertSame( 'mhmtemzilo_hold_quota', $e->getMessage() );
+		}
+		for ( $n = 6; $n <= 13; $n++ ) {
+			$this->ip_hold( 1, $n, 'awaiting_transfer', 's' . $n );
+		}
+		$this->expectException( HoldQuotaException::class );
+		$this->ip_hold( 1, 14, 'awaiting_transfer', 'son' ); // On birinci havale.
+	}
+
+	/** Kart gibi başlayıp havaleye dönen siparişler (özel EFT yöntemi) sınırı atlatamaz. */
+	public function test_orders_that_turn_into_transfers_still_meet_the_ip_limit(): void {
+		for ( $n = 1; $n <= 10; $n++ ) {
+			$this->ip_hold( 1, $n, 'pending', 's' . $n );
+			$id = ReservationRepository::forOrder( 91000 + $n )[0]->id;
+			$this->assertTrue( ReservationRepository::setStatus( $id, 'held', 'awaiting_transfer' ) );
+		}
+		$this->expectException( HoldQuotaException::class );
+		$this->ip_hold( 1, 11, 'pending', 'son' );
+	}
+
+	public function test_session_quota_counts_every_kind_of_hold(): void {
+		$this->ip_hold( 1, 1, 'awaiting_transfer', 'ayni' );
+		$this->ip_hold( 1, 2, 'awaiting_transfer', 'ayni' );
+		$this->expectException( HoldQuotaException::class );
+		$this->ip_hold( 1, 3, 'awaiting_transfer', 'ayni' );
+	}
 }

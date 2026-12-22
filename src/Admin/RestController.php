@@ -16,6 +16,7 @@ use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Lifecycle\HoldScheduler;
+use MhmTemzilo\Notify\Contact;
 use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\Capacity;
@@ -975,6 +976,7 @@ final class RestController {
 		$key     = $r->productId . '|' . $r->startsAt->setTimezone( $utc )->format( 'Y-m-d H:i:s' );
 		$local   = $r->startsAt->setTimezone( wp_timezone() );
 		$order   = null;
+		$who     = Contact::of( $r );
 		if ( null !== $r->orderId ) {
 			$wc    = wc_get_order( $r->orderId );
 			$order = array(
@@ -993,9 +995,9 @@ final class RestController {
 				'name' => self::productName( $r ),
 			),
 			'customer'      => array(
-				'name'  => $r->customerName,
-				'phone' => $r->customerPhone,
-				'email' => $r->customerEmail,
+				'name'  => $who['name'],
+				'phone' => $who['phone'],
+				'email' => $who['email'],
 			),
 			'status'        => $r->status,
 			'payment_state' => $r->paymentState,

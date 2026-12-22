@@ -7,7 +7,7 @@ Requires PHP: 8.1
 Requires Plugins: woocommerce
 WC requires at least: 11.2
 WC tested up to: 11.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -167,6 +167,19 @@ To build the plugin from source, from a clean checkout run:
 
 == Changelog ==
 
+= 1.4.1 - 2026-12-22 =
+* Fixed: when a cancelled order is paid later, its appointment is booked again if the time is still free, with an order note. If the time is taken, the shop gets a warning email. An appointment that you or the customer cancelled is never booked again, but you are told that money arrived for it, also when only some of the times in the order were cancelled.
+* Fixed: an order that the shop switches to cash on delivery keeps its appointment.
+* Fixed: the break between appointments is added once, after the last of the back-to-back times in one order. Until now, two times in a row could not be booked together when a break was set. When the last time is cancelled or moved, the break moves with the run.
+* Fixed: the setup wizard shows and saves the regular price. A sale price stays as it is.
+* Fixed: up to 10 orders waiting for a bank transfer can hold times from the same IP address (it was 2), so customers on a shared network are not turned away. The limits for card payments and for one visitor stay at 2.
+* Fixed: when the customer's email address, name or phone is corrected in the order, emails, calendar files, the appointments screen and the CSV export use the corrected details. The personal data export and eraser also find the appointment by the corrected email address.
+* Fixed: on the order payment page, a payment attempt without accepting the terms no longer holds the time.
+* Fixed: after a product is no longer offered for booking, its existing appointments keep that product's own change and cancel rules.
+* Fixed: two change requests sent at the same moment can no longer exceed the number of changes you allow.
+* Fixed: the CSV export includes all appointments; it used to stop at 10,000 rows without saying so.
+* Developers: `mhmtemzilo_conflict` can also carry the reason `released_order_active`.
+
 = 1.4.0 - 2026-12-22 =
 * New: after a cancellation, the shop email, the order note and the appointment screen say whether the customer paid, was going to pay on site or paid nothing, and name the booking's share of a paid order when it can be worked out. Temzilo never creates a refund.
 * New: the screen of a cancelled, paid appointment links to the order until you refund it.
@@ -187,30 +200,12 @@ To build the plugin from source, from a clean checkout run:
 * Fixed: the "Awaiting payment" counter on the Appointments screen is now called "Awaiting transfer"; it counts held bank transfers only.
 * Developers: the `mhmtemzilo_availability_slot` filter also receives `end`, the end time in the site's time format.
 
-= 1.3.0 - 2026-12-06 =
-* New: customers can change the time or cancel a confirmed appointment on their order page (guests get a one-time link by email). Off by default; you set the cut-off hours and the number of changes under Temzilo → Settings, and can override them per product. The shop is told by email.
-* New: booking questions. Add up to 10 questions to a product (text, long text, choice, checkbox). Answers are saved with the booking and shown in the shop and customer emails, the appointment detail, the order box, the appointment card and the CSV export.
-* New: booking answers are covered by the WordPress personal data export, erasure and the retention period, and are removed when "Delete all Temzilo data when the plugin is deleted" is on.
-* Changed: orders with a zero total show the payment state "Free" instead of "Paid".
-* Changed: Turkish and Dutch translations follow the WordPress glossaries more closely.
-* Changed: updated build tooling (no change for the shop).
-* Note: email templates overridden in a theme keep working but do not show the answers until you copy the new `mhmtemzilo-booking-details.php`.
-
-= 1.2.1 - 2026-11-30 =
-* New: first release on WordPress.org.
-* New: French (fr_FR), Portuguese (Brazil, pt_BR), Italian (it_IT), Dutch (nl_NL) and Polish (pl_PL) translations bundled next to Turkish, German and Spanish.
-
-= 1.2.0 - 2026-11-30 =
-* New: first public release as MHM Temzilo (slug mhm-temzilo), published on GitHub.
-* New: capacity per product. Up to 50 customers can book the same time; the time picker shows the seats left, and the Appointments list shows booked and total seats. Lowering the capacity keeps existing bookings and blocks new ones above the limit.
-* New: German (de_DE) and Spanish (es_ES) translations bundled next to Turkish.
-* Changed: when two customers take the last seat at the same moment, one gets it and the other sees that the time was just taken, never an error page.
-* Changed: the calendar file attached to emails is written with the WordPress file system API; a failure is logged and the email is still sent.
-* Changed: stricter escaping and request handling on the admin screens and the calendar file link.
-
-Earlier versions were distributed privately under a different name. Version 1.2.0 and later install fresh: they do not read their data.
+Older versions are listed in the [full changelog](https://github.com/MaxHandMade/mhm-temzilo/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 1.4.1 =
+Customers can book back-to-back times when you use a break, and a cancelled order that is paid later gets its appointment back or a warning. No database change.
 
 = 1.4.0 =
 After a cancellation the shop sees whether money has to go back and how much. Also fixes missing change and cancel buttons when a policy text contains an HTML entity.

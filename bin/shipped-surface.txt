@@ -140,6 +140,7 @@ src/Lifecycle/GatewayNotice.php
 src/Lifecycle/HoldScheduler.php
 src/Lifecycle/OrderPayGuard.php
 src/Lifecycle/PaymentListener.php
+src/Notify/Contact.php
 src/Notify/Email/AdminConflict.php
 src/Notify/Email/AdminCustomerChange.php
 src/Notify/Email/AdminNew.php
@@ -157,12 +158,15 @@ src/Plugin.php
 src/Privacy/Anonymiser.php
 src/Privacy/Eraser.php
 src/Privacy/Exporter.php
+src/Privacy/Owner.php
 src/Privacy/Retention.php
 src/Product/BookableProduct.php
 src/Product/CapacityNotice.php
 src/Product/ProductTab.php
 src/Product/Questions.php
+src/Reservation/Breaks.php
 src/Reservation/Capacity.php
+src/Reservation/ChangesUsedException.php
 src/Reservation/EventLog.php
 src/Reservation/HoldQuotaException.php
 src/Reservation/LockBusyException.php

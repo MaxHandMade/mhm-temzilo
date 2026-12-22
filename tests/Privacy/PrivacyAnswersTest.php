@@ -330,9 +330,18 @@ class PrivacyAnswersTest extends TemziloTestCase {
 		for ( $i = 0; $i < Exporter::PAGE + 1; $i++ ) {
 			$want[] = 'mhmtemzilo-unbooked-answers-' . $this->make_order( $email );
 		}
-		// Satırlı sipariş (en yüksek no): aday sayılır ama elenir; rezervasyon başka e-postada, akışı kaydırmaz.
+		// Satırlı sipariş (en yüksek no): aday sayılır ama elenir; satırın kişi bilgisi silinmiş, akışı kaydırmaz.
 		$booked = $this->make_order( $email );
-		$this->make_row( $booked, 'baska-kisi@example.test' );
+		$row    = $this->make_row( $booked, $email );
+		$GLOBALS['wpdb']->update(
+			Schema::table( 'reservations' ),
+			array(
+				'customer_name'  => '',
+				'customer_email' => '',
+				'customer_phone' => '',
+			),
+			array( 'id' => $row )
+		);
 
 		$p1 = Exporter::export( $email, 1 );
 		$this->assertFalse( $p1['done'] );

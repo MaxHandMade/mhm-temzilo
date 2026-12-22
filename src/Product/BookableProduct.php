@@ -11,7 +11,7 @@ use MhmTemzilo\Schedule\Rules;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase, WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- alan adları sözleşmeyle camelCase (spec §5).
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase, WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- alan ve yöntem adları sözleşmeyle camelCase (spec §5).
 
 /**
  * Bookable yerel tarihler: `bugün_yerel … bugün_yerel + horizonDays` (takvim günü, uçlar dahil); `leadHours` saat cinsinden anlıktır.
@@ -55,6 +55,30 @@ final class BookableProduct {
 	) {}
 
 	/**
+	 * Müşterinin kendi değişikliği için ürün ayarları. Ürünün randevulu olup olmadığına BAKMAZ: satışa kapatılan ürünün
+	 * verilmiş randevularında da mağazanın bu ürün için koyduğu kural geçer.
+	 *
+	 * @param \WC_Product|null $owner Ürün (varyasyonda ebeveyn); null = silinmiş, genel ayarlar.
+	 * @return array{on:?bool,cancel:int,reschedule:int} `on` null = genel ayar.
+	 */
+	public static function changeRules( ?\WC_Product $owner ): array {
+		$rules = Rules::load();
+		if ( null === $owner ) {
+			return array(
+				'on'         => null,
+				'cancel'     => $rules->cancelCutoffHours,
+				'reschedule' => $rules->rescheduleCutoffHours,
+			);
+		}
+		$self = (string) $owner->get_meta( '_mhmappt_self_service' );
+		return array(
+			'on'         => 'yes' === $self ? true : ( 'no' === $self ? false : null ),
+			'cancel'     => min( 720, max( 0, self::int_meta( $owner, '_mhmappt_cancel_cutoff_hours', $rules->cancelCutoffHours ) ) ),
+			'reschedule' => min( 720, max( 0, self::int_meta( $owner, '_mhmappt_reschedule_cutoff_hours', $rules->rescheduleCutoffHours ) ) ),
+		);
+	}
+
+	/**
 	 * Ürün randevulu değilse null. Varyasyon ebeveynin metasını kullanır.
 	 *
 	 * @param \WC_Product $p Ürün veya varyasyon.
@@ -93,10 +117,7 @@ final class BookableProduct {
 		$lead    = max( 0, self::int_meta( $owner, '_mhmappt_lead_hours', $rules->leadHours ) );
 		$horizon = min( 62, max( 1, self::int_meta( $owner, '_mhmappt_horizon_days', $rules->horizonDays ) ) );
 
-		$self_meta = (string) $owner->get_meta( '_mhmappt_self_service' );
-		$self      = 'yes' === $self_meta ? true : ( 'no' === $self_meta ? false : null );
-		$cancel_h  = min( 720, max( 0, self::int_meta( $owner, '_mhmappt_cancel_cutoff_hours', $rules->cancelCutoffHours ) ) );
-		$resched_h = min( 720, max( 0, self::int_meta( $owner, '_mhmappt_reschedule_cutoff_hours', $rules->rescheduleCutoffHours ) ) );
+		$change = self::changeRules( $owner );
 
 		return new self(
 			$owner->get_id(),
@@ -109,9 +130,9 @@ final class BookableProduct {
 			$lead,
 			$horizon,
 			$policy,
-			$self,
-			$cancel_h,
-			$resched_h,
+			$change['on'],
+			$change['cancel'],
+			$change['reschedule'],
 			Questions::forProduct( $owner->get_id() )
 		);
 	}

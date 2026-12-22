@@ -70,10 +70,9 @@ final class SlotValidator {
 		}
 		self::assertQuantity( $p, $count, $lineQty );
 
-		$buffer = Rules::load()->bufferMin;
-		$units  = array();
-		foreach ( $slots as $slot ) {
-			foreach ( Units::span( $slot, $p->durationMin, $buffer ) as $unit ) {
+		$units = array();
+		foreach ( Units::runs( $slots, $p->durationMin, Rules::load()->bufferMin ) as $span ) {
+			foreach ( $span as $unit ) {
 				$key = $unit->format( Units::FORMAT );
 				if ( isset( $units[ $key ] ) ) {
 					throw self::fail( 'mhmtemzilo_overlap', esc_html__( 'The chosen times overlap each other.', 'mhm-temzilo' ) );

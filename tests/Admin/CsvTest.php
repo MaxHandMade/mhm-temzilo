@@ -245,4 +245,26 @@ class CsvTest extends TemziloTestCase {
 		$this->assertSame( '0555 111 22 33', $rows[4][4], 'boşluklu değer zaten metin' );
 		$this->assertStringContainsString( ';"=""05551112233""";', $csv, 'ham CSV: tırnaklı hücre' );
 	}
+
+	/**
+	 * Satır sınırı yok: birden çok sayfa, sayfa sınırında aynı başlangıçlı satırlar; kayıp ve yineleme yok.
+	 */
+	public function test_export_has_no_row_cap(): void {
+		global $wpdb;
+		$t     = \MhmTemzilo\Db\Schema::table( 'reservations' );
+		$total = 10050;
+		for ( $at = 0; $at < $total; $at += 670 ) {
+			$rows = array();
+			$end  = min( $total, $at + 670 );
+			for ( $n = $at; $n < $end; $n++ ) {
+				$rows[] = $wpdb->prepare( "(1, 0, '', %s, %s, 'completed', 'manual', '', %s, 'x', %s, '2026-01-01 00:00:00', '2026-01-01 00:00:00', 1)", gmdate( 'Y-m-d H:i:s', 1767225600 + 3600 * intdiv( $n, 7 ) ), gmdate( 'Y-m-d H:i:s', 1767227400 + 3600 * intdiv( $n, 7 ) ), 'K' . $n, md5( (string) $n ) );
+			}
+			$wpdb->query( "INSERT INTO $t (product_id, variation_id, location_text, starts_at, ends_at, status, payment_state, customer_email, customer_name, product_name, token, created_at, updated_at, capacity) VALUES " . implode( ',', $rows ) ); // phpcs:ignore WordPress.DB -- test verisi.
+			$this->assertSame( '', $wpdb->last_error );
+		}
+		$names = array_column( array_slice( self::parse( Csv::build( array() ) ), 1 ), 3 );
+		$this->assertCount( $total, $names );
+		$this->assertCount( $total, array_unique( $names ) );
+		$this->assertSame( array( 'K0', 'K' . ( $total - 1 ) ), array( $names[0], $names[ $total - 1 ] ), 'başlangıca göre artan' );
+	}
 }

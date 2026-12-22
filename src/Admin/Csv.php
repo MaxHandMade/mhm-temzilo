@@ -9,6 +9,7 @@ namespace MhmTemzilo\Admin;
 
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Front\OrderDisplay;
+use MhmTemzilo\Notify\Contact;
 use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
@@ -26,6 +27,9 @@ final class Csv {
 	public const BOM = "\xEF\xBB\xBF";
 
 	private const SEPARATOR = ';';
+
+	/** Tek sorguda okunan satır. */
+	private const PAGE = 1000;
 
 	/** Hücre başında her zaman önek gerektiren denetim karakterleri (spec: sekme, CR; ayrıca LF). */
 	private const CONTROL_LEADS = array( "\t", "\r", "\n" );
@@ -50,14 +54,26 @@ final class Csv {
 
 		$extra = self::extraColumns();
 		$lines = array( self::line( array_merge( self::headers(), array_keys( $extra ) ) ) );
-		foreach ( ReservationRepository::exportRows( $from, $to ) as $r ) {
-			$cells                    = array_map( array( self::class, 'cell' ), self::row( $r ) );
-			$cells[ self::PHONE_COL ] = self::phoneCell( $r->customerPhone ) ?? $cells[ self::PHONE_COL ];
-			foreach ( $extra as $make ) {
-				$cells[] = self::cell( self::extraValue( $make, $r ) );
+		wp_raise_memory_limit( 'admin' );
+		$last = null;
+		do {
+			$page = ReservationRepository::exportRows( $from, $to, self::PAGE, $last );
+			foreach ( $page as $r ) {
+				$row                      = self::row( $r );
+				$cells                    = array_map( array( self::class, 'cell' ), $row );
+				$cells[ self::PHONE_COL ] = self::phoneCell( $row[ self::PHONE_COL ] ) ?? $cells[ self::PHONE_COL ];
+				foreach ( $extra as $make ) {
+					$cells[] = self::cell( self::extraValue( $make, $r ) );
+				}
+				$lines[] = implode( self::SEPARATOR, $cells );
+				$last    = $r;
 			}
-			$lines[] = implode( self::SEPARATOR, $cells );
-		}
+			$full = count( $page ) === self::PAGE;
+			// Satır başına yüklenen siparişler bellekte birikmesin (kalıcı nesne önbelleğine dokunmaz).
+			if ( $full && wp_cache_supports( 'flush_runtime' ) ) {
+				wp_cache_flush_runtime();
+			}
+		} while ( $full );
 		return self::BOM . implode( "\r\n", $lines ) . "\r\n";
 	}
 
@@ -192,13 +208,14 @@ final class Csv {
 	 */
 	private static function row( Reservation $r ): array {
 		$local = $r->startsAt->setTimezone( wp_timezone() );
+		$who   = Contact::of( $r );
 		return array(
 			$local->format( 'Y-m-d' ),
 			$local->format( 'H:i' ),
 			RestController::productName( $r ),
-			$r->customerName,
-			$r->customerPhone,
-			$r->customerEmail,
+			$who['name'],
+			$who['phone'],
+			$who['email'],
 			OrderDisplay::statusLabel( $r->status ),
 			self::paymentLabel( $r->paymentState ),
 			self::orderNumber( $r ),

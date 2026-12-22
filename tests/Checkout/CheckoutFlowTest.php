@@ -349,12 +349,30 @@ class CheckoutFlowTest extends TemziloTestCase {
 			),
 			2
 		);
-		$res = $this->checkout( array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ) );
-		$this->assertSame( 400, $res->get_status() );
-		$this->assertSame( 'mhmtemzilo_overlap', self::code( $res ) );
 		$res = $this->checkout( array( self::T10, self::T10 ) );
 		$this->assertSame( 'mhmtemzilo_duplicate', self::code( $res ) );
+		\MhmTemzilo\Schedule\Rules::save( array( 'bufferMin' => 45 ) );
+		// 10:00–10:30 ve 11:00: arada boşluk var, 45 dk mola 11:00'i örter.
+		$res = $this->checkout( array( '2026-11-17T07:00:00Z', '2026-11-17T08:00:00Z' ) );
+		$this->assertSame( 400, $res->get_status() );
+		$this->assertSame( 'mhmtemzilo_overlap', self::code( $res ) );
 		$this->assertSame( 0, self::rows( 'reservations' ) );
+	}
+
+	public function test_back_to_back_slots_take_one_break_at_the_end(): void {
+		\MhmTemzilo\Schedule\Rules::save( array( 'bufferMin' => 15 ) );
+		$this->cart(
+			$this->bookable(
+				array(
+					'_mhmappt_pricing'   => 'per_slot',
+					'_mhmappt_max_slots' => '3',
+				)
+			),
+			2
+		);
+		$oid = $this->order_id( $this->checkout( array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ) ) );
+		$this->assertCount( 2, $this->res( $oid ) );
+		$this->assertSame( 5, self::rows( 'occupancy' ), '2 + 2 birim ve sonda tek mola' );
 	}
 
 	public function test_too_many_slots_rejected_by_schema(): void {
