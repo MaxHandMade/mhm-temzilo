@@ -78,6 +78,8 @@ final class RestController {
 		'cancelCutoffHours'      => 'integer',
 		'rescheduleCutoffHours'  => 'integer',
 		'maxCustomerReschedules' => 'integer',
+		'calendarFeedOn'         => 'boolean',
+		'calendarFeedNames'      => 'boolean',
 	);
 
 	private const UTC_FMT = 'Y-m-d\TH:i:s\Z';

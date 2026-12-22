@@ -119,4 +119,59 @@ class IcsTest extends TemziloTestCase {
 		$this->expectException( \InvalidArgumentException::class );
 		Ics::build( $this->row( $this->manual_row() ), 'PUBLISH' );
 	}
+
+	/**
+	 * Ortak satır yazımı (kaçış, katlama) takvim aboneliğiyle paylaşılır; müşteriye giden dosya bayt bayt aynı kalır.
+	 */
+	public function test_build_output_is_unchanged(): void {
+		update_option( 'blogname', 'Deneme Atölyesi' );
+		update_option( 'woocommerce_email_from_address', 'magaza@example.test' );
+		$id  = ReservationRepository::claim(
+			array(
+				'product_id'    => $this->bookable(),
+				'product_name'  => 'Uzun süreli danışmanlık, ön görüşme; değerlendirme ve ölçüm çalışması (çevrim içi)',
+				'slots'         => array( new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ),
+				'duration'      => 30,
+				'status'        => 'confirmed',
+				'payment_state' => 'manual',
+				'customer'      => array(
+					'name'  => 'Ali "Veli" Çağ',
+					'email' => 'ali@example.test',
+					'phone' => '05550000000',
+				),
+				'location'      => 'Atölye, Kadıköy',
+				'notify'        => false,
+			)
+		)[0];
+		$r   = $this->row( $id );
+		$lit = static fn( string $method, string $status ): string => implode(
+			"\r\n",
+			array(
+				'BEGIN:VCALENDAR',
+				'VERSION:2.0',
+				'PRODID:-//MHM//Temzilo//EN',
+				'CALSCALE:GREGORIAN',
+				'METHOD:' . $method,
+				'BEGIN:VEVENT',
+				'UID:{token}@example.org',
+				'DTSTAMP:20261116T060000Z',
+				'DTSTART:20261117T070000Z',
+				'DTEND:20261117T073000Z',
+				'SEQUENCE:0',
+				'SUMMARY:Uzun süreli danışmanlık\\, ön görüşme\\; değerlendirme ve ö',
+				' lçüm çalışması (çevrim içi)',
+				'LOCATION:Atölye\\, Kadıköy',
+				'ORGANIZER;CN="Deneme Atölyesi":mailto:magaza@example.test',
+				'ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=FALSE;CN="Ali Veli Çağ":mailto:ali@exa',
+				' mple.test',
+				'STATUS:' . $status,
+				'TRANSP:OPAQUE',
+				'END:VEVENT',
+				'END:VCALENDAR',
+				'',
+			)
+		);
+		$this->assertSame( $lit( 'REQUEST', 'CONFIRMED' ), str_replace( $r->token, '{token}', Ics::build( $r, 'REQUEST' ) ) );
+		$this->assertSame( $lit( 'CANCEL', 'CANCELLED' ), str_replace( $r->token, '{token}', Ics::build( $r, 'CANCEL' ) ) );
+	}
 }

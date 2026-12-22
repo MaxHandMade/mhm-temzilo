@@ -1119,6 +1119,17 @@ class RestControllerTest extends TemziloTestCase {
 		$this->assertSame( 0, Rules::load()->bufferMin );
 	}
 
+	/** Takvim adresi gizlidir: kuralları başka ekranlar da okur, adres yalnız kendi ucundan gelir. */
+	public function test_rules_carry_the_calendar_switches_but_not_the_address(): void {
+		$put = self::data( $this->call( 'PUT', '/rules', array( 'calendarFeedOn' => true ) ) );
+		$this->assertTrue( $put['calendarFeedOn'] );
+		$this->assertFalse( $put['calendarFeedNames'] );
+		$get = self::data( $this->call( 'GET', '/rules' ) );
+		$this->assertTrue( $get['calendarFeedOn'] );
+		$this->assertStringNotContainsString( 'mhmappt_feed', (string) wp_json_encode( array( $put, $get ) ) );
+		$this->assertSame( array(), preg_grep( '/url|address|secret/i', array_keys( $get ) ) );
+	}
+
 	/**
 	 * Codex pre-ZIP: veritabanı hatası doğrulama (400) ya da bulunamadı (404) olarak görünmez; 500 döner.
 	 * Hata `query` süzgeciyle benzetilir (EraserTest ile aynı yöntem).

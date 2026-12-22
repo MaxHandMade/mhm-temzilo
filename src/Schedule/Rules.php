@@ -43,6 +43,8 @@ final class Rules {
 	 * @param int    $cancelCutoffHours       İptal için son süre (randevuya kaç saat kala, 0–720).
 	 * @param int    $rescheduleCutoffHours   Erteleme için son süre (saat, 0–720).
 	 * @param int    $maxCustomerReschedules  Müşterinin en çok erteleme sayısı (0–10).
+	 * @param bool   $calendarFeedOn          Takvim aboneliği açık mı (gizli adresin kendisi ayrı seçenektedir).
+	 * @param bool   $calendarFeedNames       Takvimde müşterinin adı da görünsün mü.
 	 */
 	private function __construct(
 		public readonly int $durationDefault,
@@ -60,7 +62,9 @@ final class Rules {
 		public readonly bool $selfCancelOn,
 		public readonly int $cancelCutoffHours,
 		public readonly int $rescheduleCutoffHours,
-		public readonly int $maxCustomerReschedules
+		public readonly int $maxCustomerReschedules,
+		public readonly bool $calendarFeedOn,
+		public readonly bool $calendarFeedNames
 	) {}
 
 	/**
@@ -86,6 +90,8 @@ final class Rules {
 			'cancelCutoffHours'      => 24,
 			'rescheduleCutoffHours'  => 24,
 			'maxCustomerReschedules' => 1,
+			'calendarFeedOn'         => false,
+			'calendarFeedNames'      => false,
 		);
 	}
 
@@ -93,9 +99,41 @@ final class Rules {
 	 * Seçenekten okur; eksik/bozuk alanlar varsayılana düşer.
 	 */
 	public static function load(): self {
-		$stored = get_option( self::OPTION, array() );
-		$data   = array_merge( self::defaults(), is_array( $stored ) ? $stored : array() );
-		return self::from_array( $data );
+		return self::fromStored( get_option( self::OPTION, array() ) );
+	}
+
+	/**
+	 * Seçeneğin ham değerinden nesne kurar; eksik alanlar varsayılana düşer, dizi olmayan değer yok sayılır.
+	 *
+	 * @param mixed $stored Seçenekte duran değer.
+	 */
+	public static function fromStored( $stored ): self {
+		return self::from_array( array_merge( self::defaults(), is_array( $stored ) ? $stored : array() ) );
+	}
+
+	/**
+	 * Kurallar DEĞİŞTİĞİNDE çağrılır (aynı değerle kayıt tetiklemez); ilk kayıtta eski değer varsayılanlardır. Kaydın
+	 * içinde koşar: geri çağrı bittiğinde REST yanıtı henüz gönderilmemiştir.
+	 *
+	 * @param callable $cb `$cb( Rules $old, Rules $new )`.
+	 */
+	public static function onChange( callable $cb ): void {
+		add_action(
+			'update_option_' . self::OPTION,
+			static function ( $old, $value ) use ( $cb ): void {
+				$cb( self::fromStored( $old ), self::fromStored( $value ) );
+			},
+			10,
+			2
+		);
+		add_action(
+			'add_option_' . self::OPTION,
+			static function ( $option, $value ) use ( $cb ): void {
+				$cb( self::fromStored( array() ), self::fromStored( $value ) );
+			},
+			10,
+			2
+		);
 	}
 
 	/**
@@ -120,7 +158,9 @@ final class Rules {
 			(bool) $d['selfCancelOn'],
 			(int) $d['cancelCutoffHours'],
 			(int) $d['rescheduleCutoffHours'],
-			(int) $d['maxCustomerReschedules']
+			(int) $d['maxCustomerReschedules'],
+			(bool) $d['calendarFeedOn'],
+			(bool) $d['calendarFeedNames']
 		);
 	}
 
