@@ -7,6 +7,7 @@
 
 namespace MhmTemzilo\Lifecycle;
 
+use MhmTemzilo\Availability\RestController as AvailabilityRest;
 use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Reservation\LockBusyException;
@@ -130,7 +131,7 @@ final class HoldScheduler {
 
 	/**
 	 * Süpürücü (5 dk): işi kaçmış süresi geçmiş `held` satırlar + tembel süre dolumuyla düşmüş havale satırlarının
-	 * `on-hold` siparişleri. Kart `pending/failed` siparişlerine DOKUNMAZ (§15.2).
+	 * `on-hold` siparişleri + rezervasyonsuz kalmış birimler. Kart `pending/failed` siparişlerine DOKUNMAZ (§15.2).
 	 */
 	public static function sweep(): void {
 		global $wpdb;
@@ -147,6 +148,23 @@ final class HoldScheduler {
 		$orders = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT order_id FROM %i WHERE status = 'expired' AND payment_state = 'awaiting_transfer' AND order_id IS NOT NULL AND updated_at >= %s ORDER BY order_id DESC LIMIT %d", $res, $since, self::SWEEP_BATCH ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- eklentinin kendi tablosu (rezervasyonlar); süpürücü (cron) taze durumu okumalı: önbellek süresi dolmuş tutmayı kaçırır.
 		foreach ( (array) $orders as $orderId ) {
 			self::cancelBankOrder( (int) $orderId );
+		}
+
+		self::dropOrphans();
+	}
+
+	/**
+	 * Rezervasyonsuz kalmış birimler (kopan bağlantı) saati süresiz dolu tutmasın. Hata süpürücüyü durdurmaz.
+	 */
+	private static function dropOrphans(): void {
+		try {
+			$n = ReservationRepository::dropOrphanUnits();
+			if ( $n > 0 ) {
+				AvailabilityRest::bump_version();
+				self::warn( sprintf( 'temzilo sweep: freed the times of %d booking(s) that were never saved', $n ) );
+			}
+		} catch ( \Throwable $e ) {
+			self::log( 'sweep orphan units', 0, $e );
 		}
 	}
 
@@ -328,8 +346,17 @@ final class HoldScheduler {
 	 * @param \Throwable $e    Hata.
 	 */
 	private static function log( string $what, int $id, \Throwable $e ): void {
+		self::warn( sprintf( 'temzilo %s #%d: %s', $what, $id, $e->getMessage() ) );
+	}
+
+	/**
+	 * WC günlüğüne uyarı yazar.
+	 *
+	 * @param string $message İleti.
+	 */
+	private static function warn( string $message ): void {
 		if ( function_exists( 'wc_get_logger' ) ) {
-			wc_get_logger()->warning( sprintf( 'temzilo %s #%d: %s', $what, $id, $e->getMessage() ), array( 'source' => 'mhm-temzilo' ) );
+			wc_get_logger()->warning( $message, array( 'source' => 'mhm-temzilo' ) );
 		}
 	}
 }

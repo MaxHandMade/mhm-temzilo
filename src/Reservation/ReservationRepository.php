@@ -934,6 +934,40 @@ final class ReservationRepository {
 	}
 
 	/**
+	 * Rezervasyon satırı olmayan doluluk birimlerini siler (süpürücü): alma sırasında kopan bağlantıdan kalırlar ve saati
+	 * süresiz dolu gösterirler. Satır ve birimleri aynı işlemde COMMIT'lendiği için süren bir alma ya bütün görünür ya da hiç;
+	 * yaş sınırı gerekmez. Yine de her kimlik kaynak kilidi altında yeniden denetlenir.
+	 *
+	 * @param int $limit En çok bu kadar kimlik (kalanı sonraki tur).
+	 * @return int Birimleri silinen kimlik sayısı.
+	 * @throws LockBusyException Kaynak kilidi alınamadı.
+	 * @throws \RuntimeException Veritabanı hatası.
+	 */
+	public static function dropOrphanUnits( int $limit = 200 ): int {
+		global $wpdb;
+		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT o.reservation_id FROM %i o LEFT JOIN %i r ON r.id = o.reservation_id WHERE r.id IS NULL ORDER BY o.reservation_id ASC LIMIT %d', Schema::table( 'occupancy' ), Schema::table( 'reservations' ), $limit ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımız; süpürücü (cron) taze durumu okumalı.
+		$ids = self::ids( $ids );
+		if ( ! $ids ) {
+			return 0;
+		}
+		return self::transact(
+			static function () use ( $ids ): int {
+				global $wpdb;
+				$n = 0;
+				foreach ( $ids as $id ) {
+					// Denetim ve silme tek ifadede: ayrı bir okuma hata verip boş dönse gerçek randevunun birimleri silinirdi.
+					$gone = $wpdb->query( $wpdb->prepare( 'DELETE o FROM %i o LEFT JOIN %i r ON r.id = o.reservation_id WHERE o.reservation_id = %d AND r.id IS NULL', Schema::table( 'occupancy' ), Schema::table( 'reservations' ), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
+					self::guard( $gone );
+					$n += $gone ? 1 : 0;
+				}
+				return $n;
+			},
+			static fn(): array => array(),
+			array( self::resourceLock( Units::RESOURCE_ID ) )
+		);
+	}
+
+	/**
 	 * Yönetim listesi. Sekmeler yerel güne göre (wp_timezone):
 	 * today = bugün başlayan, upcoming = şimdiden itibaren, past = şimdiden önce (üçü de held|confirmed|completed|no_show|conflict);
 	 * cancelled = cancelled|expired. `superseded` hiçbir sekmede görünmez.
