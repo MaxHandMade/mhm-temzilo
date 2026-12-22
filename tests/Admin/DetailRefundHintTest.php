@@ -159,6 +159,107 @@ class DetailRefundHintTest extends TemziloTestCase {
 		$this->assertNull( $this->detail( $ids[1] )['refund_hint'] );
 	}
 
+	/**
+	 * Kalemi `$qty` adetli, birimi 50 olan ödenmiş sipariş; her adet bir onaylı randevu.
+	 *
+	 * @param string[] $slots Dilimler (UTC ISO).
+	 * @return array{0:int,1:int,2:list<int>} Sipariş, kalem, rezervasyonlar.
+	 */
+	private function paid_line( array $slots ): array {
+		$pid   = $this->bookable();
+		$total = (string) ( 50 * count( $slots ) );
+		$item  = new \WC_Order_Item_Product();
+		$item->set_product_id( $pid );
+		$item->set_quantity( count( $slots ) );
+		$item->set_subtotal( $total );
+		$item->set_total( $total );
+		$other = new \WC_Order_Item_Product();
+		$other->set_name( 'Krem' );
+		$other->set_quantity( 1 );
+		$other->set_total( '30' );
+		$order = wc_create_order();
+		$this->assertInstanceOf( \WC_Order::class, $order );
+		$order->add_item( $item );
+		$order->add_item( $other );
+		$order->set_total( (string) ( 50 * count( $slots ) + 30 ) );
+		$order->save();
+		$ids = ReservationRepository::claim(
+			array(
+				'product_id'    => $pid,
+				'order_id'      => $order->get_id(),
+				'order_item_id' => $item->get_id(),
+				'slots'         => array_map( static fn( string $s ): \DateTimeImmutable => new \DateTimeImmutable( $s ), $slots ),
+				'duration'      => 30,
+				'buffer'        => 0,
+				'status'        => 'confirmed',
+				'payment_state' => 'paid',
+			)
+		);
+		return array( $order->get_id(), $item->get_id(), $ids );
+	}
+
+	private function refund_line( int $order_id, int $item_id, int $qty, float $amount, string $date ): void {
+		$refund = wc_create_refund(
+			array(
+				'order_id'     => $order_id,
+				'amount'       => (string) $amount,
+				'date_created' => $date,
+				'line_items'   => array(
+					$item_id => array(
+						'qty'          => $qty,
+						'refund_total' => $amount,
+					),
+				),
+			)
+		);
+		$this->assertInstanceOf( \WC_Order_Refund::class, $refund );
+	}
+
+	/**
+	 * Mağaza önce parayı iade edip sonra randevuyu iptal ederse ikinci kez iade önerilmez (ne ekranda ne notta).
+	 */
+	public function test_a_booking_refunded_before_the_cancellation_is_not_refunded_again(): void {
+		[ $oid, $item, $ids ] = $this->paid_line( array( '2026-11-17T07:00:00Z' ) );
+		$this->refund_line( $oid, $item, 1, 50.0, '2026-11-16T05:00:00+00:00' );
+		$this->assertNull( $this->cancel( $ids[0] )['refund_hint'] );
+		$notes = $this->notes( $oid );
+		$this->assertStringContainsString( 'was cancelled by', $notes );
+		$this->assertStringNotContainsString( self::PAID, $notes );
+	}
+
+	public function test_a_small_earlier_refund_of_the_line_does_not_hide_the_hint(): void {
+		[ $oid, $item, $ids ] = $this->paid_line( array( '2026-11-17T07:00:00Z' ) );
+		$this->refund_line( $oid, $item, 0, 5.0, '2026-11-16T05:00:00+00:00' );
+		$this->assertSame( self::PAID, $this->cancel( $ids[0] )['refund_hint']['text'] ?? '' );
+	}
+
+	/**
+	 * Aynı kalemde iki iptal: bir adet iade edilince ipucu kalır (biri hâlâ bekliyor), ikincisi de iade edilince kalkar.
+	 */
+	public function test_two_cancelled_bookings_of_one_line_need_two_refunds(): void {
+		[ $oid, $item, $ids ] = $this->paid_line( array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ) );
+		$this->cancel( $ids[0] );
+		$this->refund_line( $oid, $item, 1, 50.0, '2026-11-16T06:05:00+00:00' );
+		$this->assertNull( $this->detail( $ids[0] )['refund_hint'], 'tek iptal, tek iade' );
+
+		$this->cancel( $ids[1] );
+		$this->assertSame( self::PAID, $this->detail( $ids[1] )['refund_hint']['text'] ?? '', 'ikinci iptalin iadesi bekliyor' );
+
+		$this->refund_line( $oid, $item, 1, 50.0, '2026-11-16T06:10:00+00:00' );
+		$this->assertNull( $this->detail( $ids[0] )['refund_hint'] );
+		$this->assertNull( $this->detail( $ids[1] )['refund_hint'] );
+	}
+
+	/**
+	 * Mağaza kesintili iade edebilir (politika): iptalden sonra kaleme yapılan iade tutarı düşük de olsa iş bitmiştir.
+	 */
+	public function test_a_partial_refund_after_the_cancellation_settles_it(): void {
+		[ $oid, $item, $ids ] = $this->paid_line( array( '2026-11-17T07:00:00Z' ) );
+		$this->cancel( $ids[0] );
+		$this->refund_line( $oid, $item, 0, 25.0, '2026-11-16T06:05:00+00:00' );
+		$this->assertNull( $this->detail( $ids[0] )['refund_hint'] );
+	}
+
 	public function test_an_earlier_refund_does_not_hide_the_hint(): void {
 		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'paid', null );
 		$this->refund( $oid, 1.0, '2026-11-15T06:00:00+00:00' );

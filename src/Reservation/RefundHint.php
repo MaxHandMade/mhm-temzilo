@@ -23,7 +23,7 @@ final class RefundHint {
 	public const ON_SITE = 'on_site';
 	/** Ücretsiz sipariş. */
 	public const NONE = 'none';
-	/** Belirsiz (sipariş yok, ödenmemiş, elle eklenmiş): genel cümle. */
+	/** Belirsiz (sipariş yok, ödenmemiş, elle eklenmiş) ya da parası zaten iade edilmiş: genel cümle. */
 	public const CHECK = 'check';
 
 	/**
@@ -37,7 +37,7 @@ final class RefundHint {
 		$kind = self::CHECK;
 		if ( null !== $o ) {
 			if ( 'paid' === $r->paymentState ) {
-				$kind = self::REFUND;
+				$kind = self::settled( $r, $o ) ? self::CHECK : self::REFUND;
 			} elseif ( 'on_site' === $r->paymentState ) {
 				$kind = self::ON_SITE;
 			} elseif ( 'free' === $r->paymentState && (float) $o->get_total() <= 0.0 ) {
@@ -86,8 +86,56 @@ final class RefundHint {
 	}
 
 	/**
+	 * Bu randevunun parası iade edilmiş görünüyor mu? Kalemin iptal edilmiş ödenmiş randevuları kadar adet ya da onların payı
+	 * kadar tutar iade edildiyse evet. Kalem belirtmeyen iade kiminki bilinemez: payı karşılıyorsa çift iade önermemek için
+	 * bu randevunun sayılır.
+	 *
+	 * @param Reservation $r     Rezervasyon.
+	 * @param \WC_Order   $o     Sipariş.
+	 * @param int|null    $since İptal anı (unix). Verilirse o andan sonraki iade, tutarı düşük de olsa (mağaza kesinti yapabilir) bir randevuyu kapatır.
+	 */
+	public static function settled( Reservation $r, \WC_Order $o, ?int $since = null ): bool {
+		$refunds = $o->get_refunds();
+		if ( ! $refunds ) {
+			return false;
+		}
+		$item = null === $r->orderItemId ? null : $o->get_item( $r->orderItemId );
+		$due  = $item instanceof \WC_Order_Item_Product ? self::unit( $item ) : null;
+		$rows = array_filter(
+			ReservationRepository::forOrder( $o->get_id() ),
+			static fn( Reservation $x ): bool => $x->orderItemId === $r->orderItemId && 'cancelled' === $x->status && 'paid' === $x->paymentState
+		);
+		$want = max( 1, count( $rows ) );
+
+		$units  = 0;
+		$amount = 0.0;
+		foreach ( $refunds as $refund ) {
+			$created = $refund->get_date_created();
+			$after   = null !== $since && null !== $created && $created->getTimestamp() >= $since;
+			$lines   = $refund->get_items( array( 'line_item', 'fee', 'shipping' ) );
+			if ( $after && ( ! $lines || null === $r->orderItemId ) ) {
+				return true;
+			}
+			if ( ! $lines ) {
+				$amount += (float) $refund->get_amount();
+				continue;
+			}
+			foreach ( $lines as $line ) {
+				if ( null === $r->orderItemId || ! $line instanceof \WC_Order_Item_Product || absint( $line->get_meta( '_refunded_item_id' ) ) !== $r->orderItemId ) {
+					continue;
+				}
+				$qty     = (int) abs( $line->get_quantity() );
+				$units  += $qty > 0 ? $qty : (int) $after;
+				$amount += abs( (float) $line->get_total() + (float) $line->get_total_tax() );
+			}
+		}
+		// Yarım kuruş payı: kayan nokta toplamı eşitliği kaçırmasın.
+		return $units >= $want || ( null !== $due && $due > 0.0 && $amount + 0.5 / 10 ** wc_get_price_decimals() >= $due * $want );
+	}
+
+	/**
 	 * Randevunun payı = kalem toplamı (indirim sonrası, vergi dahil) / adet, AŞAĞI yuvarlanır. Kanıtlanamıyorsa null:
-	 * siparişte önceki iade var, kalem yok, adet satır sayısıyla uyuşmuyor ya da pay iade edilebilir tutarı aşıyor.
+	 * siparişte önceki iade ya da eksi ücret (sipariş düzeyinde indirim) var, kalem yok, adet satır sayısıyla uyuşmuyor ya da pay iade edilebilir tutarı aşıyor.
 	 * Sipariş toplamı hiçbir zaman önerilmez: tam iade siparişin BÜTÜN randevularını iptal eder (`PaymentListener`).
 	 *
 	 * @param Reservation $r Rezervasyon.
@@ -101,17 +149,34 @@ final class RefundHint {
 		if ( ! $item instanceof \WC_Order_Item_Product ) {
 			return null;
 		}
+		foreach ( $o->get_fees() as $fee ) {
+			if ( (float) $fee->get_total() < 0.0 ) {
+				return null;
+			}
+		}
 		$rows = array_filter(
 			ReservationRepository::forOrder( $o->get_id() ),
 			static fn( Reservation $x ): bool => $x->orderItemId === $r->orderItemId && 'superseded' !== $x->status
 		);
-		$qty  = (int) $item->get_quantity();
-		if ( $qty < 1 || count( $rows ) !== $qty ) {
+		if ( count( $rows ) !== (int) $item->get_quantity() ) {
 			return null;
 		}
-		$unit  = 10 ** wc_get_price_decimals();
-		$share = ( (float) $item->get_total() + (float) $item->get_total_tax() ) / $qty;
-		$share = floor( round( $share * $unit, 4 ) ) / $unit; // İç round: 19,9 kayan nokta yüzünden 19,89 olmasın.
+		$share = self::unit( $item );
 		return $share > 0.0 && $share <= (float) $o->get_remaining_refund_amount() ? $share : null;
+	}
+
+	/**
+	 * Kalemin adet başına tutarı (vergi dahil), aşağı yuvarlanmış; adet yoksa 0.
+	 *
+	 * @param \WC_Order_Item_Product $item Kalem.
+	 */
+	private static function unit( \WC_Order_Item_Product $item ): float {
+		$qty = (int) $item->get_quantity();
+		if ( $qty < 1 ) {
+			return 0.0;
+		}
+		$scale = 10 ** wc_get_price_decimals();
+		$share = ( (float) $item->get_total() + (float) $item->get_total_tax() ) / $qty;
+		return floor( round( $share * $scale, 4 ) ) / $scale; // İç round: 19,9 kayan nokta yüzünden 19,89 olmasın.
 	}
 }

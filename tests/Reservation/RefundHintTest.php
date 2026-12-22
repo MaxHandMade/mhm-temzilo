@@ -204,6 +204,41 @@ class RefundHintTest extends TemziloTestCase {
 		);
 	}
 
+	/**
+	 * Sipariş düzeyindeki indirim (eksi ücret) kaleme yansımaz: 2 x 100 - 40 ödeyen müşteriye randevu başına 100 önerilmez.
+	 */
+	public function test_no_amount_when_the_order_has_a_negative_fee(): void {
+		[ $o, $r ] = $this->paid( 200.0, array( self::SLOTS[0], self::SLOTS[1] ) );
+		$fee       = new \WC_Order_Item_Fee();
+		$fee->set_name( 'Discount' );
+		$fee->set_total( '-40' );
+		$o->add_item( $fee );
+		$o->set_total( '160' );
+		$o->save();
+		$this->assertSame(
+			array(
+				'kind'   => 'refund',
+				'amount' => null,
+			),
+			RefundHint::for( $r, wc_get_order( $o->get_id() ) )
+		);
+	}
+
+	public function test_an_already_refunded_booking_gets_the_neutral_sentence(): void {
+		[ $o, $r ] = $this->paid( 100.0, array( self::SLOTS[0] ) );
+		$o->set_total( '150' ); // Siparişte başka tutar da var: tam iade değil.
+		$o->save();
+		$this->assertNotWPError(
+			wc_create_refund(
+				array(
+					'order_id' => $o->get_id(),
+					'amount'   => '100',
+				)
+			)
+		);
+		$this->assertSame( array( 'check', null ), array_values( RefundHint::for( $r, wc_get_order( $o->get_id() ) ) ) );
+	}
+
 	public function test_kinds_other_than_paid_have_no_amount(): void {
 		[ $o, $r ] = $this->paid( 100.0, array( self::SLOTS[0] ), 0.0, 'on_site' );
 		$this->assertSame( array( 'on_site', null ), array_values( RefundHint::for( $r, $o ) ) );
