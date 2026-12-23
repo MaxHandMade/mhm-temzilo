@@ -60,6 +60,7 @@ export default function App() {
 	const [ loadError, setLoadError ] = useState( '' );
 	const [ notice, setNotice ] = useState( null );
 	const [ saving, setSaving ] = useState( false );
+	const [ renewing, setRenewing ] = useState( false );
 	// What the server last stored: the calendar address exists only for a SAVED switch. `version` counts the answers.
 	const [ stored, setStored ] = useState( { feedOn: false, version: 0 } );
 
@@ -392,6 +393,7 @@ export default function App() {
 					savedOn={ stored.feedOn }
 					version={ stored.version }
 					set={ set }
+					onBusy={ setRenewing }
 					onRenewed={ () =>
 						setNotice( {
 							tone: 'success',
@@ -483,7 +485,7 @@ export default function App() {
 				<Button
 					variant="primary"
 					onClick={ save }
-					disabled={ saving }
+					disabled={ saving || renewing }
 					aria-busy={ saving ? 'true' : undefined }
 				>
 					{ __( 'Save settings', 'mhm-temzilo' ) }

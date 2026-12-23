@@ -9,6 +9,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 
@@ -647,6 +648,54 @@ test( 'calendar_late_answer_does_not_bring_the_old_address_back', async () => {
 	await waitFor( () => expect( field ).toHaveValue( NEW_URL ) );
 	await act( async () => answer( { url: FEED_URL } ) );
 	expect( field ).toHaveValue( NEW_URL );
+} );
+
+test( 'calendar_copied_is_announced', async () => {
+	withCopy( granted(), undefined );
+	withCalendar( { calendarFeedOn: true } );
+	render( <App /> );
+	const field = await urlField();
+	// The live region has to be there, empty, before the text arrives.
+	const status = within(
+		field.closest( '.mhmtemzilo-calendar__address' )
+	).getByRole( 'status' );
+	expect( status ).toBeEmptyDOMElement();
+	await act( async () => {
+		fireEvent.click( screen.getByRole( 'button', { name: 'Copy' } ) );
+	} );
+	expect( status ).toHaveTextContent( 'Copied' );
+} );
+
+test( 'calendar_save_waits_for_a_running_renewal', async () => {
+	let renewed;
+	withCalendar(
+		{ calendarFeedOn: true },
+		{ renew: () => new Promise( ( resolve ) => ( renewed = resolve ) ) }
+	);
+	render( <App /> );
+	const field = await urlField();
+	const save = screen.getByRole( 'button', { name: 'Save settings' } );
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	await waitFor( () => expect( renewed ).toBeDefined() );
+	// The button stays focusable: the lock is aria-disabled, not `disabled`.
+	expect( save ).toHaveAttribute( 'aria-disabled', 'true' );
+	// The GET that follows a save would still read the old address here.
+	await act( async () => {
+		fireEvent.click( save );
+	} );
+	await act( async () => renewed( { url: NEW_URL } ) );
+	expect( field ).toHaveValue( NEW_URL );
+	expect(
+		screen.getByText(
+			'The new address is ready. The old address no longer works.'
+		)
+	).toBeInTheDocument();
+	expect( save ).not.toHaveAttribute( 'aria-disabled' );
 } );
 
 test( 'calendar_address_error', async () => {

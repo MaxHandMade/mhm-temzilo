@@ -17,6 +17,7 @@ use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Front\CalendarFeed;
 use MhmTemzilo\Lifecycle\HoldScheduler;
+use MhmTemzilo\Lifecycle\PaymentListener;
 use MhmTemzilo\Notify\Contact;
 use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Product\BookableProduct;
@@ -607,7 +608,8 @@ final class RestController {
 			return self::invalid_slot();
 		}
 		try {
-			$ok = ReservationRepository::reschedule( $id, $start, (bool) $request['count_change'], (bool) $request['notify'], (int) $request['expect_sequence'] );
+			$repaid = null === $r->orderId ? null : PaymentListener::settleState( $r->orderId );
+			$ok     = ReservationRepository::reschedule( $id, $start, (bool) $request['count_change'], (bool) $request['notify'], (int) $request['expect_sequence'], 'admin', null, $repaid );
 		} catch ( SlotTakenException | LockBusyException $e ) {
 			return self::from_exception( $e );
 		} catch ( \LogicException $e ) {
@@ -863,10 +865,17 @@ final class RestController {
 	}
 
 	/**
-	 * GET /calendar-feed → {url}: gizli takvim adresi, kapalıyken boş. `GET /rules` taşımaz (onu başka ekranlar da okur).
+	 * GET /calendar-feed → {url}: gizli takvim adresi, kapalıyken boş; açıkken anahtar yazılamadıysa 500. `GET /rules`
+	 * taşımaz (onu başka ekranlar da okur).
+	 *
+	 * @return \WP_REST_Response|\WP_Error
 	 */
-	public static function get_calendar_feed(): \WP_REST_Response {
-		return new \WP_REST_Response( array( 'url' => CalendarFeed::address() ) );
+	public static function get_calendar_feed() {
+		$url = CalendarFeed::address();
+		if ( '' === $url && Rules::load()->calendarFeedOn ) {
+			return self::feed_not_saved();
+		}
+		return new \WP_REST_Response( array( 'url' => $url ) );
 	}
 
 	/**
@@ -878,12 +887,19 @@ final class RestController {
 		try {
 			$url = CalendarFeed::renew();
 		} catch ( \RuntimeException $e ) {
-			return new \WP_Error( 'mhmtemzilo_db_error', __( 'Saving failed. Please try again.', 'mhm-temzilo' ), array( 'status' => 500 ) );
+			return self::feed_not_saved();
 		}
 		if ( '' === $url ) {
 			return new \WP_Error( 'mhmtemzilo_invalid_state', __( 'The calendar subscription is switched off.', 'mhm-temzilo' ), array( 'status' => 409 ) );
 		}
 		return new \WP_REST_Response( array( 'url' => $url ) );
+	}
+
+	/**
+	 * Takvim adresinin anahtarı yazılamadı.
+	 */
+	private static function feed_not_saved(): \WP_Error {
+		return new \WP_Error( 'mhmtemzilo_db_error', __( 'Saving failed. Please try again.', 'mhm-temzilo' ), array( 'status' => 500 ) );
 	}
 
 	/**

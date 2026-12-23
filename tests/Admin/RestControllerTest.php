@@ -1167,10 +1167,11 @@ class RestControllerTest extends TemziloTestCase {
 		$break = static fn( $q ) => preg_match( '/^\s*INSERT\b.*mhmappt_feed_secret/is', (string) $q ) ? 'SELECT broken syntax FROM' : $q;
 		add_filter( 'query', $break );
 		$GLOBALS['wpdb']->suppress_errors( true );
-		$none = self::data( $this->call( 'GET', '/calendar-feed' ) );
+		$none = $this->call( 'GET', '/calendar-feed' );
 		$GLOBALS['wpdb']->suppress_errors( false );
 		remove_filter( 'query', $break );
-		$this->assertSame( array( 'url' => '' ), $none );
+		$this->assertSame( 500, $none->get_status(), 'boş adres "kaydedince oluşur" diye gösterilirdi; ayar zaten kayıtlı (1.5.1)' );
+		$this->assertSame( 'mhmtemzilo_db_error', self::data( $none )['code'] );
 
 		delete_option( CalendarFeed::OPTION );
 		$this->assertStringContainsString( 'mhmappt_feed=', self::data( $this->call( 'GET', '/calendar-feed' ) )['url'], 'elle silinen anahtar yeniden oluşur' );
@@ -1624,6 +1625,31 @@ class RestControllerTest extends TemziloTestCase {
 		$this->assertSame( 409, $taken->get_status() );
 		$this->assertSame( 'conflict', $this->row( $other )->status );
 		$this->assertSame( 0, self::units_of( $other ) );
+	}
+
+	/**
+	 * (1.5.1) Parası dönmüş çakışmaya saat vermek müşterinin yeniden ödediğini söyler; onaylı randevu "iade edildi" kalmaz.
+	 * Sipariş ödenmiş durumda değilse ödeme durumu değişmez.
+	 */
+	public function test_refunded_conflict_gets_the_order_payment_state_with_its_new_time(): void {
+		$cases = array(
+			array( 'bacs', 'processing', 'paid', '2026-11-17T08:00:00Z' ),
+			array( 'cod', 'processing', 'on_site', '2026-11-18T08:00:00Z' ),
+			array( 'bacs', 'on-hold', 'refunded', '2026-11-19T08:00:00Z' ),
+		);
+		foreach ( $cases as $i => [ $method, $status, $state, $start ] ) {
+			[ $oid, $id ] = $this->conflict_row( sprintf( '2026-11-%dT07:00:00Z', 18 + $i ) );
+			$GLOBALS['wpdb']->update( Schema::table( 'reservations' ), array( 'payment_state' => 'refunded' ), array( 'id' => $id ) );
+			$o = $this->order( $oid );
+			$o->set_payment_method( $method );
+			$o->set_status( $status );
+			$o->save();
+			$this->assertSame( array( 'conflict', 'refunded' ), array( $this->row( $id )->status, $this->row( $id )->paymentState ), 'önkoşul' );
+			$res = $this->call( 'POST', '/appointments/' . $id . '/reschedule', self::move( $start, 0 ) );
+			$this->assertSame( 200, $res->get_status(), (string) wp_json_encode( $res->get_data() ) );
+			$this->assertSame( array( 'confirmed', $state ), array( $this->row( $id )->status, $this->row( $id )->paymentState ), $method . ' ' . $status );
+			$this->assertSame( $state, self::data( $res )['payment_state'] );
+		}
 	}
 
 	/**

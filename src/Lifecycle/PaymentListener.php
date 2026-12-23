@@ -418,7 +418,9 @@ final class PaymentListener {
 
 		$returned = array_filter( array_merge( $full ? $back : array(), $refunded ), $ahead );
 		if ( $returned ) {
-			self::markConflict( $orderId, array_values( $returned ), 'refunded_order_active', $state );
+			// Sipariş yine ödenmiş durumda, para ise dönmüş: WC yeniden ödemeyi ayırt ettirmez. Mağaza yeni saat verirse
+			// durum o an düzelir (`reschedule`). İade kaydı silinmişse para dönmemiştir.
+			self::markConflict( $orderId, array_values( $returned ), 'refunded_order_active', self::fullyRefunded( $orderId ) ? 'refunded' : $state );
 		}
 		if ( $full || ! $back ) {
 			return true;

@@ -7,7 +7,7 @@ Requires PHP: 8.1
 Requires Plugins: woocommerce
 WC requires at least: 11.2
 WC tested up to: 11.4
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -178,6 +178,12 @@ To build the plugin from source, from a clean checkout run:
 
 == Changelog ==
 
+= 1.5.1 - 2026-12-23 =
+* Fixed: turning the calendar subscription on always creates a new secret address, so the address from before you turned it off does not work again.
+* Fixed: the appointment of a fully refunded order that becomes active again is shown as "Refunded", not "Paid". When you set a new time for it, it takes the payment status of the order again.
+* Fixed: when the calendar address cannot be saved, the settings page says so, and the page no longer keeps showing an old address while a new one is being created.
+* Fixed: screen readers announce that the calendar address was copied.
+
 = 1.5.0 - 2026-12-23 =
 * New: calendar subscription. Turn it on in Temzilo → Settings and add the secret address to Google Calendar, Thunderbird or another calendar app; your confirmed appointments appear there. Off by default.
 * Fixed: when a break is set, a time that was moved away can be moved back next to the other times of the same order, also in front of them or between them.
@@ -203,21 +209,12 @@ To build the plugin from source, from a clean checkout run:
 * Fixed: the CSV export includes all appointments; it used to stop at 10,000 rows without saying so.
 * Developers: `mhmtemzilo_conflict` can also carry the reason `released_order_active`.
 
-= 1.4.0 - 2026-12-22 =
-* New: after a cancellation, the shop email, the order note and the appointment screen say whether the customer paid, was going to pay on site or paid nothing, and name the booking's share of a paid order when it can be worked out. Temzilo never creates a refund.
-* New: the screen of a cancelled, paid appointment links to the order until you refund it.
-* Fixed: a policy text or a product name with an HTML entity (for example `&quot;`) no longer hides the customer's change and cancel buttons, and such a question no longer opens the question editor empty.
-* Fixed: on sites without an object cache, requests that arrive at the same moment are all counted by the rate limit.
-* Fixed: the setup wizard preview shows start times in the site's time format.
-* Fixed: when a customer picks several times quickly, the cart quantity follows the last choice.
-* Fixed: after a customer moves an appointment, the change and cancel section shows the new time and deadline without a reload.
-* Fixed: a time change made by the shop with "Count this as a change (the customer asked)" ticked now uses up one of the customer's online changes.
-* Fixed: when nothing was paid (free or pay on site), the customer who cancels online is no longer told about refunding a payment.
-* Fixed: order items no longer show an empty "Appointment:" line when all their appointments are cancelled.
-
 Older versions are listed in the [full changelog](https://github.com/MaxHandMade/mhm-temzilo/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 1.5.1 =
+Small fixes for the calendar subscription and for refunded orders that become active again. No database change.
 
 = 1.5.0 =
 See your appointments in your own calendar app (off by default), and fixes for moved times, reminders and refunded orders. No database change.
