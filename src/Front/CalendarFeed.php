@@ -64,7 +64,7 @@ final class CalendarFeed {
 
 	/**
 	 * Anahtarı duran ayara uydurur: kapalıysa siler, açıksa (yoksa) oluşturur. Açık mı kararı olayın değerinden değil duran
-	 * ayardan verilir; geç gelen bir "kapandı" daha yeni anahtarı silmez. Kapalıdan açığa geçişte anahtar her zaman yenidir:
+	 * ayardan verilir. Kapalıdan açığa geçişte anahtar her zaman yenidir:
 	 * kapatırken silinememiş eski adres geri gelmez.
 	 *
 	 * @param Rules $was Değişiklikten önceki ayar.

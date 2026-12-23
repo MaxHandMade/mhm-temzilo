@@ -468,23 +468,23 @@ msgstr "Die gewählte Zeit ist nicht mehr verfügbar. Bitte <a href=\"%s\">kehre
 msgid "This order has been replaced by a newer order and can no longer be paid. Please <a href=\"%s\">go to the checkout page</a> to place a new order."
 msgstr "Diese Bestellung wurde durch eine neuere Bestellung ersetzt und kann nicht mehr bezahlt werden. Bitte <a href=\"%s\">gehe zur Kassenseite</a>, um eine neue Bestellung aufzugeben."
 
-#: src/Lifecycle/PaymentListener.php:535
+#: src/Lifecycle/PaymentListener.php:542
 msgid "MHM Temzilo: payment arrived after the booking hold expired. The time slot was still free and has been booked again."
 msgstr "MHM Temzilo: Die Zahlung ist nach Ablauf der Vormerkung eingegangen. Das Zeitfenster war noch frei und wurde erneut gebucht."
 
-#: src/Lifecycle/PaymentListener.php:626
+#: src/Lifecycle/PaymentListener.php:633
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled by an administrator before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr "MHM Temzilo: Die Zahlung ist für eine Buchung eingegangen, die vor dem Zahlungseingang von einem Administrator storniert wurde. Das Zeitfenster wurde nicht erneut gebucht. Erstatte die Bestellung oder lege manuell eine neue Zeit fest."
 
-#: src/Lifecycle/PaymentListener.php:664
+#: src/Lifecycle/PaymentListener.php:671
 msgid "MHM Temzilo: payment arrived for a booking that had been replaced by a newer order. The time slot was not booked again. Refund or reschedule manually."
 msgstr "MHM Temzilo: Die Zahlung ist für eine Buchung eingegangen, die durch eine neuere Bestellung ersetzt worden war. Das Zeitfenster wurde nicht erneut gebucht. Erstatte die Bestellung oder verlege den Termin manuell."
 
-#: src/Lifecycle/PaymentListener.php:669
+#: src/Lifecycle/PaymentListener.php:676
 msgid "MHM Temzilo: payment arrived after the booking hold expired and the time slot is taken by another booking. Refund or reschedule manually."
 msgstr "MHM Temzilo: Die Zahlung ist nach Ablauf der Vormerkung eingegangen und das Zeitfenster ist durch eine andere Buchung belegt. Erstatte die Bestellung oder verlege den Termin manuell."
 
-#: src/Lifecycle/PaymentListener.php:726
+#: src/Lifecycle/PaymentListener.php:733
 msgid "MHM Temzilo: the booking could not be updated after repeated attempts because the order was busy. Check the booking of this order manually."
 msgstr "MHM Temzilo: Die Buchung konnte nach mehreren Versuchen nicht aktualisiert werden, da die Bestellung gerade in Bearbeitung war. Prüfe die Buchung dieser Bestellung manuell."
 
@@ -2938,7 +2938,7 @@ msgstr "Antworten auf die Fragen zur Dienstleistung, nach Frage-ID geordnet."
 msgid "Database update pending. Booking questions are switched off until the update finishes; bookings keep working."
 msgstr "Datenbank-Update ausstehend. Die Terminfragen sind bis zum Abschluss des Updates deaktiviert; Termine funktionieren weiterhin."
 
-#: src/Lifecycle/PaymentListener.php:627
+#: src/Lifecycle/PaymentListener.php:634
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr "MHM Temzilo: Die Zahlung ist für einen Termin eingegangen, der vor dem Zahlungseingang storniert wurde. Der Zeitslot wurde nicht erneut gebucht. Erstatte die Bestellung oder lege manuell eine neue Zeit fest."
 
@@ -3503,11 +3503,11 @@ msgstr "MHM Temzilo: Der Termin #%1$d (%2$s) wurde vom Kunden storniert. %3$s"
 msgid "Open the order"
 msgstr "Bestellung öffnen"
 
-#: src/Lifecycle/PaymentListener.php:536
+#: src/Lifecycle/PaymentListener.php:543
 msgid "MHM Temzilo: the order became active again after its booking had been released. The time slot was still free and has been booked again."
 msgstr "MHM Temzilo: Die Bestellung wurde wieder aktiv, nachdem ihre Buchung freigegeben worden war. Das Zeitfenster war noch frei und wurde erneut gebucht."
 
-#: src/Lifecycle/PaymentListener.php:667
+#: src/Lifecycle/PaymentListener.php:674
 msgid "MHM Temzilo: the order became active again after its booking had been released, but the time slot is no longer available. Refund or reschedule manually."
 msgstr "MHM Temzilo: Die Bestellung wurde wieder aktiv, nachdem ihre Buchung freigegeben worden war, aber das Zeitfenster ist nicht mehr verfügbar. Erstatte die Bestellung oder verlege den Termin manuell."
 
@@ -3531,11 +3531,11 @@ msgstr "Kunde: %s"
 msgid "Order #%s"
 msgstr "Bestellung #%s"
 
-#: src/Lifecycle/PaymentListener.php:665
+#: src/Lifecycle/PaymentListener.php:672
 msgid "MHM Temzilo: this order had been fully refunded and is active again. Its booking was not booked again. If the customer has paid again, set a time for the booking; otherwise cancel it."
 msgstr "MHM Temzilo: Diese Bestellung war vollständig erstattet worden und ist wieder aktiv. Ihre Buchung wurde nicht erneut gebucht. Wenn der Kunde erneut bezahlt hat, lege eine Zeit für die Buchung fest; andernfalls storniere sie."
 
-#: src/Lifecycle/PaymentListener.php:666
+#: src/Lifecycle/PaymentListener.php:673
 msgid "MHM Temzilo: part of this order had been refunded before it became active again, so it is not clear which times the customer keeps. None of them was booked again. Set a time for the ones that stay and cancel the others."
 msgstr "MHM Temzilo: Ein Teil dieser Bestellung war erstattet worden, bevor sie wieder aktiv wurde. Daher ist nicht klar, welche Zeiten der Kunde behält. Keine davon wurde erneut gebucht. Lege für die bleibenden eine Zeit fest und storniere die anderen."
 

@@ -326,6 +326,13 @@ final class PaymentListener {
 				)
 			) && $stable;
 		}
+		// Parası dönmüş çakışmaya, müşteri yeniden ödemeden saat verilmişti: ödeme şimdi geldi. Durum değişmediği için olay ve
+		// e-posta çıkmaz.
+		foreach ( $by( 'confirmed', 'completed', 'no_show' ) as $r ) {
+			if ( 'refunded' === $r->paymentState ) {
+				$stable = ReservationRepository::setStatus( $r->id, $r->status, $state, array( 'expect_status' => array( $r->status ) ) ) && $stable;
+			}
+		}
 
 		// Siparişin HER `expired` satırı ödenmiş dilimdir (etkin satır olsa da): çok dilimli siparişte tembel süre dolumu
 		// satır başınadır, bir kısmı düşmüş olabilir. Yeniden gönderilen eski dilimler `expired` değil `superseded` olur

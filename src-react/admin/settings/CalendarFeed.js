@@ -79,6 +79,8 @@ export default function CalendarFeed( {
 	const field = useRef( null );
 	// Only the newest answer counts: a slow GET must not bring a replaced address back.
 	const turn = useRef( 0 );
+	// Whether the subscription is still on when a renewal answers (a save may have been running).
+	const live = useRef( savedOn );
 
 	const show = ( next ) => {
 		setUrl( next );
@@ -88,6 +90,7 @@ export default function CalendarFeed( {
 
 	useEffect( () => {
 		const mine = ++turn.current;
+		live.current = savedOn;
 		if ( ! savedOn ) {
 			show( null );
 			return undefined;
@@ -102,24 +105,27 @@ export default function CalendarFeed( {
 	}, [ savedOn, version ] );
 
 	const renew = () => {
-		const mine = ++turn.current;
+		turn.current++;
 		onBusy( true );
 		return renewCalendarFeed()
 			.then(
 				( r ) => {
-					if ( mine === turn.current ) {
+					if ( live.current ) {
+						turn.current++; // A GET that started meanwhile may have read the old address.
 						show( r.url );
 						onRenewed();
 					}
 				},
-				( e ) =>
-					mine === turn.current &&
-					setError(
-						// The shared text for this code speaks about an appointment.
-						e?.code === 'mhmtemzilo_invalid_state' && e.message
-							? e.message
-							: errorMessage( e )
-					)
+				( e ) => {
+					if ( live.current ) {
+						setError(
+							// The shared text for this code speaks about an appointment.
+							e?.code === 'mhmtemzilo_invalid_state' && e.message
+								? e.message
+								: errorMessage( e )
+						);
+					}
+				}
 			)
 			.finally( () => onBusy( false ) );
 	};

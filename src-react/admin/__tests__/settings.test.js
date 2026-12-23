@@ -698,6 +698,63 @@ test( 'calendar_save_waits_for_a_running_renewal', async () => {
 	expect( save ).not.toHaveAttribute( 'aria-disabled' );
 } );
 
+/**
+ * A new address is asked for while "Save settings" is still running; the save answers first.
+ *
+ * @param {Object} changes What the server stores with that save.
+ */
+async function renewDuringSave( changes = {} ) {
+	let saved;
+	let renewed;
+	withCalendar(
+		{ calendarFeedOn: true },
+		{ renew: () => new Promise( ( resolve ) => ( renewed = resolve ) ) }
+	);
+	const answer = apiFetch.getMockImplementation();
+	apiFetch.mockImplementation( ( request ) =>
+		request.method === 'PUT'
+			? new Promise( ( resolve ) => ( saved = resolve ) )
+			: answer( request )
+	);
+	render( <App /> );
+	await urlField();
+	fireEvent.click( screen.getByRole( 'button', { name: 'Save settings' } ) );
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	await waitFor( () => expect( renewed ).toBeDefined() );
+	await act( async () =>
+		saved( {
+			...RULES,
+			calendarFeedOn: true,
+			calendarFeedNames: false,
+			...changes,
+		} )
+	);
+	await act( async () => renewed( { url: NEW_URL } ) );
+}
+
+test( 'calendar_new_address_wins_over_a_running_save', async () => {
+	await renewDuringSave();
+	expect( await urlField() ).toHaveValue( NEW_URL );
+	expect(
+		screen.getByText( /The new address is ready/ )
+	).toBeInTheDocument();
+} );
+
+test( 'calendar_switched_off_by_a_running_save_shows_no_new_address', async () => {
+	await renewDuringSave( { calendarFeedOn: false } );
+	expect(
+		screen.queryByLabelText( 'Secret calendar address' )
+	).not.toBeInTheDocument();
+	expect(
+		screen.queryByText( /The new address is ready/ )
+	).not.toBeInTheDocument();
+} );
+
 test( 'calendar_address_error', async () => {
 	withCalendar(
 		{ calendarFeedOn: true },
