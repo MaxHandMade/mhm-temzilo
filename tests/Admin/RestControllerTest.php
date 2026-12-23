@@ -1653,6 +1653,32 @@ class RestControllerTest extends TemziloTestCase {
 	}
 
 	/**
+	 * (1.5.1) Ödeme, mağaza saati verirken geldi: sipariş okunduktan sonra, satır yazılmadan önce. Ödeme olayı satırı hâlâ
+	 * çakışmada görüp atlar; saat verme bitince siparişe yeniden bakılır.
+	 */
+	public function test_payment_that_arrives_while_the_time_is_set_is_not_lost(): void {
+		[ $oid, $id ] = $this->conflict_row();
+		$GLOBALS['wpdb']->update( Schema::table( 'reservations' ), array( 'payment_state' => 'refunded' ), array( 'id' => $id ) );
+		$this->order( $oid )->update_status( 'pending' );
+		$paid = false;
+		$pay  = function ( $q ) use ( &$paid, $oid, $id ) {
+			if ( ! $paid && str_contains( (string) $q, 'GET_LOCK' ) ) {
+				$paid = true;
+				$this->order( $oid )->update_status( 'processing' );
+				$this->assertSame( 'conflict', $this->row( $id )->status, 'ödeme olayı satırı çakışmada gördü' );
+			}
+			return $q;
+		};
+		add_filter( 'query', $pay );
+		$res = $this->call( 'POST', '/appointments/' . $id . '/reschedule', self::move( '2026-11-17T08:00:00Z', 0 ) );
+		remove_filter( 'query', $pay );
+		$this->assertTrue( $paid, 'önkoşul: ödeme araya girdi' );
+		$this->assertSame( 200, $res->get_status(), (string) wp_json_encode( $res->get_data() ) );
+		$this->assertSame( array( 'confirmed', 'paid' ), array( $this->row( $id )->status, $this->row( $id )->paymentState ) );
+		$this->assertSame( 'paid', self::data( $res )['payment_state'] );
+	}
+
+	/**
 	 * (Final review F3) Çakışmalı randevu iptal edilebilir (birim yok); listeden "İptal" sekmesine geçer.
 	 */
 	public function test_conflict_row_can_be_cancelled(): void {

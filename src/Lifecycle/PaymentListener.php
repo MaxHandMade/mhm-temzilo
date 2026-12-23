@@ -326,8 +326,8 @@ final class PaymentListener {
 				)
 			) && $stable;
 		}
-		// Parası dönmüş çakışmaya, müşteri yeniden ödemeden saat verilmişti: ödeme şimdi geldi. Durum değişmediği için olay ve
-		// e-posta çıkmaz.
+		// Parası dönmüş çakışmaya, müşteri yeniden ödemeden saat verilmişti: ödeme şimdi geldi. Sipariş o an
+		// ödenmişse saat verilirken yazılırdı, bu satır yalnız öyle doğar. Durum değişmez: olay kaydı ve e-posta yok.
 		foreach ( $by( 'confirmed', 'completed', 'no_show' ) as $r ) {
 			if ( 'refunded' === $r->paymentState ) {
 				$stable = ReservationRepository::setStatus( $r->id, $r->status, $state, array( 'expect_status' => array( $r->status ) ) ) && $stable;

@@ -619,6 +619,10 @@ final class RestController {
 			return new \WP_Error( 'mhmtemzilo_stale', __( 'This appointment was changed in the meantime. Reload and try again.', 'mhm-temzilo' ), array( 'status' => 409 ) );
 		}
 		$fresh = ReservationRepository::find( $id );
+		if ( null !== $fresh && null !== $fresh->orderId && 'refunded' === $fresh->paymentState ) {
+			PaymentListener::onPaid( $fresh->orderId ); // Ödeme saat yazılırken geldiyse satırı hâlâ çakışmada görüp atladı.
+			$fresh = ReservationRepository::find( $id );
+		}
 		if ( null !== $fresh && null !== $fresh->orderId ) {
 			// Siparişin kayıtlı talebi ve etiketi yeni saate (final review F1): order-pay saklı talebi okur (§15.4).
 			CheckoutFlow::syncRequested( $fresh->orderId );

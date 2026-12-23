@@ -188,73 +188,73 @@ msgstr "Der Name des Kunden ist erforderlich."
 msgid "This appointment was changed in the meantime. Reload and try again."
 msgstr "Dieser Termin wurde inzwischen geändert. Lade neu und versuche es erneut."
 
-#: src/Admin/RestController.php:649
+#: src/Admin/RestController.php:653
 msgid "An appointment can be marked completed or no-show only after it has started."
 msgstr "Ein Termin kann erst nach seinem Beginn als abgeschlossen oder nicht erschienen markiert werden."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:672
+#: src/Admin/RestController.php:676
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in conflict and held no time slot, so no time was freed. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: Buchung #%1$d (%2$s) wurde von %3$s storniert. Sie stand in Konflikt und belegte kein Zeitfenster, daher wurde keine Zeit freigegeben. Die Bestellung selbst wurde nicht geändert; storniere oder erstatte sie bei Bedarf in WooCommerce."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:675
+#: src/Admin/RestController.php:679
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: Buchung #%1$d (%2$s) wurde von %3$s storniert. Das Zeitfenster ist wieder frei. Die Bestellung selbst wurde nicht geändert; storniere oder erstatte sie bei Bedarf in WooCommerce."
 
 #. translators: 1: number of hours, 2: new deadline (local date and time), 3: administrator display name
-#: src/Admin/RestController.php:729
+#: src/Admin/RestController.php:733
 #, php-format
 msgid "MHM Temzilo: the bank-transfer payment deadline was extended by %1$d hours to %2$s by %3$s."
 msgstr "MHM Temzilo: Die Zahlungsfrist für die Banküberweisung wurde von %3$s um %1$d Stunden bis %2$s verlängert."
 
 #. translators: %s: parameter name
-#: src/Admin/RestController.php:773
+#: src/Admin/RestController.php:777
 #, php-format
 msgid "Missing parameter(s): %s"
 msgstr "Fehlende(r) Parameter: %s"
 
-#: src/Admin/RestController.php:858
+#: src/Admin/RestController.php:862
 msgid "Only an administrator can change whether booking data is deleted on uninstall."
 msgstr "Nur ein Administrator kann ändern, ob Buchungsdaten bei der Deinstallation gelöscht werden."
 
 #. translators: %d: product ID
-#: src/Admin/RestController.php:1085
+#: src/Admin/RestController.php:1089
 #, php-format
 msgid "Product #%d"
 msgstr "Produkt #%d"
 
-#: src/Admin/RestController.php:1183
+#: src/Admin/RestController.php:1187
 msgid "an administrator"
 msgstr "ein Administrator"
 
-#: src/Admin/RestController.php:1263
+#: src/Admin/RestController.php:1267
 msgid "That time is no longer available."
 msgstr "Diese Zeit ist nicht mehr verfügbar."
 
-#: src/Admin/RestController.php:1271
+#: src/Admin/RestController.php:1275
 msgid "Too many pending bookings."
 msgstr "Zu viele ausstehende Buchungen."
 
-#: src/Admin/RestController.php:1273
+#: src/Admin/RestController.php:1277
 msgid "This booking is being updated. Please try again in a moment."
 msgstr "Diese Buchung wird gerade aktualisiert. Bitte versuche es gleich noch einmal."
 
-#: src/Admin/RestController.php:1292
+#: src/Admin/RestController.php:1296
 msgid "Not found."
 msgstr "Nicht gefunden."
 
-#: src/Admin/RestController.php:1297
+#: src/Admin/RestController.php:1301
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr "Diese Zeit liegt außerhalb der Arbeitszeiten oder nicht im 15-Minuten-Raster."
 
-#: src/Admin/RestController.php:1302
+#: src/Admin/RestController.php:1306
 msgid "This appointment cannot be changed in its current status."
 msgstr "Dieser Termin kann in seinem aktuellen Status nicht geändert werden."
 
-#: src/Admin/RestController.php:1307
+#: src/Admin/RestController.php:1311
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr "Nur eine nicht abgelaufene Vormerkung für eine Banküberweisung kann verlängert werden."
 
@@ -2636,7 +2636,7 @@ msgstr "Temzilo → Einstellungen → Einrichtungsassistent"
 msgid "First-time setup guide"
 msgstr "Anleitung zur Ersteinrichtung"
 
-#: src/Admin/RestController.php:902
+#: src/Admin/RestController.php:906
 #: build/admin/setup.js:24
 msgid "Saving failed. Please try again."
 msgstr "Speichern fehlgeschlagen. Bitte versuche es erneut."
@@ -3462,7 +3462,7 @@ msgid "Off by default: deleting the plugin keeps appointments, working hours and
 msgstr "Standardmäßig aus: Beim Löschen des Plugins bleiben Termine, Arbeitszeiten und Einstellungen erhalten. Wenn aktiviert, werden sie beim Löschen des Plugins endgültig entfernt. WooCommerce-Bestellungen bleiben bestehen; nur die darin gespeicherten Buchungsantworten werden entfernt."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name, 4: sentence about the payment.
-#: src/Admin/RestController.php:678
+#: src/Admin/RestController.php:682
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. %4$s"
 msgstr "MHM Temzilo: Buchung #%1$d (%2$s) wurde von %3$s storniert. Das Zeitfenster ist wieder frei. %4$s"
@@ -3515,7 +3515,7 @@ msgstr "MHM Temzilo: Die Bestellung wurde wieder aktiv, nachdem ihre Buchung fre
 msgid "The order became active again after its booking had been released, but the time slot is no longer available."
 msgstr "Die Bestellung wurde wieder aktiv, nachdem ihre Buchung freigegeben worden war, aber das Zeitfenster ist nicht mehr verfügbar."
 
-#: src/Admin/RestController.php:893
+#: src/Admin/RestController.php:897
 msgid "The calendar subscription is switched off."
 msgstr "Das Kalender-Abo ist ausgeschaltet."
 
