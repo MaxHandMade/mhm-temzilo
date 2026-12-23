@@ -117,14 +117,31 @@ export default function CalendarFeed( {
 					}
 				},
 				( e ) => {
-					if ( live.current ) {
-						setError(
-							// The shared text for this code speaks about an appointment.
-							e?.code === 'mhmtemzilo_invalid_state' && e.message
-								? e.message
-								: errorMessage( e )
-						);
+					if ( ! live.current ) {
+						return undefined;
 					}
+					const text =
+						// The shared text for this code speaks about an appointment.
+						e?.code === 'mhmtemzilo_invalid_state' && e.message
+							? e.message
+							: errorMessage( e );
+					setError( text );
+					// The answer may be lost although the address was replaced: show the one that works now.
+					const mine = ++turn.current;
+					return getCalendarFeed().then(
+						( r ) => {
+							if ( mine !== turn.current ) {
+								return;
+							}
+							show( r.url );
+							if ( r.url && r.url !== url ) {
+								onRenewed();
+							} else {
+								setError( text );
+							}
+						},
+						() => {} // The error above stays.
+					);
 				}
 			)
 			.finally( () => onBusy( false ) );

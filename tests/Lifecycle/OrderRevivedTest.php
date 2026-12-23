@@ -633,4 +633,98 @@ class OrderRevivedTest extends TemziloTestCase {
 		$this->order( $oid )->update_status( 'processing' );
 		$this->assert_outcome( $oid, $ids, array( 'conflict' ), self::FULL );
 	}
+
+	// ------------------------------------------------- yeniden iade, ücretsiz sipariş, büyütülmüş toplam (1.5.2)
+
+	/** İkinci iadede kalan tutar 0'dır: WC `woocommerce_order_fully_refunded` tetiklemez, durum değişimi yeter. */
+	public function test_order_refunded_again_closes_its_conflict(): void {
+		[ $oid, $ids ] = $this->paid_order( 1 );
+		$this->refund( $oid );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assertSame( array( 'conflict' ), $this->statuses( $ids ) );
+		$this->order( $oid )->update_status( 'refunded' );
+		$r = $this->row( $ids[0] );
+		$this->assertSame( array( 'cancelled', 'refunded' ), array( $r->status, $r->paymentState ) );
+		$this->assertSame( 'refunded', $this->last_reason( $ids[0] ) );
+	}
+
+	public function test_order_refunded_again_frees_the_time_that_was_set(): void {
+		[ $oid, $ids ] = $this->paid_order( 1 );
+		$this->refund( $oid );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assertTrue( ReservationRepository::reschedule( $ids[0], new \DateTimeImmutable( '2026-11-19T08:00:00Z' ), false, false, null, 'admin', null, 'paid' ) );
+		$this->assertGreaterThan( 0, $this->units( $ids[0] ) );
+		$this->order( $oid )->update_status( 'refunded' );
+		$r = $this->row( $ids[0] );
+		$this->assertSame( array( 'cancelled', 'refunded' ), array( $r->status, $r->paymentState ) );
+		$this->assertSame( 0, $this->units( $ids[0] ) );
+	}
+
+	/** Elle "iade edildi": WC iade kaydını önce kendisi oluşturur, satır bir kez kapanır (tek olay, tek müşteri e-postası). */
+	public function test_status_set_to_refunded_by_hand_cancels_once(): void {
+		[ $oid, $ids ] = $this->paid_order();
+		$this->order( $oid )->update_status( 'refunded' );
+		$this->assertSame( array( 'cancelled', 'cancelled' ), $this->statuses( $ids ) );
+		foreach ( $ids as $id ) {
+			$this->assertCount( 1, array_filter( EventLog::for( $id ), static fn( array $e ): bool => 'status' === $e['type'] && 'cancelled' === $e['data']['to'] ) );
+		}
+		$this->assertCount( 1, $this->sent_of( 'mhmappt_customer_cancelled' ) );
+	}
+
+	/**
+	 * Ücretsiz sipariş (%100 kupon): onaylı, `free` randevu.
+	 *
+	 * @return array{0:int,1:list<int>}
+	 */
+	private function free_order(): array {
+		[ $oid, $ids ] = $this->booked_order( 'bacs', 'confirmed', 'free', null, array( self::SLOT ) );
+		$o             = $this->order( $oid );
+		$o->set_total( '0' );
+		$o->save();
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assertSame( 'free', $this->row( $ids[0] )->paymentState );
+		return array( $oid, $ids );
+	}
+
+	/** Ücretsiz siparişte iade edilecek tutar yoktur: WC tam iade kancasını hiç tetiklemez. */
+	public function test_free_order_set_to_refunded_cancels_its_booking(): void {
+		[ $oid, $ids ] = $this->free_order();
+		$this->order( $oid )->update_status( 'refunded' );
+		$this->assertSame( array( 'cancelled' ), $this->statuses( $ids ) );
+		$this->assertSame( 0, $this->units( $ids[0] ) );
+	}
+
+	/** Para hiç alınmadı: ne "ödendi" ne "iade edildi". */
+	public function test_free_order_stays_free_when_it_becomes_active_again(): void {
+		foreach ( array(
+			'cancelled' => 'confirmed',
+			'refunded'  => 'conflict',
+		) as $closed => $status ) {
+			[ $oid, $ids ] = $this->free_order();
+			$this->order( $oid )->update_status( $closed );
+			$this->order( $oid )->update_status( 'processing' );
+			$r = $this->row( $ids[0] );
+			$this->assertSame( array( $status, 'free' ), array( $r->status, $r->paymentState ), $closed );
+			$this->assertSame( 'free', PaymentListener::settleState( $oid ) );
+			ReservationRepository::release( $ids[0], 'cancelled', array( 'reason' => 'admin' ) );
+		}
+	}
+
+	/** İadeden sonra toplam büyütüldü: kalan tutar 0 değil ama randevunun parası dönmüş durumda. */
+	public function test_refunded_order_with_a_raised_total_says_refunded(): void {
+		[ $oid, $ids ] = $this->paid_order( 1 );
+		$this->refund( $oid );
+		$o = $this->order( $oid );
+		$o->set_total( '150' );
+		$o->save();
+		$this->order( $oid )->update_status( 'processing' );
+		$r = $this->row( $ids[0] );
+		$this->assertSame( array( 'conflict', 'refunded' ), array( $r->status, $r->paymentState ) );
+
+		// Siparişle birlikte kapanıp yeniden açılınca da aynı.
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->order( $oid )->update_status( 'processing' );
+		$r = $this->row( $ids[0] );
+		$this->assertSame( array( 'conflict', 'refunded' ), array( $r->status, $r->paymentState ) );
+	}
 }

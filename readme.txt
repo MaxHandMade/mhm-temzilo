@@ -7,7 +7,7 @@ Requires PHP: 8.1
 Requires Plugins: woocommerce
 WC requires at least: 11.2
 WC tested up to: 11.4
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -178,6 +178,13 @@ To build the plugin from source, from a clean checkout run:
 
 == Changelog ==
 
+= 1.5.2 - 2026-12-24 =
+* Fixed: when an order is set to "Refunded" and WooCommerce has nothing left to refund (a free order, or an order that was refunded before), its appointments are cancelled and their times become free.
+* Fixed: when the settings or working hours cannot be saved, the page says so. Until now it could say they were saved.
+* Fixed: an appointment marked as conflict can get its own time back when that time is free.
+* Fixed: a free order that becomes active again shows "Free", not "Paid". A refunded order shows "Refunded", also when its total was raised after the refund.
+* Fixed: when creating a new calendar address ends with an error, the page shows the address that works now.
+
 = 1.5.1 - 2026-12-23 =
 * Fixed: turning the calendar subscription on always creates a new secret address, so the address from before you turned it off does not work again.
 * Fixed: the appointment of a fully refunded order that becomes active again is shown as "Refunded", not "Paid". When you set a new time for it, it takes the payment status of the order again.
@@ -212,6 +219,9 @@ To build the plugin from source, from a clean checkout run:
 Older versions are listed in the [full changelog](https://github.com/MaxHandMade/mhm-temzilo/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 1.5.2 =
+Fixes for orders set to "Refunded", for settings that could not be saved, and for appointments marked as conflict. No database change.
 
 = 1.5.1 =
 Small fixes for the calendar subscription and for refunded orders that become active again. No database change.

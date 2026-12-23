@@ -7,6 +7,8 @@
 
 namespace MhmTemzilo\Schedule;
 
+use MhmTemzilo\Support\Options;
+
 defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- alan ve yöntem adları sözleşmeyle camelCase (spec §5).
@@ -203,7 +205,10 @@ final class Rules {
 			return $error;
 		}
 
-		update_option( self::OPTION, $cur, false );
+		$error = Options::write( self::OPTION, $cur );
+		if ( $error ) {
+			return $error;
+		}
 		do_action( 'mhmtemzilo_schedule_changed' );
 		return self::from_array( $cur );
 	}

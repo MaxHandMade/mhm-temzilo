@@ -7,6 +7,8 @@
 
 namespace MhmTemzilo\Schedule;
 
+use MhmTemzilo\Support\Options;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -87,7 +89,10 @@ final class WeeklySchedule {
 			$clean[ (int) $day ] = $list;
 		}
 
-		update_option( self::OPTION, $clean, false );
+		$error = Options::write( self::OPTION, $clean );
+		if ( $error ) {
+			return $error;
+		}
 		do_action( 'mhmtemzilo_schedule_changed' );
 		return true;
 	}

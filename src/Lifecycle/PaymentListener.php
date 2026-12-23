@@ -70,7 +70,7 @@ final class PaymentListener {
 	}
 
 	/**
-	 * Durum değişimi: ödenmiş durum → onay; `cancelled` → bırak; `pending|failed → on-hold` → havale süresi.
+	 * Durum değişimi: ödenmiş durum → onay; `cancelled` ve `refunded` → bırak; `pending|failed → on-hold` → havale süresi.
 	 * `failed` tutmaya dokunmaz (tutma süresi dolana kadar dilim bu siparişindir, spec senaryo 5).
 	 *
 	 * @param int|mixed    $orderId Sipariş.
@@ -88,6 +88,9 @@ final class PaymentListener {
 			self::onPaid( $orderId );
 		} elseif ( 'cancelled' === $to ) {
 			self::onCancelled( $orderId );
+		} elseif ( 'refunded' === $to && self::hasOpen( $orderId ) ) {
+			// İade edilecek tutar kalmadıysa (ikinci iade, ücretsiz sipariş) WC `woocommerce_order_fully_refunded` tetiklemez.
+			self::onFullyRefunded( $orderId );
 		} elseif ( 'on-hold' === $to && in_array( $from, self::TRANSFER_FROM, true ) ) {
 			self::onTransfer( $orderId );
 		}
@@ -143,15 +146,18 @@ final class PaymentListener {
 
 	/**
 	 * Tam iade (`woocommerce_order_fully_refunded`, `wc-order-functions.php:726`): etkin ya da çakışmalı satırlar TEK
-	 * işlemde `cancelled/refunded`. Kısmi iade randevuya dokunmaz (kanca bağlanmaz; yönetici karar verir).
+	 * işlemde `cancelled/refunded`; hiç para alınmamış siparişte ödeme durumu değişmez. Kısmi iade randevuya dokunmaz
+	 * (kanca bağlanmaz; yönetici karar verir).
 	 *
 	 * @param int|mixed $orderId Sipariş.
 	 */
 	public static function onFullyRefunded( $orderId ): void {
 		$orderId = (int) $orderId;
+		$order   = Fresh::order( $orderId );
+		$free    = $order && (float) $order->get_total() <= 0 && (float) $order->get_total_refunded() <= 0;
 		try {
 			// Tek işlem (final review F6): olaylar hepsi yazıldıktan sonra gelir, müşteri iptal e-postası sipariş başına bir.
-			ReservationRepository::cancelForOrder( $orderId, 'refunded', ReservationRepository::OPEN, 'refunded' );
+			ReservationRepository::cancelForOrder( $orderId, 'refunded', ReservationRepository::OPEN, $free ? null : 'refunded' );
 		} catch ( LockBusyException | \RuntimeException $e ) {
 			self::retryLater( $orderId, $e );
 		}
@@ -266,8 +272,9 @@ final class PaymentListener {
 	}
 
 	/**
-	 * Sipariş (taze okunmuş) ödenmiş durumdaysa randevunun alacağı ödeme durumu: kapıda ödeme `on_site`, diğerleri `paid`;
-	 * ödenmiş durumda değilse null. Mağazanın elle kapıda ödemeye çevirdiği kart siparişi de böylece onaylanır.
+	 * Sipariş (taze okunmuş) ödenmiş durumdaysa randevunun alacağı ödeme durumu: 0 tutarlı sipariş `free`, kapıda ödeme
+	 * `on_site`, diğerleri `paid`; ödenmiş durumda değilse null. Mağazanın elle kapıda ödemeye çevirdiği kart siparişi de
+	 * böylece onaylanır.
 	 *
 	 * @param int $orderId Sipariş.
 	 */
@@ -275,6 +282,9 @@ final class PaymentListener {
 		$order = Fresh::order( $orderId );
 		if ( ! $order || ! in_array( $order->get_status(), wc_get_is_paid_statuses(), true ) ) {
 			return null;
+		}
+		if ( (float) $order->get_total() <= 0 ) {
+			return 'free';
 		}
 		return 'cod' === $order->get_payment_method() ? 'on_site' : 'paid';
 	}
@@ -301,7 +311,7 @@ final class PaymentListener {
 	 * Tek karar turu. true = karar uygulandı ya da yapılacak bir şey yok; false = satır arada değişti, yeniden oku.
 	 *
 	 * @param int    $orderId Sipariş.
-	 * @param string $state   Yazılacak ödeme durumu: paid | on_site.
+	 * @param string $state   Yazılacak ödeme durumu: paid | on_site | free.
 	 * @throws LockBusyException Sipariş kilidi alınamadı.
 	 * @throws \LogicException Satır yeniden almaya uygun değil (arada iptal edildi).
 	 */
@@ -363,7 +373,7 @@ final class PaymentListener {
 				return $stable;
 			}
 		}
-		if ( 'paid' !== $state ) {
+		if ( 'on_site' === $state ) {
 			return $stable; // Kapıda ödemede para gelmedi: aşağıdaki "ödeme geldi" uyarıları geçersiz.
 		}
 
@@ -426,8 +436,8 @@ final class PaymentListener {
 		$returned = array_filter( array_merge( $full ? $back : array(), $refunded ), $ahead );
 		if ( $returned ) {
 			// Sipariş yine ödenmiş durumda, para ise dönmüş: WC yeniden ödemeyi ayırt ettirmez. Mağaza yeni saat verirse
-			// durum o an düzelir (`reschedule`). İade kaydı silinmişse para dönmemiştir.
-			self::markConflict( $orderId, array_values( $returned ), 'refunded_order_active', self::fullyRefunded( $orderId ) ? 'refunded' : $state );
+			// durum o an düzelir (`reschedule`).
+			self::markConflict( $orderId, array_values( $returned ), 'refunded_order_active', self::returnedState( $orderId, $state ) );
 		}
 		if ( $full || ! $back ) {
 			return true;
@@ -499,7 +509,7 @@ final class PaymentListener {
 			$groups[ $reason ][] = $r;
 		}
 		foreach ( $groups as $reason => $group ) {
-			self::markConflict( $orderId, $group, (string) $reason, $state );
+			self::markConflict( $orderId, $group, (string) $reason, 'refunded_order_active' === $reason ? self::returnedState( $orderId, $state ) : $state );
 		}
 	}
 
@@ -518,7 +528,7 @@ final class PaymentListener {
 		$now    = Clock::now();
 		$past   = array_values( array_filter( $undone, static fn( Reservation $r ): bool => $r->startsAt < $now ) );
 		$undone = array_values( array_filter( $undone, static fn( Reservation $r ): bool => $r->startsAt >= $now ) );
-		$late   = 'paid' === $state && ! $undone && ! $past; // Yalnız süresi dolmuş tutma + ödeme: 1.4.0 metinleri ve nedeni.
+		$late   = 'on_site' !== $state && ! $undone && ! $past; // Yalnız süresi dolmuş tutma + ödeme: 1.4.0 metinleri ve nedeni.
 		$reason = $late ? 'late_paid_taken' : 'released_order_active';
 		$back   = array_merge( $expired, $undone );
 		$lost   = self::recentlyPaid( $orderId ) ? $past : array(); // Eski siparişin geçmiş randevusu sonradan uyarı üretmez.
@@ -583,6 +593,18 @@ final class PaymentListener {
 	private static function fullyRefunded( int $orderId ): bool {
 		$order = Fresh::order( $orderId );
 		return $order && (float) $order->get_total_refunded() > 0 && (float) $order->get_remaining_refund_amount() <= 0;
+	}
+
+	/**
+	 * Tam iadeyle kapanmış randevunun çakışmadaki ödeme durumu: `refunded`. Kalan tutara bakılmaz, iadeden sonra siparişin
+	 * toplamı büyütülmüş olabilir. İade kaydı hiç yoksa (silinmiş ya da ücretsiz sipariş) para dönmemiştir: `$state`.
+	 *
+	 * @param int    $orderId Sipariş.
+	 * @param string $state   Siparişin ödeme durumu.
+	 */
+	private static function returnedState( int $orderId, string $state ): string {
+		$order = Fresh::order( $orderId );
+		return $order && (float) $order->get_total_refunded() > 0 ? 'refunded' : $state;
 	}
 
 	/**

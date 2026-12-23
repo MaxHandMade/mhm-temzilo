@@ -447,7 +447,12 @@ export default function App( { id } ) {
 											exclude={ appt.id }
 											product={ appt.product.id }
 											today={ data.today }
-											current={ appt.starts_at }
+											current={
+												// A conflict holds no time: its own time can be picked when it is free.
+												appt.status === 'conflict'
+													? ''
+													: appt.starts_at
+											}
 											value={ slot }
 											onChange={ setSlot }
 											refreshKey={ refreshKey }

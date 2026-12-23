@@ -74,4 +74,5 @@ src/Setup/SetupStatus.php
 src/Support/Clock.php
 src/Support/Download.php
 src/Support/Fresh.php
+src/Support/Options.php
 src/Support/RateLimit.php

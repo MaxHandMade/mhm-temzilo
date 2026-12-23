@@ -16,6 +16,7 @@ use MhmTemzilo\Front\CalendarFeed;
 use MhmTemzilo\Lifecycle\PaymentListener;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Schedule\Rules;
+use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Support\Clock;
 use MhmTemzilo\Tests\Support\CheckoutFixtures;
 use MhmTemzilo\Tests\Support\LifecycleFixtures;
@@ -1122,6 +1123,41 @@ class RestControllerTest extends TemziloTestCase {
 		$this->assertSame( 0, Rules::load()->bufferMin );
 	}
 
+	/** Yazılamayan ayar "kaydedildi" görünmez: 500, eski değer durur, değişim kancası koşmaz (1.5.2). */
+	public function test_settings_that_cannot_be_written_are_500_and_not_reported_as_saved(): void {
+		global $wpdb;
+		$open = array(
+			'from' => '09:00',
+			'to'   => '12:00',
+		);
+		$days = array( array( $open ), array(), array(), array(), array(), array(), array() );
+		$puts = array(
+			'/rules'    => array( Rules::OPTION, array( 'bufferMin' => 15 ), array( 'bufferMin' => 30 ) ),
+			'/schedule' => array( WeeklySchedule::OPTION, array( 'days' => $days ), array( 'days' => array_reverse( $days ) ) ),
+		);
+		foreach ( $puts as $route => [ $option, $first, $second ] ) {
+			delete_option( $option );
+			// Sıra: hiç yazılmamış seçenek (INSERT), sonra var olan (UPDATE).
+			foreach ( array( $first, $second ) as $body ) {
+				$before   = get_option( $option );
+				$fired    = did_action( 'mhmtemzilo_schedule_changed' );
+				$break    = static fn( $q ) => preg_match( '/^\s*(INSERT|UPDATE)\b.*' . $option . '/is', (string) $q ) ? 'SELECT broken syntax FROM' : $q;
+				$suppress = $wpdb->suppress_errors( true );
+				add_filter( 'query', $break );
+				$failed = $this->call( 'PUT', $route, $body );
+				remove_filter( 'query', $break );
+				$wpdb->suppress_errors( $suppress );
+				$this->assertSame( 500, $failed->get_status(), $route );
+				$this->assertSame( 'mhmtemzilo_db_error', self::data( $failed )['code'] );
+				$this->assertSame( $before, get_option( $option ) );
+				$this->assertSame( $fired, did_action( 'mhmtemzilo_schedule_changed' ) );
+
+				$this->assertSame( 200, $this->call( 'PUT', $route, $body )->get_status(), $route );
+				$this->assertSame( 200, $this->call( 'PUT', $route, $body )->get_status(), 'aynı değerle kayıt hata değildir' );
+			}
+		}
+	}
+
 	/** Takvim adresi gizlidir: kuralları başka ekranlar da okur, adres yalnız kendi ucundan gelir. */
 	public function test_rules_carry_the_calendar_switches_but_not_the_address(): void {
 		$put = self::data( $this->call( 'PUT', '/rules', array( 'calendarFeedOn' => true ) ) );
@@ -1625,6 +1661,26 @@ class RestControllerTest extends TemziloTestCase {
 		$this->assertSame( 409, $taken->get_status() );
 		$this->assertSame( 'conflict', $this->row( $other )->status );
 		$this->assertSame( 0, self::units_of( $other ) );
+	}
+
+	/** (1.5.2) Çakışmalı randevunun kendi saati boşsa ızgarada görünür ve geri verilebilir. */
+	public function test_conflict_gets_its_own_time_back_when_it_is_free(): void {
+		[ , $id ] = $this->conflict_row( '2026-11-17T08:00:00Z' );
+		$slots    = self::data(
+			$this->call(
+				'GET',
+				'/availability',
+				array(
+					'day'                 => '2026-11-17',
+					'exclude_reservation' => $id,
+				)
+			)
+		)['slots'];
+		$this->assertContains( '2026-11-17T08:00:00Z', array_column( $slots, 'start' ) );
+		$res = $this->call( 'POST', '/appointments/' . $id . '/reschedule', self::move( '2026-11-17T08:00:00Z', 0 ) );
+		$this->assertSame( 200, $res->get_status(), (string) wp_json_encode( $res->get_data() ) );
+		$this->assertSame( 'confirmed', $this->row( $id )->status );
+		$this->assertGreaterThan( 0, self::units_of( $id ) );
 	}
 
 	/**

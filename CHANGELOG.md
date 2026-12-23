@@ -3,6 +3,18 @@
 All notable changes to MHM Temzilo. Versions follow [Semantic Versioning](https://semver.org/). Versions before 1.2.0
 were released under an earlier name; their entries describe them as they shipped, with the old name removed.
 
+## 1.5.2 — 2026-12-24
+
+### Fixed
+- When an order is set to "Refunded" and WooCommerce has nothing left to refund (a free order, or an order that was
+  refunded before and became active again), its appointments are cancelled and their times become free.
+- When the settings or the working hours cannot be saved, the page says so. Until now it could say they were saved.
+- An appointment marked as conflict can get its own time back when that time is free. The time picker used to show it as
+  the current time, which cannot be picked.
+- The appointment of a free order that becomes active again is shown as "Free" instead of "Paid". The appointment of a
+  refunded order is shown as "Refunded", also when the order total was raised after the refund.
+- When creating a new calendar address ends with an error, the settings page shows the address that works now.
+
 ## 1.5.1 — 2026-12-23
 
 ### Fixed

@@ -36,6 +36,7 @@ use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Support\Clock;
 use MhmTemzilo\Support\Download;
 use MhmTemzilo\Support\Fresh;
+use MhmTemzilo\Support\Options;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -877,7 +878,7 @@ final class RestController {
 	public static function get_calendar_feed() {
 		$url = CalendarFeed::address();
 		if ( '' === $url && Rules::load()->calendarFeedOn ) {
-			return self::feed_not_saved();
+			return Options::failed();
 		}
 		return new \WP_REST_Response( array( 'url' => $url ) );
 	}
@@ -891,19 +892,12 @@ final class RestController {
 		try {
 			$url = CalendarFeed::renew();
 		} catch ( \RuntimeException $e ) {
-			return self::feed_not_saved();
+			return Options::failed();
 		}
 		if ( '' === $url ) {
 			return new \WP_Error( 'mhmtemzilo_invalid_state', __( 'The calendar subscription is switched off.', 'mhm-temzilo' ), array( 'status' => 409 ) );
 		}
 		return new \WP_REST_Response( array( 'url' => $url ) );
-	}
-
-	/**
-	 * Takvim adresinin anahtarı yazılamadı.
-	 */
-	private static function feed_not_saved(): \WP_Error {
-		return new \WP_Error( 'mhmtemzilo_db_error', __( 'Saving failed. Please try again.', 'mhm-temzilo' ), array( 'status' => 500 ) );
 	}
 
 	/**

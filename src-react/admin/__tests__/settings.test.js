@@ -620,6 +620,106 @@ test( 'calendar_renew_failure_keeps_the_address', async () => {
 	).not.toBeInTheDocument();
 } );
 
+/** Confirms "Create a new address". */
+const askForNew = () => {
+	for ( let i = 0; i < 2; i++ ) {
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Create a new address' } )
+		);
+	}
+};
+
+test( 'calendar_renewal_with_a_lost_answer_shows_the_address_that_works', async () => {
+	// 1.5.2: the server replaced the address, the answer never arrived.
+	let stored = FEED_URL;
+	withCalendar(
+		{ calendarFeedOn: true },
+		{
+			get: () => Promise.resolve( { url: stored } ),
+			renew: () => {
+				stored = NEW_URL;
+				return Promise.reject( {
+					code: 'fetch_error',
+					message: 'You are probably offline.',
+				} );
+			},
+		}
+	);
+	render( <App /> );
+	const field = await urlField();
+	askForNew();
+	await waitFor( () => expect( field ).toHaveValue( NEW_URL ) );
+	expect(
+		await screen.findByText( /The new address is ready/ )
+	).toBeInTheDocument();
+	expect(
+		screen.queryByText( 'You are probably offline.' )
+	).not.toBeInTheDocument();
+} );
+
+test( 'calendar_renewal_failure_stays_visible_when_the_address_cannot_be_read', async () => {
+	let first = true;
+	const offline = () =>
+		Promise.reject( {
+			code: 'fetch_error',
+			message: 'You are probably offline.',
+		} );
+	withCalendar(
+		{ calendarFeedOn: true },
+		{
+			get: () => {
+				if ( first ) {
+					first = false;
+					return Promise.resolve( { url: FEED_URL } );
+				}
+				return offline();
+			},
+			renew: offline,
+		}
+	);
+	render( <App /> );
+	const field = await urlField();
+	askForNew();
+	expect(
+		await screen.findByText( 'You are probably offline.' )
+	).toBeInTheDocument();
+	await waitFor( () => expect( feedCalls() ).toHaveLength( 3 ) );
+	expect( field ).toHaveValue( FEED_URL );
+	await waitFor( () =>
+		expect(
+			screen.getByRole( 'button', { name: 'Save settings' } )
+		).not.toHaveAttribute( 'aria-disabled' )
+	);
+} );
+
+test( 'calendar_renewal_refused_because_it_was_switched_off_elsewhere', async () => {
+	let on = true;
+	withCalendar(
+		{ calendarFeedOn: true },
+		{
+			get: () => Promise.resolve( { url: on ? FEED_URL : '' } ),
+			renew: () => {
+				on = false;
+				return Promise.reject( {
+					code: 'mhmtemzilo_invalid_state',
+					message: 'The calendar subscription is switched off.',
+				} );
+			},
+		}
+	);
+	render( <App /> );
+	await urlField();
+	askForNew();
+	expect(
+		await screen.findByText( 'The calendar subscription is switched off.' )
+	).toBeInTheDocument();
+	await waitFor( () =>
+		expect(
+			screen.queryByLabelText( 'Secret calendar address' )
+		).not.toBeInTheDocument()
+	);
+} );
+
 test( 'calendar_late_answer_does_not_bring_the_old_address_back', async () => {
 	let answer;
 	let first = true;
