@@ -642,10 +642,12 @@ class OrderRevivedTest extends TemziloTestCase {
 		$this->refund( $oid );
 		$this->order( $oid )->update_status( 'processing' );
 		$this->assertSame( array( 'conflict' ), $this->statuses( $ids ) );
+		$this->sent = array();
 		$this->order( $oid )->update_status( 'refunded' );
 		$r = $this->row( $ids[0] );
 		$this->assertSame( array( 'cancelled', 'refunded' ), array( $r->status, $r->paymentState ) );
 		$this->assertSame( 'refunded', $this->last_reason( $ids[0] ) );
+		$this->assertCount( 1, $this->sent_of( 'mhmappt_customer_cancelled' ), 'sipariş iptalindeki gibi tek e-posta' );
 	}
 
 	public function test_order_refunded_again_frees_the_time_that_was_set(): void {

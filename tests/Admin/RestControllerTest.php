@@ -1158,6 +1158,18 @@ class RestControllerTest extends TemziloTestCase {
 		}
 	}
 
+	/** Değer veritabanında ama nesne önbelleği eski: `update_option()` 0 satır değiştirir ve false döner; kayıt başarılıdır. */
+	public function test_setting_already_stored_behind_a_stale_cache_is_saved(): void {
+		$old = maybe_serialize( get_option( Rules::OPTION ) );
+		$this->assertSame( 200, $this->call( 'PUT', '/rules', array( 'reminderHours' => 7 ) )->get_status() );
+		wp_cache_set( Rules::OPTION, $old, 'options' );
+		$this->assertNotSame( 7, Rules::load()->reminderHours, 'önbellek eski değeri gösteriyor' );
+		$put = $this->call( 'PUT', '/rules', array( 'reminderHours' => 7 ) );
+		$this->assertSame( 200, $put->get_status() );
+		$this->assertSame( 7, self::data( $put )['reminderHours'] );
+		$this->assertSame( 7, Rules::load()->reminderHours, 'önbellek de düzeldi' );
+	}
+
 	/** Takvim adresi gizlidir: kuralları başka ekranlar da okur, adres yalnız kendi ucundan gelir. */
 	public function test_rules_carry_the_calendar_switches_but_not_the_address(): void {
 		$put = self::data( $this->call( 'PUT', '/rules', array( 'calendarFeedOn' => true ) ) );

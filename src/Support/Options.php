@@ -22,10 +22,14 @@ final class Options {
 	 * @return \WP_Error|null null = seçenek şimdi bu değeri taşıyor; hata = yazılamadı, eski değer duruyor.
 	 */
 	public static function write( string $name, $value ): ?\WP_Error {
-		if ( update_option( $name, $value, false ) || maybe_serialize( get_option( $name ) ) === maybe_serialize( $value ) ) {
+		if ( update_option( $name, $value, false ) ) {
 			return null;
 		}
-		return self::failed();
+		// Karar veritabanındaki değere göre: önbellek bayat olabilir (aynı değeri az önce başka bir istek yazdı).
+		wp_cache_delete( $name, 'options' );
+		global $wpdb;
+		$stored = $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $wpdb->options, $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- önbelleğin değil satırın değeri gerekir.
+		return (string) maybe_serialize( $value ) === $stored ? null : self::failed();
 	}
 
 	/**
