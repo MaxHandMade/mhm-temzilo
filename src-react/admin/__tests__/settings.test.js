@@ -657,6 +657,39 @@ test( 'calendar_renewal_with_a_lost_answer_shows_the_address_that_works', async 
 	).not.toBeInTheDocument();
 } );
 
+test( 'calendar_renewal_failure_does_not_stand_next_to_the_earlier_success', async () => {
+	let stored = FEED_URL;
+	let fails = false;
+	withCalendar(
+		{ calendarFeedOn: true },
+		{
+			get: () => Promise.resolve( { url: stored } ),
+			renew: () => {
+				if ( fails ) {
+					return Promise.reject( {
+						code: 'fetch_error',
+						message: 'You are probably offline.',
+					} );
+				}
+				stored = NEW_URL;
+				return Promise.resolve( { url: stored } );
+			},
+		}
+	);
+	render( <App /> );
+	await urlField();
+	askForNew();
+	await screen.findByText( /The new address is ready/ );
+	fails = true;
+	askForNew();
+	expect(
+		await screen.findByText( 'You are probably offline.' )
+	).toBeInTheDocument();
+	expect(
+		screen.queryByText( /The new address is ready/ )
+	).not.toBeInTheDocument();
+} );
+
 test( 'calendar_renewal_failure_stays_visible_when_the_address_cannot_be_read', async () => {
 	let first = true;
 	const offline = () =>
