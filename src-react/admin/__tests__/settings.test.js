@@ -9,6 +9,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 
@@ -647,6 +648,111 @@ test( 'calendar_late_answer_does_not_bring_the_old_address_back', async () => {
 	await waitFor( () => expect( field ).toHaveValue( NEW_URL ) );
 	await act( async () => answer( { url: FEED_URL } ) );
 	expect( field ).toHaveValue( NEW_URL );
+} );
+
+test( 'calendar_copied_is_announced', async () => {
+	withCopy( granted(), undefined );
+	withCalendar( { calendarFeedOn: true } );
+	render( <App /> );
+	const field = await urlField();
+	// The live region has to be there, empty, before the text arrives.
+	const status = within(
+		field.closest( '.mhmtemzilo-calendar__address' )
+	).getByRole( 'status' );
+	expect( status ).toBeEmptyDOMElement();
+	await act( async () => {
+		fireEvent.click( screen.getByRole( 'button', { name: 'Copy' } ) );
+	} );
+	expect( status ).toHaveTextContent( 'Copied' );
+} );
+
+test( 'calendar_save_waits_for_a_running_renewal', async () => {
+	let renewed;
+	withCalendar(
+		{ calendarFeedOn: true },
+		{ renew: () => new Promise( ( resolve ) => ( renewed = resolve ) ) }
+	);
+	render( <App /> );
+	const field = await urlField();
+	const save = screen.getByRole( 'button', { name: 'Save settings' } );
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	await waitFor( () => expect( renewed ).toBeDefined() );
+	// The button stays focusable: the lock is aria-disabled, not `disabled`.
+	expect( save ).toHaveAttribute( 'aria-disabled', 'true' );
+	// The GET that follows a save would still read the old address here.
+	await act( async () => {
+		fireEvent.click( save );
+	} );
+	await act( async () => renewed( { url: NEW_URL } ) );
+	expect( field ).toHaveValue( NEW_URL );
+	expect(
+		screen.getByText(
+			'The new address is ready. The old address no longer works.'
+		)
+	).toBeInTheDocument();
+	expect( save ).not.toHaveAttribute( 'aria-disabled' );
+} );
+
+/**
+ * A new address is asked for while "Save settings" is still running; the save answers first.
+ *
+ * @param {Object} changes What the server stores with that save.
+ */
+async function renewDuringSave( changes = {} ) {
+	let saved;
+	let renewed;
+	withCalendar(
+		{ calendarFeedOn: true },
+		{ renew: () => new Promise( ( resolve ) => ( renewed = resolve ) ) }
+	);
+	const answer = apiFetch.getMockImplementation();
+	apiFetch.mockImplementation( ( request ) =>
+		request.method === 'PUT'
+			? new Promise( ( resolve ) => ( saved = resolve ) )
+			: answer( request )
+	);
+	render( <App /> );
+	await urlField();
+	fireEvent.click( screen.getByRole( 'button', { name: 'Save settings' } ) );
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	fireEvent.click(
+		screen.getByRole( 'button', { name: 'Create a new address' } )
+	);
+	await waitFor( () => expect( renewed ).toBeDefined() );
+	await act( async () =>
+		saved( {
+			...RULES,
+			calendarFeedOn: true,
+			calendarFeedNames: false,
+			...changes,
+		} )
+	);
+	await act( async () => renewed( { url: NEW_URL } ) );
+}
+
+test( 'calendar_new_address_wins_over_a_running_save', async () => {
+	await renewDuringSave();
+	expect( await urlField() ).toHaveValue( NEW_URL );
+	expect(
+		screen.getByText( /The new address is ready/ )
+	).toBeInTheDocument();
+} );
+
+test( 'calendar_switched_off_by_a_running_save_shows_no_new_address', async () => {
+	await renewDuringSave( { calendarFeedOn: false } );
+	expect(
+		screen.queryByLabelText( 'Secret calendar address' )
+	).not.toBeInTheDocument();
+	expect(
+		screen.queryByText( /The new address is ready/ )
+	).not.toBeInTheDocument();
 } );
 
 test( 'calendar_address_error', async () => {

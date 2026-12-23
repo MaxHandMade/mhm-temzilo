@@ -479,8 +479,8 @@ final class ReservationRepository {
 	 * işlem bitene dek kilitli tutar). Çakışmada eski durum korunur. `sequence++`; `reschedule_count++` yalnız $countChange.
 	 *
 	 * `conflict` satır (ödendi ama saati alınamadı; birimi yok) da yeni saate taşınabilir (final review F3, spec §6.4
-	 * "yeni saat elle"): yeni saatin birimleri (süre + GÜNCEL ara) alınır ve satır `confirmed` olur (ödeme durumu korunur,
-	 * olay reason=admin_reschedule). Başka randevunun üstüne yazılmaz (1062 → SlotTakenException).
+	 * "yeni saat elle"): yeni saatin birimleri (süre + GÜNCEL ara) alınır ve satır `confirmed` olur (ödeme durumu korunur;
+	 * yalnız `refunded` ise `$repaid` yazılır; olay reason=admin_reschedule). Başka randevunun üstüne yazılmaz (1062 → SlotTakenException).
 	 *
 	 * @param int                $id             Rezervasyon.
 	 * @param \DateTimeImmutable $newStartUtc    Yeni başlangıç.
@@ -491,17 +491,19 @@ final class ReservationRepository {
 	 *                                           durum `confirmed` değilse false; aynı siparişin başka etkin satırı yeni başlangıçtaysa
 	 *                                           SameOrderStartException. `admin` yolu denetimsiz (1.2.1 davranışı).
 	 * @param int|null           $maxChanges     Müşterinin toplam değişiklik hakkı (null = denetleme); yalnız `customer`.
+	 * @param string|null        $repaid         Parası dönmüş çakışmanın yeni ödeme durumu: saat vermek "müşteri yeniden ödedi"
+	 *                                           demektir (null = değişmez).
 	 * @return bool Uygulandı mı (false = bayat karar, hiçbir şey yazılmadı).
 	 * @throws SameOrderStartException Müşteri taşıması: kardeş randevu aynı başlangıçta.
 	 * @throws ChangesUsedException Müşteri taşıması: değişiklik hakkı bitti.
 	 * @throws SlotTakenException Yeni saat dolu.
 	 * @throws \LogicException Rezervasyon yok ya da etkin değil.
 	 */
-	public static function reschedule( int $id, \DateTimeImmutable $newStartUtc, bool $countChange, bool $notify, ?int $expectSequence = null, string $by = 'admin', ?int $maxChanges = null ): bool {
+	public static function reschedule( int $id, \DateTimeImmutable $newStartUtc, bool $countChange, bool $notify, ?int $expectSequence = null, string $by = 'admin', ?int $maxChanges = null, ?string $repaid = null ): bool {
 		$new_start = $newStartUtc->setTimezone( new \DateTimeZone( 'UTC' ) );
 		$buffer    = Rules::load()->bufferMin;
 		return self::transact(
-			static function () use ( $id, $new_start, $countChange, $notify, $expectSequence, $buffer, $by, $maxChanges ): bool {
+			static function () use ( $id, $new_start, $countChange, $notify, $expectSequence, $buffer, $by, $maxChanges, $repaid ): bool {
 				global $wpdb;
 				$r = self::lockById( $id );
 				// Müşteri yalnız onaylı randevuyu taşır; başka durum bayat karardır (yönetici yolu değişmez).
@@ -571,7 +573,7 @@ final class ReservationRepository {
 					self::writeStatus(
 						$r,
 						'confirmed',
-						null,
+						'refunded' === $r->paymentState ? $repaid : null,
 						self::ctx(
 							array(
 								'notify' => $notify,

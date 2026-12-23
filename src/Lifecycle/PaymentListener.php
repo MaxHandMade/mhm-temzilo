@@ -326,6 +326,13 @@ final class PaymentListener {
 				)
 			) && $stable;
 		}
+		// Parası dönmüş çakışmaya, müşteri yeniden ödemeden saat verilmişti: ödeme şimdi geldi. Sipariş o an
+		// ödenmişse saat verilirken yazılırdı, bu satır yalnız öyle doğar. Durum değişmez: olay kaydı ve e-posta yok.
+		foreach ( $by( 'confirmed', 'completed', 'no_show' ) as $r ) {
+			if ( 'refunded' === $r->paymentState ) {
+				$stable = ReservationRepository::setStatus( $r->id, $r->status, $state, array( 'expect_status' => array( $r->status ) ) ) && $stable;
+			}
+		}
 
 		// Siparişin HER `expired` satırı ödenmiş dilimdir (etkin satır olsa da): çok dilimli siparişte tembel süre dolumu
 		// satır başınadır, bir kısmı düşmüş olabilir. Yeniden gönderilen eski dilimler `expired` değil `superseded` olur
@@ -418,7 +425,9 @@ final class PaymentListener {
 
 		$returned = array_filter( array_merge( $full ? $back : array(), $refunded ), $ahead );
 		if ( $returned ) {
-			self::markConflict( $orderId, array_values( $returned ), 'refunded_order_active', $state );
+			// Sipariş yine ödenmiş durumda, para ise dönmüş: WC yeniden ödemeyi ayırt ettirmez. Mağaza yeni saat verirse
+			// durum o an düzelir (`reschedule`). İade kaydı silinmişse para dönmemiştir.
+			self::markConflict( $orderId, array_values( $returned ), 'refunded_order_active', self::fullyRefunded( $orderId ) ? 'refunded' : $state );
 		}
 		if ( $full || ! $back ) {
 			return true;

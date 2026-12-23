@@ -464,6 +464,64 @@ class OrderRevivedTest extends TemziloTestCase {
 		$this->assert_outcome( $oid, $ids, array( 'conflict', 'conflict' ), self::FULL );
 	}
 
+	/** Parası dönmüş randevu çakışmada "ödendi" görünmez; mağaza yeni saat verirse müşteri yeniden ödemiştir (1.5.1). */
+	public function test_conflict_of_a_refunded_order_says_refunded_until_a_time_is_set(): void {
+		$states = array(
+			'bacs' => 'paid',
+			'cod'  => 'on_site',
+		);
+		foreach ( $states as $method => $state ) {
+			[ $oid, $ids ] = $this->paid_order( 1 );
+			$this->refund( $oid );
+			$o = $this->order( $oid );
+			$o->set_payment_method( $method );
+			$o->save();
+			$this->order( $oid )->update_status( 'processing' );
+			$r = $this->row( $ids[0] );
+			$this->assertSame( array( 'conflict', 'refunded' ), array( $r->status, $r->paymentState ), $method );
+			$this->assertSame( $state, PaymentListener::settleState( $oid ), $method );
+		}
+	}
+
+	/** Saat, müşteri yeniden ödemeden verildiyse ödeme gelince randevu da "ödendi" olur (1.5.1). */
+	public function test_time_set_before_the_new_payment_is_paid_when_it_arrives(): void {
+		$starts = array(
+			'pending' => '2026-11-19T08:00:00Z',
+			'on-hold' => '2026-11-20T08:00:00Z',
+		);
+		foreach ( $starts as $unpaid => $start ) {
+			foreach ( array( 'confirmed', 'completed' ) as $i => $now ) {
+				[ $oid, $ids ] = $this->paid_order( 1 );
+				$this->refund( $oid );
+				$this->order( $oid )->update_status( 'processing' );
+				$this->order( $oid )->update_status( $unpaid );
+				$this->assertNull( PaymentListener::settleState( $oid ) );
+				$this->assertTrue( ReservationRepository::reschedule( $ids[0], ( new \DateTimeImmutable( $start ) )->modify( "+{$i} hour" ), false, false ) );
+				ReservationRepository::setStatus( $ids[0], $now );
+				$r = $this->row( $ids[0] );
+				$this->assertSame( array( $now, 'refunded' ), array( $r->status, $r->paymentState ), 'henüz ödenmedi' );
+				$events = count( EventLog::for( $ids[0] ) );
+
+				$this->order( $oid )->update_status( 'processing' );
+				$r = $this->row( $ids[0] );
+				$this->assertSame( array( $now, 'paid' ), array( $r->status, $r->paymentState ), $unpaid );
+				$this->assertCount( $events, EventLog::for( $ids[0] ), 'durum değişmedi: olay ve e-posta yok' );
+			}
+		}
+	}
+
+	/** İade kaydı silinmişse para dönmemiştir: "iade edildi" denmez. */
+	public function test_conflict_after_the_refund_record_was_deleted_says_paid(): void {
+		[ $oid, $ids ] = $this->paid_order( 1 );
+		$this->refund( $oid );
+		foreach ( $this->order( $oid )->get_refunds() as $refund ) {
+			$refund->delete( true );
+		}
+		$this->order( $oid )->update_status( 'processing' );
+		$r = $this->row( $ids[0] );
+		$this->assertSame( array( 'conflict', 'paid' ), array( $r->status, $r->paymentState ) );
+	}
+
 	public function test_kept_paid_status_after_full_refund_is_silent(): void {
 		add_filter( 'woocommerce_order_fully_refunded_status', '__return_empty_string' );
 		[ $oid, $ids ] = $this->paid_order();

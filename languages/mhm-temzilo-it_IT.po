@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Temzilo 1.5.0\n"
+"Project-Id-Version: MHM Temzilo 1.5.1\n"
 "Report-Msgid-Bugs-To: https://wpalemi.com\n"
 "Last-Translator: machine translation (Claude), pending native review\n"
 "Language-Team: Italian (Italy)\n"
@@ -192,85 +192,85 @@ msgstr "Caricamento in corso…"
 msgid "This screen needs JavaScript."
 msgstr "Questa schermata richiede JavaScript."
 
-#: src/Admin/RestController.php:473
+#: src/Admin/RestController.php:474
 msgid "The download link has expired. Reload the page and try again."
 msgstr "Il link per il download è scaduto. Ricarica la pagina e riprova."
 
-#: src/Admin/RestController.php:557
+#: src/Admin/RestController.php:558
 msgid "Customer name is required."
 msgstr "Il nome del cliente è obbligatorio."
 
-#: src/Admin/RestController.php:617
+#: src/Admin/RestController.php:619
 msgid "This appointment was changed in the meantime. Reload and try again."
 msgstr "Questo appuntamento è stato modificato nel frattempo. Ricarica e riprova."
 
-#: src/Admin/RestController.php:647
+#: src/Admin/RestController.php:653
 msgid "An appointment can be marked completed or no-show only after it has started."
 msgstr "Un appuntamento può essere segnato come completato o non presentato solo dopo che è iniziato."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:670
+#: src/Admin/RestController.php:676
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in conflict and held no time slot, so no time was freed. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: la prenotazione #%1$d (%2$s) è stata annullata da %3$s. Era in conflitto e non occupava alcuna fascia oraria, quindi nessun orario è stato liberato. L'ordine non è stato modificato; se necessario, annullalo o rimborsalo in WooCommerce."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:673
+#: src/Admin/RestController.php:679
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: la prenotazione #%1$d (%2$s) è stata annullata da %3$s. La fascia oraria è di nuovo libera. L'ordine non è stato modificato; se necessario, annullalo o rimborsalo in WooCommerce."
 
 #. translators: 1: number of hours, 2: new deadline (local date and time), 3: administrator display name
-#: src/Admin/RestController.php:727
+#: src/Admin/RestController.php:733
 #, php-format
 msgid "MHM Temzilo: the bank-transfer payment deadline was extended by %1$d hours to %2$s by %3$s."
 msgstr "MHM Temzilo: la scadenza per il pagamento con bonifico bancario è stata prorogata di %1$d ore fino a %2$s da %3$s."
 
 #. translators: %s: parameter name
-#: src/Admin/RestController.php:771
+#: src/Admin/RestController.php:777
 #, php-format
 msgid "Missing parameter(s): %s"
 msgstr "Parametro(i) mancante(i): %s"
 
-#: src/Admin/RestController.php:856
+#: src/Admin/RestController.php:862
 msgid "Only an administrator can change whether booking data is deleted on uninstall."
 msgstr "Solo un amministratore può modificare se i dati delle prenotazioni vengono eliminati alla disinstallazione."
 
 #. translators: %d: product ID
-#: src/Admin/RestController.php:1069
+#: src/Admin/RestController.php:1089
 #, php-format
 msgid "Product #%d"
 msgstr "Prodotto #%d"
 
-#: src/Admin/RestController.php:1167
+#: src/Admin/RestController.php:1187
 msgid "an administrator"
 msgstr "un amministratore"
 
-#: src/Admin/RestController.php:1247
+#: src/Admin/RestController.php:1267
 msgid "That time is no longer available."
 msgstr "Questa fascia oraria non è più disponibile."
 
-#: src/Admin/RestController.php:1255
+#: src/Admin/RestController.php:1275
 msgid "Too many pending bookings."
 msgstr "Troppe prenotazioni in attesa."
 
-#: src/Admin/RestController.php:1257
+#: src/Admin/RestController.php:1277
 msgid "This booking is being updated. Please try again in a moment."
 msgstr "Questa prenotazione è in fase di aggiornamento. Riprova tra un momento."
 
-#: src/Admin/RestController.php:1276
+#: src/Admin/RestController.php:1296
 msgid "Not found."
 msgstr "Non trovato."
 
-#: src/Admin/RestController.php:1281
+#: src/Admin/RestController.php:1301
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr "Questo orario è al di fuori degli orari di lavoro o non rientra nella griglia di 15 minuti."
 
-#: src/Admin/RestController.php:1286
+#: src/Admin/RestController.php:1306
 msgid "This appointment cannot be changed in its current status."
 msgstr "Questo appuntamento non può essere modificato nel suo stato attuale."
 
-#: src/Admin/RestController.php:1291
+#: src/Admin/RestController.php:1311
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr "Solo un blocco provvisorio per bonifico bancario non scaduto può essere prolungato."
 
@@ -473,23 +473,23 @@ msgstr "La fascia oraria che hai scelto non è più disponibile. <a href=\"%s\">
 msgid "This order has been replaced by a newer order and can no longer be paid. Please <a href=\"%s\">go to the checkout page</a> to place a new order."
 msgstr "Questo ordine è stato sostituito da un ordine più recente e non può più essere pagato. <a href=\"%s\">Vai alla pagina di pagamento</a> per effettuare un nuovo ordine."
 
-#: src/Lifecycle/PaymentListener.php:533
+#: src/Lifecycle/PaymentListener.php:542
 msgid "MHM Temzilo: payment arrived after the booking hold expired. The time slot was still free and has been booked again."
 msgstr "MHM Temzilo: il pagamento è arrivato dopo la scadenza del blocco provvisorio della prenotazione. La fascia oraria era ancora libera ed è stata prenotata di nuovo."
 
-#: src/Lifecycle/PaymentListener.php:624
+#: src/Lifecycle/PaymentListener.php:633
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled by an administrator before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr "MHM Temzilo: è arrivato un pagamento per una prenotazione annullata da un amministratore prima dell'arrivo del pagamento. La fascia oraria non è stata prenotata di nuovo. Rimborsa l'ordine o imposta manualmente un nuovo orario."
 
-#: src/Lifecycle/PaymentListener.php:662
+#: src/Lifecycle/PaymentListener.php:671
 msgid "MHM Temzilo: payment arrived for a booking that had been replaced by a newer order. The time slot was not booked again. Refund or reschedule manually."
 msgstr "MHM Temzilo: è arrivato un pagamento per una prenotazione che era stata sostituita da un ordine più recente. La fascia oraria non è stata prenotata di nuovo. Rimborsa o riprogramma manualmente."
 
-#: src/Lifecycle/PaymentListener.php:667
+#: src/Lifecycle/PaymentListener.php:676
 msgid "MHM Temzilo: payment arrived after the booking hold expired and the time slot is taken by another booking. Refund or reschedule manually."
 msgstr "MHM Temzilo: il pagamento è arrivato dopo la scadenza del blocco provvisorio della prenotazione e la fascia oraria è occupata da un'altra prenotazione. Rimborsa o riprogramma manualmente."
 
-#: src/Lifecycle/PaymentListener.php:724
+#: src/Lifecycle/PaymentListener.php:733
 msgid "MHM Temzilo: the booking could not be updated after repeated attempts because the order was busy. Check the booking of this order manually."
 msgstr "MHM Temzilo: non è stato possibile aggiornare la prenotazione dopo ripetuti tentativi perché l'ordine era occupato. Controlla manualmente la prenotazione di questo ordine."
 
@@ -2671,7 +2671,7 @@ msgstr "Temzilo → Impostazioni → Configurazione guidata"
 msgid "First-time setup guide"
 msgstr "Guida alla prima configurazione"
 
-#: src/Admin/RestController.php:881
+#: src/Admin/RestController.php:906
 #: build/admin/setup.js:24
 msgid "Saving failed. Please try again."
 msgstr "Salvataggio non riuscito. Riprova."
@@ -2938,7 +2938,7 @@ msgstr "Risposte alle domande del servizio, indicizzate per ID della domanda."
 msgid "Database update pending. Booking questions are switched off until the update finishes; bookings keep working."
 msgstr "Aggiornamento del database in sospeso. Le domande sull'appuntamento sono disattivate fino al termine dell'aggiornamento; gli appuntamenti continuano a funzionare."
 
-#: src/Lifecycle/PaymentListener.php:625
+#: src/Lifecycle/PaymentListener.php:634
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr "MHM Temzilo: è arrivato il pagamento per un appuntamento annullato prima dell'arrivo del pagamento. L'orario non è stato prenotato di nuovo. Rimborsa l'ordine o imposta manualmente un nuovo orario."
 
@@ -3462,7 +3462,7 @@ msgid "Off by default: deleting the plugin keeps appointments, working hours and
 msgstr "Disattivato per impostazione predefinita: eliminando il plugin vengono mantenuti appuntamenti, orari di lavoro e impostazioni. Se attivo, eliminando il plugin vengono rimossi definitivamente. Gli ordini WooCommerce restano; vengono rimosse solo le risposte di prenotazione memorizzate al loro interno."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name, 4: sentence about the payment.
-#: src/Admin/RestController.php:676
+#: src/Admin/RestController.php:682
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. %4$s"
 msgstr "MHM Temzilo: la prenotazione #%1$d (%2$s) è stata annullata da %3$s. La fascia oraria è di nuovo libera. %4$s"
@@ -3503,11 +3503,11 @@ msgstr "MHM Temzilo: L'appuntamento #%1$d (%2$s) è stato annullato dal cliente.
 msgid "Open the order"
 msgstr "Apri l'ordine"
 
-#: src/Lifecycle/PaymentListener.php:534
+#: src/Lifecycle/PaymentListener.php:543
 msgid "MHM Temzilo: the order became active again after its booking had been released. The time slot was still free and has been booked again."
 msgstr "MHM Temzilo: l'ordine è tornato attivo dopo che la sua prenotazione era stata liberata. La fascia oraria era ancora libera ed è stata prenotata di nuovo."
 
-#: src/Lifecycle/PaymentListener.php:665
+#: src/Lifecycle/PaymentListener.php:674
 msgid "MHM Temzilo: the order became active again after its booking had been released, but the time slot is no longer available. Refund or reschedule manually."
 msgstr "MHM Temzilo: l'ordine è tornato attivo dopo che la sua prenotazione era stata liberata, ma la fascia oraria non è più disponibile. Rimborsa o riprogramma manualmente."
 
@@ -3515,27 +3515,27 @@ msgstr "MHM Temzilo: l'ordine è tornato attivo dopo che la sua prenotazione era
 msgid "The order became active again after its booking had been released, but the time slot is no longer available."
 msgstr "L'ordine è tornato attivo dopo che la sua prenotazione era stata liberata, ma la fascia oraria non è più disponibile."
 
-#: src/Admin/RestController.php:884
+#: src/Admin/RestController.php:897
 msgid "The calendar subscription is switched off."
 msgstr "L'abbonamento al calendario è disattivato."
 
 #. translators: %s: customer name.
-#: src/Front/CalendarFeed.php:201
+#: src/Front/CalendarFeed.php:204
 #, php-format
 msgid "Customer: %s"
 msgstr "Cliente: %s"
 
 #. translators: %s: order number.
-#: src/Front/CalendarFeed.php:205
+#: src/Front/CalendarFeed.php:208
 #, php-format
 msgid "Order #%s"
 msgstr "Ordine n. %s"
 
-#: src/Lifecycle/PaymentListener.php:663
+#: src/Lifecycle/PaymentListener.php:672
 msgid "MHM Temzilo: this order had been fully refunded and is active again. Its booking was not booked again. If the customer has paid again, set a time for the booking; otherwise cancel it."
 msgstr "MHM Temzilo: questo ordine era stato rimborsato per intero ed è di nuovo attivo. La sua prenotazione non è stata effettuata di nuovo. Se il cliente ha pagato di nuovo, imposta un orario per la prenotazione; altrimenti annullala."
 
-#: src/Lifecycle/PaymentListener.php:664
+#: src/Lifecycle/PaymentListener.php:673
 msgid "MHM Temzilo: part of this order had been refunded before it became active again, so it is not clear which times the customer keeps. None of them was booked again. Set a time for the ones that stay and cancel the others."
 msgstr "MHM Temzilo: una parte di questo ordine era stata rimborsata prima che tornasse attivo, quindi non è chiaro quali orari mantiene il cliente. Nessuno è stato prenotato di nuovo. Imposta un orario per le prenotazioni che restano e annulla le altre."
 

@@ -62,6 +62,7 @@ async function copyFrom( field ) {
  * @param {number}   props.version   Grows with every answer from the server; the address is loaded again.
  * @param {Function} props.set       ( key, value ) into the page's form state.
  * @param {Function} props.onRenewed Called after a new address was created.
+ * @param {Function} props.onBusy    ( running ) while a new address is being created; the page must not save meanwhile.
  */
 export default function CalendarFeed( {
 	on,
@@ -70,6 +71,7 @@ export default function CalendarFeed( {
 	version,
 	set,
 	onRenewed,
+	onBusy,
 } ) {
 	const [ url, setUrl ] = useState( null );
 	const [ error, setError ] = useState( '' );
@@ -77,6 +79,8 @@ export default function CalendarFeed( {
 	const field = useRef( null );
 	// Only the newest answer counts: a slow GET must not bring a replaced address back.
 	const turn = useRef( 0 );
+	// Whether the subscription is still on when a renewal answers (a save may have been running).
+	const live = useRef( savedOn );
 
 	const show = ( next ) => {
 		setUrl( next );
@@ -86,6 +90,7 @@ export default function CalendarFeed( {
 
 	useEffect( () => {
 		const mine = ++turn.current;
+		live.current = savedOn;
 		if ( ! savedOn ) {
 			show( null );
 			return undefined;
@@ -100,23 +105,29 @@ export default function CalendarFeed( {
 	}, [ savedOn, version ] );
 
 	const renew = () => {
-		const mine = ++turn.current;
-		return renewCalendarFeed().then(
-			( r ) => {
-				if ( mine === turn.current ) {
-					show( r.url );
-					onRenewed();
+		turn.current++;
+		onBusy( true );
+		return renewCalendarFeed()
+			.then(
+				( r ) => {
+					if ( live.current ) {
+						turn.current++; // A GET that started meanwhile may have read the old address.
+						show( r.url );
+						onRenewed();
+					}
+				},
+				( e ) => {
+					if ( live.current ) {
+						setError(
+							// The shared text for this code speaks about an appointment.
+							e?.code === 'mhmtemzilo_invalid_state' && e.message
+								? e.message
+								: errorMessage( e )
+						);
+					}
 				}
-			},
-			( e ) =>
-				mine === turn.current &&
-				setError(
-					// The shared text for this code speaks about an appointment.
-					e?.code === 'mhmtemzilo_invalid_state' && e.message
-						? e.message
-						: errorMessage( e )
-				)
-		);
+			)
+			.finally( () => onBusy( false ) );
 	};
 
 	const help = docsUrl( 'configuration/calendar-subscription/' );
@@ -184,14 +195,18 @@ export default function CalendarFeed( {
 							/>
 							<Button
 								variant="secondary"
-								onClick={ () =>
-									copyFrom( field.current ).then( setCopied )
-								}
+								onClick={ () => {
+									setCopied( null ); // Copying again is announced again.
+									copyFrom( field.current ).then( setCopied );
+								} }
 							>
 								{ copied
 									? __( 'Copied', 'mhm-temzilo' )
 									: __( 'Copy', 'mhm-temzilo' ) }
 							</Button>
+							<span className="screen-reader-text" role="status">
+								{ copied ? __( 'Copied', 'mhm-temzilo' ) : '' }
+							</span>
 						</div>
 						{ copied === false && (
 							<p role="alert">

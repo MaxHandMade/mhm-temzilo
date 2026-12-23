@@ -3,6 +3,18 @@
 All notable changes to MHM Temzilo. Versions follow [Semantic Versioning](https://semver.org/). Versions before 1.2.0
 were released under an earlier name; their entries describe them as they shipped, with the old name removed.
 
+## 1.5.1 — 2026-12-23
+
+### Fixed
+- Turning the calendar subscription on always creates a new secret address. An address that could not be removed when
+  the subscription was turned off no longer works after it is turned on again.
+- The appointment of a fully refunded order that becomes active again is shown as "Refunded" instead of "Paid". When the
+  shop sets a new time for it, it takes the payment status of the order again.
+- When the secret calendar address cannot be saved, the settings page says so.
+- The settings cannot be saved while a new calendar address is being created; before, the old address could stay on the
+  page.
+- Screen readers announce that the calendar address was copied.
+
 ## 1.5.0 — 2026-12-23
 
 ### Added

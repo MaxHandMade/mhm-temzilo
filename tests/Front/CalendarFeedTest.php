@@ -150,6 +150,24 @@ class CalendarFeedTest extends TemziloTestCase {
 		$this->assertFalse( CalendarFeed::accepts( $secret ), 'kapalı ayar duran anahtarı geçersiz kılar' );
 	}
 
+	/** Kapatırken silme başarısız olursa duran anahtar, yeniden açınca eski adresi canlandırmaz (1.5.1). */
+	public function test_secret_left_behind_by_a_failed_delete_does_not_come_back(): void {
+		$this->on();
+		$old   = (string) get_option( CalendarFeed::OPTION );
+		$break = static fn( $q ) => preg_match( '/^\s*DELETE\b.*mhmappt_feed_secret/is', (string) $q ) ? 'SELECT broken syntax FROM' : $q;
+		add_filter( 'query', $break );
+		$GLOBALS['wpdb']->suppress_errors( true );
+		Rules::save( array( 'calendarFeedOn' => false ) );
+		$GLOBALS['wpdb']->suppress_errors( false );
+		remove_filter( 'query', $break );
+		wp_cache_flush(); // Sonraki istek: çekirdek, satır dursa da bu istekte seçeneği "yok" sayar.
+		$this->assertSame( $old, get_option( CalendarFeed::OPTION ), 'önkoşul: silme başarısız' );
+		$this->assertFalse( CalendarFeed::accepts( $old ), 'kapalıyken çalışmaz' );
+		$this->on();
+		$this->assertFalse( CalendarFeed::accepts( $old ), 'eski adres yeniden açınca çalışmaz' );
+		$this->assertStringContainsString( 'mhmappt_feed=', CalendarFeed::address() );
+	}
+
 	/** Geç gelen geri çağrı daha yeni kaydı bozmaz: karar bağımsız değişkene değil, duran seçeneğe bakar. */
 	public function test_late_callback_does_not_delete_a_newer_secret(): void {
 		$this->on();

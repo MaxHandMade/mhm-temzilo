@@ -63,13 +63,16 @@ final class CalendarFeed {
 	}
 
 	/**
-	 * Anahtarı duran ayara uydurur: açıksa (yoksa) oluşturur, kapalıysa siler. Olayın taşıdığı değerlere bakmaz; geç gelen
-	 * bir geri çağrı daha yeni kaydı geri almaz.
+	 * Anahtarı duran ayara uydurur: kapalıysa siler, açıksa (yoksa) oluşturur. Açık mı kararı olayın değerinden değil duran
+	 * ayardan verilir. Kapalıdan açığa geçişte anahtar her zaman yenidir:
+	 * kapatırken silinememiş eski adres geri gelmez.
+	 *
+	 * @param Rules $was Değişiklikten önceki ayar.
 	 */
-	public static function syncSecret(): void {
+	public static function syncSecret( Rules $was ): void {
 		if ( ! Rules::load()->calendarFeedOn ) {
 			delete_option( self::OPTION );
-		} elseif ( '' === self::secret() ) {
+		} elseif ( ! $was->calendarFeedOn || '' === self::secret() ) {
 			self::store();
 		}
 	}
