@@ -393,7 +393,12 @@ export default function App() {
 					savedOn={ stored.feedOn }
 					version={ stored.version }
 					set={ set }
-					onBusy={ setRenewing }
+					onBusy={ ( running ) => {
+						setRenewing( running );
+						if ( running ) {
+							setNotice( null ); // An earlier "the new address is ready" must not stand next to a failure.
+						}
+					} }
 					onRenewed={ () =>
 						setNotice( {
 							tone: 'success',

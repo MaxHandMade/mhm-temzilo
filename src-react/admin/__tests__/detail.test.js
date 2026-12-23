@@ -452,6 +452,30 @@ test( 'conflict_can_be_rescheduled_or_cancelled', async () => {
 	).toBeNull();
 } );
 
+test( 'conflict_can_get_its_own_time_back', async () => {
+	// 1.5.2: a conflict holds no time; the picker offers its own time when the server says it is free.
+	current = detail( { status: 'conflict', payment_state: 'paid' } );
+	handlers.unshift( [
+		'POST',
+		/\/appointments\/7\/reschedule$/,
+		() =>
+			Promise.resolve(
+				( current = detail( { payment_state: 'paid' } ) )
+			),
+	] );
+	render( <App id={ 7 } /> );
+	const own = await screen.findByRole( 'button', { name: '11:30' } );
+	expect( own ).toBeEnabled();
+	fireEvent.click( own );
+	fireEvent.click( screen.getByRole( 'button', { name: 'Change time' } ) );
+	await waitFor( () => expect( posts() ).toHaveLength( 1 ) );
+	expect( posts()[ 0 ].data.start ).toBe( '2026-11-17T08:30:00Z' );
+	// Confirmed again: now it is the current time and cannot be picked.
+	expect(
+		await screen.findByRole( 'button', { name: '11:30 (current time)' } )
+	).toBeDisabled();
+} );
+
 test( 'conflict_cancel_confirm_does_not_claim_a_freed_time', async () => {
 	// 1.0.1: a conflict holds no time, so its cancel confirmation must not say the time becomes free.
 	current = detail( { status: 'conflict', payment_state: 'paid' } );

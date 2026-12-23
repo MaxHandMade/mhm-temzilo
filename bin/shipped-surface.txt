@@ -195,6 +195,7 @@ src/Setup/SetupStatus.php
 src/Support/Clock.php
 src/Support/Download.php
 src/Support/Fresh.php
+src/Support/Options.php
 src/Support/RateLimit.php
 templates/emails/mhmtemzilo-admin-conflict.php
 templates/emails/mhmtemzilo-admin-customer-change.php

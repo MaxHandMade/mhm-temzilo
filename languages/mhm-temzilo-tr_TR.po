@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Temzilo 1.5.1\n"
+"Project-Id-Version: MHM Temzilo 1.5.2\n"
 "Report-Msgid-Bugs-To: https://wpalemi.com\n"
 "Last-Translator: MaxHandMade\n"
 "Language-Team: Turkish\n"
@@ -171,71 +171,71 @@ msgstr "Yükleniyor…"
 msgid "This screen needs JavaScript."
 msgstr "Bu ekran için JavaScript gerekir."
 
-#: src/Admin/RestController.php:474
+#: src/Admin/RestController.php:475
 msgid "The download link has expired. Reload the page and try again."
 msgstr "İndirme bağlantısının süresi doldu. Sayfayı yenileyip yeniden dene."
 
-#: src/Admin/RestController.php:558
+#: src/Admin/RestController.php:559
 msgid "Customer name is required."
 msgstr "Müşteri adı gerekli."
 
-#: src/Admin/RestController.php:619
+#: src/Admin/RestController.php:620
 msgid "This appointment was changed in the meantime. Reload and try again."
 msgstr "Bu randevu bu arada değiştirildi. Sayfayı yenileyip yeniden dene."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:679
+#: src/Admin/RestController.php:680
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: #%1$d numaralı randevu (%2$s) %3$s tarafından iptal edildi. Saat yeniden boş. Siparişin kendisi değiştirilmedi; gerekirse WooCommerce'te iptal et ya da iade et."
 
 #. translators: 1: number of hours, 2: new deadline (local date and time), 3: administrator display name
-#: src/Admin/RestController.php:733
+#: src/Admin/RestController.php:734
 #, php-format
 msgid "MHM Temzilo: the bank-transfer payment deadline was extended by %1$d hours to %2$s by %3$s."
 msgstr "MHM Temzilo: havale ödeme süresi %3$s tarafından %1$d saat uzatıldı; yeni son: %2$s."
 
 #. translators: %s: parameter name
-#: src/Admin/RestController.php:777
+#: src/Admin/RestController.php:778
 #, php-format
 msgid "Missing parameter(s): %s"
 msgstr "Eksik parametre: %s"
 
 #. translators: %d: product ID
-#: src/Admin/RestController.php:1089
+#: src/Admin/RestController.php:1083
 #, php-format
 msgid "Product #%d"
 msgstr "Ürün #%d"
 
-#: src/Admin/RestController.php:1187
+#: src/Admin/RestController.php:1181
 msgid "an administrator"
 msgstr "bir yönetici"
 
-#: src/Admin/RestController.php:1267
+#: src/Admin/RestController.php:1261
 msgid "That time is no longer available."
 msgstr "Bu saat artık boş değil."
 
-#: src/Admin/RestController.php:1275
+#: src/Admin/RestController.php:1269
 msgid "Too many pending bookings."
 msgstr "Ödeme bekleyen randevu sayısı çok fazla."
 
-#: src/Admin/RestController.php:1277
+#: src/Admin/RestController.php:1271
 msgid "This booking is being updated. Please try again in a moment."
 msgstr "Bu randevu şu anda güncelleniyor. Lütfen biraz sonra yeniden dene."
 
-#: src/Admin/RestController.php:1296
+#: src/Admin/RestController.php:1290
 msgid "Not found."
 msgstr "Bulunamadı."
 
-#: src/Admin/RestController.php:1301
+#: src/Admin/RestController.php:1295
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr "Bu saat çalışma saatlerinin dışında ya da 15 dakikalık adıma uymuyor."
 
-#: src/Admin/RestController.php:1306
+#: src/Admin/RestController.php:1300
 msgid "This appointment cannot be changed in its current status."
 msgstr "Bu randevu şu anki durumunda değiştirilemez."
 
-#: src/Admin/RestController.php:1311
+#: src/Admin/RestController.php:1305
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr "Yalnız süresi dolmamış havale tutması uzatılabilir."
 
@@ -437,23 +437,23 @@ msgstr "Seçtiğin saat artık boş değil. Lütfen <a href=\"%s\">ödeme sayfas
 msgid "This order has been replaced by a newer order and can no longer be paid. Please <a href=\"%s\">go to the checkout page</a> to place a new order."
 msgstr "Bu siparişin yerini daha yeni bir sipariş aldı; bu sipariş artık ödenemez. Yeni sipariş vermek için lütfen <a href=\"%s\">ödeme sayfasına git</a>."
 
-#: src/Lifecycle/PaymentListener.php:542
+#: src/Lifecycle/PaymentListener.php:552
 msgid "MHM Temzilo: payment arrived after the booking hold expired. The time slot was still free and has been booked again."
 msgstr "MHM Temzilo: ödeme, randevu tutma süresi dolduktan sonra geldi. Saat hâlâ boştu ve yeniden alındı."
 
-#: src/Lifecycle/PaymentListener.php:633
+#: src/Lifecycle/PaymentListener.php:655
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled by an administrator before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr "MHM Temzilo: ödeme, ödeme gelmeden önce bir yöneticinin iptal ettiği randevu için geldi. Saat yeniden alınmadı. Siparişi iade et ya da elle yeni bir saat belirle."
 
-#: src/Lifecycle/PaymentListener.php:671
+#: src/Lifecycle/PaymentListener.php:693
 msgid "MHM Temzilo: payment arrived for a booking that had been replaced by a newer order. The time slot was not booked again. Refund or reschedule manually."
 msgstr "MHM Temzilo: ödeme, yerini daha yeni bir siparişin aldığı randevu için geldi. Saat yeniden alınmadı. Elle iade et ya da yeni saat belirle."
 
-#: src/Lifecycle/PaymentListener.php:676
+#: src/Lifecycle/PaymentListener.php:698
 msgid "MHM Temzilo: payment arrived after the booking hold expired and the time slot is taken by another booking. Refund or reschedule manually."
 msgstr "MHM Temzilo: ödeme, randevu tutma süresi dolduktan sonra geldi ve saat başka bir randevuya geçti. Elle iade et ya da yeni saat belirle."
 
-#: src/Lifecycle/PaymentListener.php:733
+#: src/Lifecycle/PaymentListener.php:755
 msgid "MHM Temzilo: the booking could not be updated after repeated attempts because the order was busy. Check the booking of this order manually."
 msgstr "MHM Temzilo: sipariş meşgul olduğu için randevu tekrarlanan denemelere rağmen güncellenemedi. Bu siparişin randevusunu elle kontrol et."
 
@@ -848,7 +848,7 @@ msgstr "Bu randevunun ödeme süresi uzatılamaz."
 msgid "The appointment or service was not found."
 msgstr "Randevu ya da hizmet bulunamadı."
 
-#: src/Schedule/WeeklySchedule.php:84
+#: src/Schedule/WeeklySchedule.php:86
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 #: build/admin/schedule.js:1
@@ -1606,7 +1606,7 @@ msgstr "%1$s: %2$s ile %3$s çakışıyor. Aynı gündeki aralıklar çakışmam
 msgid "The appointment length must be a multiple of 15 minutes."
 msgstr "Randevu süresi 15 dakikanın katı olmalı."
 
-#: src/Schedule/Rules.php:242
+#: src/Schedule/Rules.php:247
 #: build/admin/schedule.js:13
 msgid "The latest booking day must be between 1 and 62 days ahead."
 msgstr "En geç randevu günü 1 ile 62 gün ileri arasında olmalı."
@@ -1615,7 +1615,7 @@ msgstr "En geç randevu günü 1 ile 62 gün ileri arasında olmalı."
 msgid "The bank transfer payment time must be at least 1 hour."
 msgstr "Havale ödeme süresi en az 1 saat olmalı."
 
-#: src/Schedule/Rules.php:245
+#: src/Schedule/Rules.php:250
 #: build/admin/schedule.js:13
 msgid "The card payment hold must be at least 15 minutes."
 msgstr "Kart ödemesinde tutma süresi en az 15 dakika olmalı."
@@ -1902,7 +1902,7 @@ msgstr "%1$s · boş saatler (%2$d dk)"
 msgid "You can choose at most %d times; remove one to add another."
 msgstr "En fazla %d saat seçebilirsin; başka saat eklemek için birini çıkar."
 
-#: src/Admin/RestController.php:862
+#: src/Admin/RestController.php:863
 msgid "Only an administrator can change whether booking data is deleted on uninstall."
 msgstr "Kaldırmada randevu verisinin silinip silinmeyeceğini yalnız bir yönetici değiştirebilir."
 
@@ -1919,7 +1919,7 @@ msgid "We could not keep this time. The shop will contact you to arrange a new t
 msgstr "Bu saati tutamadık. İşletme yeni bir saat ya da iade için seninle iletişime geçecek."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:676
+#: src/Admin/RestController.php:677
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in conflict and held no time slot, so no time was freed. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: #%1$d numaralı randevu (%2$s) %3$s tarafından iptal edildi. Randevu çakışmadaydı ve saat tutmuyordu; boşalan bir saat yok. Siparişin kendisi değiştirilmedi; gerekirse WooCommerce'te iptal et ya da iade et."
@@ -2634,7 +2634,7 @@ msgstr "Bu sihirbazı yeniden açmak için:"
 msgid "Temzilo → Settings → Setup wizard"
 msgstr "Temzilo → Ayarlar → Kurulum sihirbazı"
 
-#: src/Admin/RestController.php:906
+#: src/Support/Options.php:35
 #: build/admin/setup.js:24
 msgid "Saving failed. Please try again."
 msgstr "Kaydedilemedi. Lütfen yeniden dene."
@@ -2771,7 +2771,7 @@ msgstr "İlk kurulum rehberi"
 msgid "How to fix"
 msgstr "Nasıl düzeltilir"
 
-#: src/Admin/RestController.php:653
+#: src/Admin/RestController.php:654
 msgid "An appointment can be marked completed or no-show only after it has started."
 msgstr "Randevu, başlamadan \"tamamlandı\" ya da \"gelmedi\" olarak işaretlenemez."
 
@@ -2812,44 +2812,44 @@ msgid "Could not delete the exception."
 msgstr "İstisna silinemedi."
 
 #. translators: %d: maximum appointment length in minutes.
-#: src/Schedule/Rules.php:195
+#: src/Schedule/Rules.php:197
 #, php-format
 msgid "The appointment length must be at most %d minutes."
 msgstr "Randevu süresi en çok %d dakika olabilir."
 
 #. translators: %d: step in minutes.
-#: src/Schedule/Rules.php:232
+#: src/Schedule/Rules.php:237
 #, php-format
 msgid "The appointment length must be a multiple of %d minutes."
 msgstr "Randevu süresi, %d dakikanın katı olmalı."
 
 #. translators: %d: step in minutes.
-#: src/Schedule/Rules.php:234
+#: src/Schedule/Rules.php:239
 #, php-format
 msgid "The buffer must be a multiple of %d minutes."
 msgstr "Randevu arası boşluk, %d dakikanın katı olmalı."
 
-#: src/Schedule/Rules.php:239
+#: src/Schedule/Rules.php:244
 msgid "The appointment length must be at least 15 minutes."
 msgstr "Randevu süresi en az 15 dakika olmalı."
 
-#: src/Schedule/Rules.php:248
+#: src/Schedule/Rules.php:253
 msgid "Hour and month values are out of range (data retention: 1 to 120 months)."
 msgstr "Saat ve ay değerleri aralık dışında (veri saklama: 1 ile 120 ay)."
 
-#: src/Schedule/WeeklySchedule.php:57
+#: src/Schedule/WeeklySchedule.php:59
 msgid "The day must be 0 (Monday) to 6 (Sunday)."
 msgstr "Gün 0 (Pazartesi) ile 6 (Pazar) arasında olmalı."
 
-#: src/Schedule/WeeklySchedule.php:60
+#: src/Schedule/WeeklySchedule.php:62
 msgid "Ranges must be a list."
 msgstr "Aralıklar bir liste olmalı."
 
-#: src/Schedule/WeeklySchedule.php:67
+#: src/Schedule/WeeklySchedule.php:69
 msgid "Times must be HH:MM on a 15-minute step."
 msgstr "Saatler SS:DD biçiminde ve 15 dakikalık adımlarla olmalı."
 
-#: src/Schedule/WeeklySchedule.php:70
+#: src/Schedule/WeeklySchedule.php:72
 msgid "A range must start before it ends."
 msgstr "Bir aralık bitmeden önce başlamalı."
 
@@ -2938,7 +2938,7 @@ msgstr "Hizmet sorularının yanıtları, soru kimliğine göre anahtarlanmış.
 msgid "Database update pending. Booking questions are switched off until the update finishes; bookings keep working."
 msgstr "Bekleyen bir veritabanı güncellemesi var. Güncelleme bitene kadar randevu soruları kapalı; randevular çalışmaya devam eder."
 
-#: src/Lifecycle/PaymentListener.php:634
+#: src/Lifecycle/PaymentListener.php:656
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr "MHM Temzilo: ödeme, ödeme gelmeden önce iptal edilmiş bir randevu için geldi. Saat yeniden randevuya ayrılmadı. Siparişi iade et ya da elle yeni bir saat belirle."
 
@@ -3088,11 +3088,11 @@ msgstr "Temzilo: iki soru aynı dahili kimliği paylaşıyor. Hiçbir şey kayde
 msgid "Temzilo: text limits add up to %1$s characters; keep the total at %2$s or less. Nothing was saved."
 msgstr "Temzilo: metin sınırlarının toplamı %1$s karakter; toplamı en fazla %2$s tut. Hiçbir şey kaydedilmedi."
 
-#: src/Schedule/Rules.php:252
+#: src/Schedule/Rules.php:257
 msgid "The customer cancel and reschedule deadlines must be between 0 and 720 hours."
 msgstr "Müşterinin iptal ve saat değiştirme süreleri 0 ile 720 saat arasında olmalıdır."
 
-#: src/Schedule/Rules.php:256
+#: src/Schedule/Rules.php:261
 msgid "The number of customer reschedules must be between 0 and 10."
 msgstr "Müşterinin saat değiştirme sayısı 0 ile 10 arasında olmalıdır."
 
@@ -3462,7 +3462,7 @@ msgid "Off by default: deleting the plugin keeps appointments, working hours and
 msgstr "Varsayılan olarak kapalı: eklenti silinse de randevular, çalışma saatleri ve ayarlar kalır. Açıkken eklentiyi silmek bunları kalıcı olarak kaldırır. WooCommerce siparişleri kalır; yalnız üzerlerinde saklanan randevu yanıtları kaldırılır."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name, 4: sentence about the payment.
-#: src/Admin/RestController.php:682
+#: src/Admin/RestController.php:683
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. %4$s"
 msgstr "MHM Temzilo: #%1$d numaralı randevu (%2$s) %3$s tarafından iptal edildi. Saat yeniden boş. %4$s"
@@ -3503,11 +3503,11 @@ msgstr "MHM Temzilo: #%1$d numaralı randevu (%2$s) müşteri tarafından iptal 
 msgid "Open the order"
 msgstr "Siparişi aç"
 
-#: src/Lifecycle/PaymentListener.php:543
+#: src/Lifecycle/PaymentListener.php:553
 msgid "MHM Temzilo: the order became active again after its booking had been released. The time slot was still free and has been booked again."
 msgstr "MHM Temzilo: randevusu bırakıldıktan sonra sipariş yeniden etkinleşti. Saat hâlâ boştu ve yeniden alındı."
 
-#: src/Lifecycle/PaymentListener.php:674
+#: src/Lifecycle/PaymentListener.php:696
 msgid "MHM Temzilo: the order became active again after its booking had been released, but the time slot is no longer available. Refund or reschedule manually."
 msgstr "MHM Temzilo: randevusu bırakıldıktan sonra sipariş yeniden etkinleşti, ama saat artık uygun değil. Elle iade et ya da yeni saat belirle."
 
@@ -3515,7 +3515,7 @@ msgstr "MHM Temzilo: randevusu bırakıldıktan sonra sipariş yeniden etkinleş
 msgid "The order became active again after its booking had been released, but the time slot is no longer available."
 msgstr "Randevusu bırakıldıktan sonra sipariş yeniden etkinleşti, ama saat artık uygun değil."
 
-#: src/Admin/RestController.php:897
+#: src/Admin/RestController.php:898
 msgid "The calendar subscription is switched off."
 msgstr "Takvim aboneliği kapalı."
 
@@ -3531,11 +3531,11 @@ msgstr "Müşteri: %s"
 msgid "Order #%s"
 msgstr "Sipariş #%s"
 
-#: src/Lifecycle/PaymentListener.php:672
+#: src/Lifecycle/PaymentListener.php:694
 msgid "MHM Temzilo: this order had been fully refunded and is active again. Its booking was not booked again. If the customer has paid again, set a time for the booking; otherwise cancel it."
 msgstr "MHM Temzilo: bu siparişin tamamı iade edilmişti ve sipariş yeniden etkinleşti. Randevusu yeniden alınmadı. Müşteri yeniden ödediyse randevuya saat ver; ödemediyse iptal et."
 
-#: src/Lifecycle/PaymentListener.php:673
+#: src/Lifecycle/PaymentListener.php:695
 msgid "MHM Temzilo: part of this order had been refunded before it became active again, so it is not clear which times the customer keeps. None of them was booked again. Set a time for the ones that stay and cancel the others."
 msgstr "MHM Temzilo: bu sipariş yeniden etkinleşmeden önce bir kısmı iade edilmişti; bu yüzden müşterinin hangi saatleri koruduğu belli değil. Hiçbiri yeniden alınmadı. Kalacaklara saat ver, ötekileri iptal et."
 
