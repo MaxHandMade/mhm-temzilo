@@ -88,20 +88,30 @@ final class OpenHours {
 		if ( $durationMin <= 0 ) {
 			return array();
 		}
-		$tz   = $day->getTimezone();
-		$date = $day->format( 'Y-m-d' );
-		$utc  = new \DateTimeZone( 'UTC' );
-		$out  = array();
+		$utc = new \DateTimeZone( 'UTC' );
+		$out = array();
 		foreach ( $this->ranges( $day ) as $range ) {
 			for ( $m = $range[0]; $m + $durationMin <= $range[1]; $m += $durationMin ) {
-				$start = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i', $date . ' ' . sprintf( '%02d:%02d', intdiv( $m, 60 ), $m % 60 ), $tz );
+				$start = self::at( $day, $m );
 				if ( $start ) {
-					// Saatlerin ileri alındığı gün 02:30, 03:30'a döner: aynı an bir kez sunulur.
-					$out[ $start->getTimestamp() ] ??= $start->setTimezone( $utc );
+					$out[] = $start->setTimezone( $utc );
 				}
 			}
 		}
-		return array_values( $out );
+		return $out;
+	}
+
+	/**
+	 * Yerel günün verilen dakikasındaki an; o saat o gün yoksa null. Saatlerin ileri alındığı gün PHP 02:30'u 03:30'a
+	 * kaydırır: kayan saat ızgarada ikinci kez ya da adımların arasında çıkardı. Müşteri ve yönetici ızgarası bunu kullanır.
+	 *
+	 * @param \DateTimeImmutable $day    Yerel gün.
+	 * @param int                $minute Günün dakikası (0–1439).
+	 */
+	public static function at( \DateTimeImmutable $day, int $minute ): ?\DateTimeImmutable {
+		$time = sprintf( '%02d:%02d', intdiv( $minute, 60 ), $minute % 60 );
+		$at   = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i', $day->format( 'Y-m-d' ) . ' ' . $time, $day->getTimezone() );
+		return $at && $at->format( 'H:i' ) === $time ? $at : null;
 	}
 
 	/**

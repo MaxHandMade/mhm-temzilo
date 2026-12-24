@@ -335,6 +335,45 @@ class SlotCalculatorTest extends TemziloTestCase {
 		$this->assertFalse( SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( '2026-12-01T07:00:00Z' ) ), 'horizon' );
 	}
 
+	/** Saatlerin değiştiği günler: yönetici ızgarasında her saat bir kez; iki seçicinin gösterdiği her saat kabul edilir. */
+	public function test_clock_change_days_in_both_pickers(): void {
+		update_option( 'timezone_string', 'Europe/Berlin' );
+		$night = array(
+			array(
+				'from' => '00:00',
+				'to'   => '06:00',
+			),
+		);
+		WeeklySchedule::save( array( 6 => $night ) );
+		$quarters = static function ( array $hours ): array {
+			$out = array();
+			foreach ( $hours as $h ) {
+				foreach ( array( '00', '15', '30', '45' ) as $m ) {
+					$out[] = $h . ':' . $m;
+				}
+			}
+			return array_slice( $out, 0, -1 ); // 05:45 + 30 dk sığmaz.
+		};
+		foreach ( array(
+			'2031-03-30' => $quarters( array( '00', '01', '03', '04', '05' ) ),
+			'2031-10-26' => $quarters( array( '00', '01', '02', '03', '04', '05' ) ),
+		) as $date => $admin ) {
+			Clock::freeze( ( new \DateTimeImmutable( $date . 'T06:00:00Z' ) )->modify( '-6 days' ) );
+			$this->assertSame( $admin, array_column( SlotCalculator::adminSlots( 30, 0, $date, 0, array( Units::RESOURCE_ID ) ), 'label' ), $date );
+			foreach ( array( 30, 45 ) as $duration ) {
+				$p     = $this->product( $duration );
+				$slots = SlotCalculator::seatSlots( $p, array( Units::RESOURCE_ID ), $date );
+				$this->assertNotEmpty( $slots );
+				foreach ( $slots as $slot ) {
+					$this->assertTrue( SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( $slot['start'] ) ), $duration . ' dk ' . $slot['start'] );
+				}
+				foreach ( SlotCalculator::adminSlots( $duration, 0, $date, 0, array( Units::RESOURCE_ID ) ) as $slot ) {
+					$this->assertTrue( SlotCalculator::isAdminBookable( $duration, new \DateTimeImmutable( $slot['start'] ), 0, Units::RESOURCE_ID ), $duration . ' dk ' . $slot['start'] );
+				}
+			}
+		}
+	}
+
 	/** Birden çok takvim henüz birleştirilmiyor: fazlası sessizce atlanmaz. */
 	public function test_only_one_calendar_is_accepted(): void {
 		$p = $this->product( 30 );

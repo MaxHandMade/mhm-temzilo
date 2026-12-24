@@ -78,13 +78,14 @@ class HoursSourceTest extends TemziloTestCase {
 	/**
 	 * Izgara, UTC 'H:i' olarak.
 	 *
-	 * @param string $date Yerel gün.
+	 * @param string $date     Yerel gün.
+	 * @param int    $duration Süre (dk).
 	 * @return string[]
 	 */
-	private function utc_starts( string $date ): array {
+	private function utc_starts( string $date, int $duration = 30 ): array {
 		return array_map(
 			static fn( \DateTimeImmutable $s ): string => $s->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'H:i' ),
-			( new HoursSource( $date, $date ) )->for( 11, 1 )->starts( 30, $this->day( $date ) )
+			( new HoursSource( $date, $date ) )->for( 11, 1 )->starts( $duration, $this->day( $date ) )
 		);
 	}
 
@@ -146,7 +147,7 @@ class HoursSourceTest extends TemziloTestCase {
 
 	public function test_clock_change_days(): void {
 		$this->every_day( '00:00', '06:00' );
-		// Atlanan 02:00 ve 02:30, 03:00 ve 03:30'a döner: o saatler (01:00Z, 01:30Z) yine de bir kez gelir.
+		// O gün olmayan 02:00 ve 02:30 sunulmaz; 03:00 ve 03:30 (01:00Z, 01:30Z) bir kez gelir.
 		$march = array( '23:00', '23:30', '00:00', '00:30', '01:00', '01:30', '02:00', '02:30', '03:00', '03:30' );
 		$this->assertSame( $march, $this->utc_starts( '2031-03-30' ) );
 		// İki kez yaşanan 02:00–03:00 saatinin ilki (yaz saati, 00:00Z ve 00:30Z) sunulmaz.
@@ -166,5 +167,22 @@ class HoursSourceTest extends TemziloTestCase {
 				}
 			}
 		}
+	}
+
+	/** 45 dakikada atlanan 02:15, 03:15'e kayıp ızgaraya girmez. */
+	public function test_length_that_does_not_divide_the_hour_skips_the_missing_time(): void {
+		$this->every_day( '00:00', '06:00' );
+		$march = array( '23:00', '23:45', '00:30', '01:00', '01:45', '02:30', '03:15' );
+		$this->assertSame( $march, $this->utc_starts( '2031-03-30', 45 ), 'yerel 00:00 00:45 01:30 03:00 03:45 04:30 05:15' );
+		$starts = ( new HoursSource( '2031-03-30', '2031-03-30' ) )->for( 11, 1 )->starts( 45, $this->day( '2031-03-30' ) );
+		$close  = array();
+		foreach ( $starts as $i => $start ) {
+			$minutes = $i ? intdiv( $start->getTimestamp() - $starts[ $i - 1 ]->getTimestamp(), 60 ) : 45;
+			if ( $minutes < 45 ) {
+				$close[ $start->format( 'H:i' ) ] = $minutes;
+			}
+		}
+		// Bilerek korunan tek istisna: 01:30 atlanan saatten önce başlar, 03:15'te biter; 03:00 ondan 30 dakika sonradır.
+		$this->assertSame( array( '01:00' => 30 ), $close );
 	}
 }

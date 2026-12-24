@@ -242,8 +242,7 @@ final class SlotCalculator {
 	 */
 	public static function adminSlots( int $durationMin, int $bufferMin, string $localDate, int $productId, array $calendars, int $excludeReservation = 0, ?int $capacity = null, ?int $current = null ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$calendar = self::only( $calendars );
-		$tz       = wp_timezone();
-		$day      = \DateTimeImmutable::createFromFormat( '!Y-m-d', $localDate, $tz );
+		$day      = \DateTimeImmutable::createFromFormat( '!Y-m-d', $localDate, wp_timezone() );
 		if ( ! $day || $durationMin < Rules::STEP ) {
 			return array();
 		}
@@ -258,7 +257,7 @@ final class SlotCalculator {
 		$out       = array();
 		foreach ( $source->for( $productId, $calendar )->ranges( $day ) as $range ) {
 			for ( $m = $range[0]; $m + $durationMin <= $range[1]; $m += Rules::STEP ) {
-				$start = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i', $localDate . ' ' . sprintf( '%02d:%02d', intdiv( $m, 60 ), $m % 60 ), $tz );
+				$start = OpenHours::at( $day, $m );
 				if ( ! $start || $start->getTimestamp() < $now ) {
 					continue;
 				}
