@@ -801,6 +801,35 @@ class RestControllerTest extends TemziloTestCase {
 		$res    = $this->call( 'PUT', '/schedule', array( 'days' => array( $evil => $day ) ) );
 		$this->assertSame( 400, $res->get_status(), 'dizgi gün anahtarı reddedilir' );
 		$this->assertSame( $before, get_option( \MhmTemzilo\Schedule\WeeklySchedule::OPTION ) );
+		// Ters aralık: yanıt yalnız kod, ileti ve durum taşır.
+		$res = $this->call(
+			'PUT',
+			'/schedule',
+			array(
+				'days' => array(
+					array(),
+					array(
+						array(
+							'from' => '12:00',
+							'to'   => '10:00',
+						),
+					),
+					array(),
+					array(),
+					array(),
+					array(),
+					array(),
+				),
+			)
+		);
+		$this->assertSame(
+			array(
+				'code'    => 'mhmtemzilo_invalid_range',
+				'message' => 'A range must start before it ends.',
+				'data'    => array( 'status' => 400 ),
+			),
+			$res->get_data()
+		);
 		// Aralık nesnesinde fazladan anahtar → 400 (additionalProperties: false).
 		$res = $this->call(
 			'PUT',

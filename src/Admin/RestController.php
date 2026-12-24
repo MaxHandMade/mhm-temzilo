@@ -11,8 +11,10 @@
 
 namespace MhmTemzilo\Admin;
 
+use MhmTemzilo\Availability\HoursSource;
 use MhmTemzilo\Availability\RestController as PublicAvailability;
 use MhmTemzilo\Availability\SlotCalculator;
+use MhmTemzilo\Availability\Units;
 use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Front\CalendarFeed;
@@ -550,7 +552,7 @@ final class RestController {
 		}
 		[ $wc, $bp ] = $resolved;
 		$start       = self::utc( (string) $request['slot'] );
-		if ( ! SlotCalculator::isAdminBookable( $bp->durationMin, $start ) ) {
+		if ( ! SlotCalculator::isAdminBookable( $bp->durationMin, $start, $bp->productId, Units::RESOURCE_ID ) ) {
 			return self::invalid_slot();
 		}
 		$customer = (array) $request['customer'];
@@ -605,7 +607,7 @@ final class RestController {
 			return self::invalid_state(); // Çakışmalı (ödendi, saati yok) randevuya da yeni saat verilir (final review F3).
 		}
 		$start = self::utc( (string) $request['start'] );
-		if ( ! SlotCalculator::isAdminBookable( self::minutes( $r ), $start ) ) {
+		if ( ! SlotCalculator::isAdminBookable( self::minutes( $r ), $start, $r->productId, $r->resourceId ) ) {
 			return self::invalid_slot();
 		}
 		try {
@@ -770,6 +772,7 @@ final class RestController {
 			$pid      = $r->productId;
 			$current  = Capacity::forProduct( $pid );
 			$capacity = $r->capacity;
+			$calendar = $r->resourceId;
 		} else {
 			if ( null === $request['product'] ) {
 				return new \WP_Error(
@@ -790,6 +793,7 @@ final class RestController {
 			$pid      = $resolved[1]->productId;
 			$current  = Capacity::forProduct( $pid );
 			$capacity = $current;
+			$calendar = Units::RESOURCE_ID;
 		}
 		$day = (string) $request['day'];
 		return new \WP_REST_Response(
@@ -798,7 +802,7 @@ final class RestController {
 				'tz_label' => PublicAvailability::tz_label(),
 				'day'      => $day,
 				'step'     => Rules::STEP,
-				'slots'    => PublicAvailability::slot_payload( SlotCalculator::adminSlots( $duration, Rules::load()->bufferMin, $day, $exclude, $pid, $capacity, $current ), $current, $pid ),
+				'slots'    => PublicAvailability::slot_payload( SlotCalculator::adminSlots( $duration, Rules::load()->bufferMin, $day, $pid, array( $calendar ), $exclude, $capacity, $current ), $current, $pid ),
 			)
 		);
 	}
@@ -1201,17 +1205,14 @@ final class RestController {
 
 	/**
 	 * Şimdiden sonraki etkin randevulardan çalışma saatleri dışında kalanların kimlikleri. Tavan yok: satırlar sayfa sayfa
-	 * (`mhmtemzilo_outside_hours_batch`, vars. 500) gezilir; haftalık düzen ve bugünden sonraki istisnalar bir kez okunur.
+	 * (`mhmtemzilo_outside_hours_batch`, vars. 500) gezilir; haftalık düzen ve bugünden sonraki istisnalar bir kez okunur,
+	 * her sayfa kendi günlerine daraltılır.
 	 *
 	 * @return list<int>
 	 */
 	private static function outside_hours(): array {
-		$weekly  = WeeklySchedule::load();
-		$today   = Clock::now()->setTimezone( wp_timezone() )->modify( '-1 day' )->format( 'Y-m-d' );
-		$by_date = array();
-		foreach ( ExceptionRepository::between( $today, '9999-12-31' ) as $e ) {
-			$by_date[ $e['date'] ][] = $e;
-		}
+		$tz     = wp_timezone();
+		$source = new HoursSource( Clock::now()->setTimezone( $tz )->modify( '-1 day' )->format( 'Y-m-d' ), '9999-12-31' );
 		/**
 		 * Çalışma saati uyarısında bir sayfada okunan rezervasyon sayısı.
 		 *
@@ -1223,8 +1224,12 @@ final class RestController {
 		$id    = 0;
 		do {
 			$page = ReservationRepository::upcomingActive( $batch, $after, $id );
+			if ( ! $page ) {
+				break;
+			}
+			$hours = $source->narrow( $page[0]->startsAt->setTimezone( $tz )->format( 'Y-m-d' ), $page[ count( $page ) - 1 ]->startsAt->setTimezone( $tz )->format( 'Y-m-d' ) );
 			foreach ( $page as $r ) {
-				if ( ! SlotCalculator::withinOpenHours( $r->startsAt, self::minutes( $r ), $by_date, $weekly ) ) {
+				if ( ! SlotCalculator::withinOpenHours( $r->startsAt, self::minutes( $r ), $hours->for( $r->productId, $r->resourceId ) ) ) {
 					$out[] = $r->id;
 				}
 				$after = $r->startsAt;
@@ -1272,7 +1277,7 @@ final class RestController {
 	}
 
 	/**
-	 * Doğrulama hatasına 400 ekler.
+	 * Doğrulama hatasını 400 yapar; hatanın kendi verisi (ör. gün) yanıta girmez.
 	 *
 	 * @param \WP_Error $e Hata.
 	 */
@@ -1281,8 +1286,7 @@ final class RestController {
 		if ( is_array( $data ) && isset( $data['status'] ) ) {
 			return $e; // Sunucu hatası (ör. veritabanı, 500) doğrulama hatasına çevrilmez.
 		}
-		$e->add_data( array( 'status' => 400 ) );
-		return $e;
+		return new \WP_Error( $e->get_error_code(), $e->get_error_message(), array( 'status' => 400 ) );
 	}
 
 	/** 404. */

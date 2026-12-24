@@ -57,6 +57,23 @@ class WeeklyScheduleTest extends TemziloTestCase {
 		$this->assertSame( array(), $s[0] );
 	}
 
+	public function test_validate_names_the_day(): void {
+		$week    = array_fill( 0, 7, array() );
+		$week[3] = array( $this->range( '10:00', '09:00' ) );
+		$error   = WeeklySchedule::validate( $week );
+		$this->assertWPError( $error );
+		$this->assertSame( 3, $error->get_error_data()['day'] );
+	}
+
+	public function test_validate_returns_seven_sorted_days_and_stores_nothing(): void {
+		$before = get_option( WeeklySchedule::OPTION );
+		$week   = WeeklySchedule::validate( array( '2' => array( $this->range( '14:00', '18:00' ), $this->range( '9:00', '12:00' ) ) ) );
+		$this->assertIsArray( $week );
+		$this->assertSame( array( 0, 1, 2, 3, 4, 5, 6 ), array_keys( $week ) );
+		$this->assertSame( array( $this->range( '09:00', '12:00' ), $this->range( '14:00', '18:00' ) ), $week[2] );
+		$this->assertSame( $before, get_option( WeeklySchedule::OPTION ) );
+	}
+
 	public function test_saves_fire_schedule_changed(): void {
 		$n = 0;
 		add_action(

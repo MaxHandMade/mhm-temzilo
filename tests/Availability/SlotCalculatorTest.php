@@ -92,7 +92,7 @@ class SlotCalculatorTest extends TemziloTestCase {
 	 * @return list<string>
 	 */
 	private function labels( BookableProduct $p, string $date ): array {
-		return array_column( SlotCalculator::seatSlots( $p, $date ), 'label' );
+		return array_column( SlotCalculator::seatSlots( $p, array( Units::RESOURCE_ID ), $date ), 'label' );
 	}
 
 	/**
@@ -136,7 +136,7 @@ class SlotCalculatorTest extends TemziloTestCase {
 			array( '10:00', '10:30', '11:00', '11:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30' ),
 			$labels
 		);
-		$slots = SlotCalculator::seatSlots( $this->product( 30 ), '2026-11-17' );
+		$slots = SlotCalculator::seatSlots( $this->product( 30 ), array( Units::RESOURCE_ID ), '2026-11-17' );
 		$this->assertSame( '2026-11-17T07:00:00Z', $slots[0]['start'] );
 	}
 
@@ -153,7 +153,7 @@ class SlotCalculatorTest extends TemziloTestCase {
 
 	public function test_horizon_excludes_day_15(): void {
 		// days() ufku aşan günü hiç döndürmez; seatSlots() de boştur.
-		$days = SlotCalculator::days( $this->product( 30 ), '2026-11-30', '2026-12-01' );
+		$days = SlotCalculator::days( $this->product( 30 ), array( Units::RESOURCE_ID ), '2026-11-30', '2026-12-01' );
 		$this->assertCount( 1, $days );
 		$this->assertSame( '2026-11-30', $days[0]['date'] );
 		$this->assertSame( array(), $this->labels( $this->product( 30 ), '2026-12-01' ) );
@@ -161,24 +161,24 @@ class SlotCalculatorTest extends TemziloTestCase {
 
 	public function test_horizon_inclusive_calendar_days(): void {
 		$p    = $this->product( 30 );
-		$days = SlotCalculator::days( $p, '2026-11-30', '2026-11-30' );
+		$days = SlotCalculator::days( $p, array( Units::RESOURCE_ID ), '2026-11-30', '2026-11-30' );
 		$this->assertTrue( $days[0]['open'] );
 		$this->assertSame( 12, $days[0]['free'] );
-		$this->assertTrue( SlotCalculator::isBookable( $p, new \DateTimeImmutable( '2026-11-30T07:00:00Z' ) ), 'son ufuk günü' );
-		$this->assertFalse( SlotCalculator::isBookable( $p, new \DateTimeImmutable( '2026-12-01T07:00:00Z' ) ), 'ertesi gün' );
+		$this->assertTrue( SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( '2026-11-30T07:00:00Z' ) ), 'son ufuk günü' );
+		$this->assertFalse( SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( '2026-12-01T07:00:00Z' ) ), 'ertesi gün' );
 	}
 
 	public function test_days_range_is_clamped_to_today_and_horizon(): void {
-		$days = SlotCalculator::days( $this->product( 30 ), '2026-11-01', '2027-03-01' );
+		$days = SlotCalculator::days( $this->product( 30 ), array( Units::RESOURCE_ID ), '2026-11-01', '2027-03-01' );
 		$this->assertCount( 15, $days );
 		$this->assertSame( '2026-11-16', $days[0]['date'] );
 		$this->assertSame( '2026-11-30', $days[14]['date'] );
-		$this->assertSame( array(), SlotCalculator::days( $this->product( 30 ), '2026-10-01', '2026-11-15' ) );
+		$this->assertSame( array(), SlotCalculator::days( $this->product( 30 ), array( Units::RESOURCE_ID ), '2026-10-01', '2026-11-15' ) );
 	}
 
 	public function test_days_never_returns_more_than_62_days(): void {
 		Rules::save( array( 'horizonDays' => 62 ) );
-		$days = SlotCalculator::days( $this->product( 30 ), '2026-01-01', '2028-01-01' );
+		$days = SlotCalculator::days( $this->product( 30 ), array( Units::RESOURCE_ID ), '2026-01-01', '2028-01-01' );
 		$this->assertCount( 62, $days );
 		$this->assertSame( '2026-11-16', $days[0]['date'] );
 		$this->assertSame( '2027-01-16', $days[61]['date'] );
@@ -186,10 +186,10 @@ class SlotCalculatorTest extends TemziloTestCase {
 
 	public function test_fully_booked_day_is_open_with_zero_free(): void {
 		$p = $this->product( 30 );
-		foreach ( SlotCalculator::seatSlots( $p, '2026-11-17' ) as $slot ) {
+		foreach ( SlotCalculator::seatSlots( $p, array( Units::RESOURCE_ID ), '2026-11-17' ) as $slot ) {
 			$this->occupy( $slot['start'], 30, 0 );
 		}
-		$days = SlotCalculator::days( $p, '2026-11-17', '2026-11-17' );
+		$days = SlotCalculator::days( $p, array( Units::RESOURCE_ID ), '2026-11-17', '2026-11-17' );
 		$this->assertTrue( $days[0]['open'] );
 		$this->assertSame( 0, $days[0]['free'] );
 		$this->assertSame( array(), $this->labels( $p, '2026-11-17' ) );
@@ -202,7 +202,7 @@ class SlotCalculatorTest extends TemziloTestCase {
 				'type' => 'closed',
 			)
 		);
-		$days = SlotCalculator::days( $this->product( 30 ), '2026-11-18', '2026-11-18' );
+		$days = SlotCalculator::days( $this->product( 30 ), array( Units::RESOURCE_ID ), '2026-11-18', '2026-11-18' );
 		$this->assertFalse( $days[0]['open'] );
 		$this->assertSame( 0, $days[0]['free'] );
 	}
@@ -271,12 +271,12 @@ class SlotCalculatorTest extends TemziloTestCase {
 		Clock::freeze( new \DateTimeImmutable( '2026-11-16T07:00:00Z' ) );
 		$p = $this->product( 30 );
 		$this->assertSame( '10:00', $this->labels( $p, '2026-11-17' )[0] );
-		$this->assertTrue( SlotCalculator::isBookable( $p, new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ) );
+		$this->assertTrue( SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ) );
 
 		// Şimdi 15 dk ileri: 10:00 artık erken kalır.
 		Clock::freeze( new \DateTimeImmutable( '2026-11-16T07:15:00Z' ) );
 		$this->assertSame( '10:30', $this->labels( $p, '2026-11-17' )[0] );
-		$this->assertFalse( SlotCalculator::isBookable( $p, new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ) );
+		$this->assertFalse( SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ) );
 	}
 
 	public function test_closed_exception_removes_range(): void {
@@ -320,7 +320,7 @@ class SlotCalculatorTest extends TemziloTestCase {
 	public function test_busy_units_reduce_days_free_count(): void {
 		$p = $this->product( 30 );
 		$this->occupy( '2026-11-17T07:00:00Z', 60, 0 );
-		$days = SlotCalculator::days( $p, '2026-11-17', '2026-11-17' );
+		$days = SlotCalculator::days( $p, array( Units::RESOURCE_ID ), '2026-11-17', '2026-11-17' );
 		$this->assertSame( 10, $days[0]['free'] );
 	}
 
@@ -328,11 +328,30 @@ class SlotCalculatorTest extends TemziloTestCase {
 		$p     = $this->product( 30 );
 		$start = new \DateTimeImmutable( '2026-11-17T07:00:00Z' );
 		$this->occupy( '2026-11-17T07:00:00Z', 30, 0 );
-		$this->assertTrue( SlotCalculator::isBookable( $p, $start ) );
-		$this->assertFalse( SlotCalculator::isBookable( $p, new \DateTimeImmutable( '2026-11-17T07:15:00Z' ) ), 'ızgara dışı' );
-		$this->assertFalse( SlotCalculator::isBookable( $p, new \DateTimeImmutable( '2026-11-17T09:00:00Z' ) ), '12:00 öğle arası' );
-		$this->assertFalse( SlotCalculator::isBookable( $p, new \DateTimeImmutable( '2026-11-16T07:00:00Z' ) ), 'lead' );
-		$this->assertFalse( SlotCalculator::isBookable( $p, new \DateTimeImmutable( '2026-12-01T07:00:00Z' ) ), 'horizon' );
+		$this->assertTrue( SlotCalculator::isBookable( $p, Units::RESOURCE_ID, $start ) );
+		$this->assertFalse( SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( '2026-11-17T07:15:00Z' ) ), 'ızgara dışı' );
+		$this->assertFalse( SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( '2026-11-17T09:00:00Z' ) ), '12:00 öğle arası' );
+		$this->assertFalse( SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( '2026-11-16T07:00:00Z' ) ), 'lead' );
+		$this->assertFalse( SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( '2026-12-01T07:00:00Z' ) ), 'horizon' );
+	}
+
+	/** Birden çok takvim henüz birleştirilmiyor: fazlası sessizce atlanmaz. */
+	public function test_only_one_calendar_is_accepted(): void {
+		$p = $this->product( 30 );
+		foreach ( array( array(), array( Units::RESOURCE_ID, 2 ) ) as $calendars ) {
+			foreach ( array(
+				static fn() => SlotCalculator::days( $p, $calendars, '2026-11-17', '2026-11-17' ),
+				static fn() => SlotCalculator::seatSlots( $p, $calendars, '2026-11-17' ),
+				static fn() => SlotCalculator::adminSlots( 30, 0, '2026-11-17', 0, $calendars ),
+			) as $i => $call ) {
+				try {
+					$call();
+					$this->fail( 'istisna bekleniyordu: ' . $i );
+				} catch ( \LogicException $e ) {
+					$this->assertStringContainsString( 'one calendar', $e->getMessage() );
+				}
+			}
+		}
 	}
 
 	public function test_offset_timezone_equals_named(): void {
@@ -346,17 +365,17 @@ class SlotCalculatorTest extends TemziloTestCase {
 		);
 		$p     = $this->product( 30 );
 		$named = array(
-			SlotCalculator::seatSlots( $p, '2026-11-18' ),
-			SlotCalculator::days( $p, '2026-11-16', '2026-12-02' ),
-			SlotCalculator::isBookable( $p, new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ),
+			SlotCalculator::seatSlots( $p, array( Units::RESOURCE_ID ), '2026-11-18' ),
+			SlotCalculator::days( $p, array( Units::RESOURCE_ID ), '2026-11-16', '2026-12-02' ),
+			SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ),
 		);
 
 		update_option( 'timezone_string', '' );
 		update_option( 'gmt_offset', 3 );
 		$offset = array(
-			SlotCalculator::seatSlots( $p, '2026-11-18' ),
-			SlotCalculator::days( $p, '2026-11-16', '2026-12-02' ),
-			SlotCalculator::isBookable( $p, new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ),
+			SlotCalculator::seatSlots( $p, array( Units::RESOURCE_ID ), '2026-11-18' ),
+			SlotCalculator::days( $p, array( Units::RESOURCE_ID ), '2026-11-16', '2026-12-02' ),
+			SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ),
 		);
 		$this->assertSame( $named, $offset );
 		$this->assertNotEmpty( $offset[0] );
@@ -372,12 +391,12 @@ class SlotCalculatorTest extends TemziloTestCase {
 			)
 		);
 		$p     = $this->product( 30 );
-		$slots = SlotCalculator::seatSlots( $p, '2026-11-18' );
+		$slots = SlotCalculator::seatSlots( $p, array( Units::RESOURCE_ID ), '2026-11-18' );
 		$found = array_values( array_filter( $slots, static fn( array $s ): bool => '01:30' === $s['label'] ) );
 		$this->assertCount( 1, $found );
 		$this->assertSame( '2026-11-17T22:30:00Z', $found[0]['start'] );
 
-		$days = SlotCalculator::days( $p, '2026-11-17', '2026-11-18' );
+		$days = SlotCalculator::days( $p, array( Units::RESOURCE_ID ), '2026-11-17', '2026-11-18' );
 		$this->assertSame( 12, $days[0]['free'], '17 Kasım yalnız kendi yerel dilimlerini sayar' );
 		$this->assertSame( count( $slots ), $days[1]['free'] );
 		$this->assertSame( 18, $days[1]['free'] );
@@ -423,22 +442,22 @@ class SlotCalculatorTest extends TemziloTestCase {
 
 	public function test_labels_follow_site_time_format(): void {
 		update_option( 'time_format', 'g:i a' );
-		$slots = SlotCalculator::seatSlots( $this->product( 60 ), '2026-11-17' );
+		$slots = SlotCalculator::seatSlots( $this->product( 60 ), array( Units::RESOURCE_ID ), '2026-11-17' );
 		$this->assertSame( '10:00 am', $slots[0]['label'] );
 		$this->assertSame( '11:00 am', $slots[0]['end'], 'bitiş: başlangıç + süre, site biçiminde' );
 		$this->assertSame( '1:00 pm', $slots[2]['label'] );
-		$admin = SlotCalculator::adminSlots( 60, 0, '2026-11-17' );
+		$admin = SlotCalculator::adminSlots( 60, 0, '2026-11-17', 0, array( Units::RESOURCE_ID ) );
 		$this->assertSame( '10:00 am', $admin[0]['label'] );
 	}
 
 	public function test_first_open_day_skips_lead_time(): void {
 		// Pzt 09:00 + 24 sa ön süre: pazartesi boş, salı 10:00 ilk aday.
-		$this->assertSame( '2026-11-17', SlotCalculator::firstOpenDay( $this->product( 30 ), '2026-11-16', '2026-11-30' ) );
+		$this->assertSame( '2026-11-17', SlotCalculator::firstOpenDay( $this->product( 30 ), Units::RESOURCE_ID, '2026-11-16', '2026-11-30' ) );
 	}
 
 	public function test_first_open_day_skips_closed_weekend(): void {
 		Clock::freeze( new \DateTimeImmutable( '2026-11-20T06:00:00Z' ) ); // Cuma 09:00; cumartesi-pazar kapalı.
-		$this->assertSame( '2026-11-23', SlotCalculator::firstOpenDay( $this->product( 30 ), '2026-11-20', '2026-12-04' ) );
+		$this->assertSame( '2026-11-23', SlotCalculator::firstOpenDay( $this->product( 30 ), Units::RESOURCE_ID, '2026-11-20', '2026-12-04' ) );
 	}
 
 	public function test_first_open_day_counts_an_open_exception(): void {
@@ -451,18 +470,18 @@ class SlotCalculatorTest extends TemziloTestCase {
 				'to_time'   => '12:00',
 			)
 		);
-		$this->assertSame( '2026-11-21', SlotCalculator::firstOpenDay( $this->product( 30 ), '2026-11-20', '2026-12-04' ) );
+		$this->assertSame( '2026-11-21', SlotCalculator::firstOpenDay( $this->product( 30 ), Units::RESOURCE_ID, '2026-11-20', '2026-12-04' ) );
 	}
 
 	public function test_first_open_day_is_empty_when_nothing_is_open(): void {
 		Clock::freeze( new \DateTimeImmutable( '2026-11-20T06:00:00Z' ) );
 		// Ufuk cumartesi-pazarla biter: aralıkta açık gün yok.
-		$this->assertSame( '', SlotCalculator::firstOpenDay( $this->product( 30 ), '2026-11-20', '2026-11-22' ) );
+		$this->assertSame( '', SlotCalculator::firstOpenDay( $this->product( 30 ), Units::RESOURCE_ID, '2026-11-20', '2026-11-22' ) );
 	}
 
 	public function test_empty_time_format_falls_back_to_24_hours(): void {
 		update_option( 'time_format', '' );
-		$slots = SlotCalculator::seatSlots( $this->product( 60 ), '2026-11-17' );
+		$slots = SlotCalculator::seatSlots( $this->product( 60 ), array( Units::RESOURCE_ID ), '2026-11-17' );
 		$this->assertSame( '10:00', $slots[0]['label'] );
 		$this->assertSame( '11:00', $slots[0]['end'] );
 	}

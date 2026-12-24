@@ -275,7 +275,7 @@ class SeatsAvailabilityTest extends TemziloTestCase {
 		$bp = BookableProduct::from( wc_get_product( $pid ) );
 		$this->assertNotNull( $bp );
 		$this->start_counting();
-		$days = SlotCalculator::days( $bp, '2026-11-17', '2026-12-10' );
+		$days = SlotCalculator::days( $bp, array( Units::RESOURCE_ID ), '2026-11-17', '2026-12-10' );
 		$n    = $this->stop_counting( Schema::table( 'occupancy' ) );
 		$this->assertSame( 4, $days[0]['free'], '1/3 dolu gruplar yeri olan saat sayılır' );
 		$this->assertSame( 1, $n, 'K9: 24 günlük aralık için doluluk tek sorguda (N+1 yok)' );
@@ -319,23 +319,23 @@ class SeatsAvailabilityTest extends TemziloTestCase {
 		$this->set_capacity( $pid, 3 );
 		$this->book( $pid, '2026-11-17T07:00:00Z' );
 		$this->book( $pid, '2026-11-17T07:00:00Z' );
-		$labels = array_column( SlotCalculator::adminSlots( 30, 0, self::DAY, 0, $pid ), 'label' );
+		$labels = array_column( SlotCalculator::adminSlots( 30, 0, self::DAY, $pid, array( Units::RESOURCE_ID ) ), 'label' );
 		$this->assertSame( array( '10:00', '10:30', '10:45', '11:00', '11:15', '11:30' ), $labels, '10:15 grupla kısmen çakışır' );
 
 		$this->book( $pid, '2026-11-17T07:00:00Z' );
-		$this->assertSame( array( '10:30', '10:45', '11:00', '11:15', '11:30' ), array_column( SlotCalculator::adminSlots( 30, 0, self::DAY, 0, $pid ), 'label' ), 'dolu grup çıkar' );
+		$this->assertSame( array( '10:30', '10:45', '11:00', '11:15', '11:30' ), array_column( SlotCalculator::adminSlots( 30, 0, self::DAY, $pid, array( Units::RESOURCE_ID ) ), 'label' ), 'dolu grup çıkar' );
 
 		// Kapasite 1 (süzgeç yok): grup ürünü değilken bugünkü gibi.
 		$solo = $this->product();
 		$this->book( $solo, '2026-11-18T07:00:00Z' );
-		$this->assertSame( array( '10:30', '10:45', '11:00', '11:15', '11:30' ), array_column( SlotCalculator::adminSlots( 30, 0, '2026-11-18', 0, $solo ), 'label' ) );
+		$this->assertSame( array( '10:30', '10:45', '11:00', '11:15', '11:30' ), array_column( SlotCalculator::adminSlots( 30, 0, '2026-11-18', $solo, array( Units::RESOURCE_ID ) ), 'label' ) );
 	}
 
 	public function test_admin_grid_does_not_offer_join_off_current_grid(): void {
 		$pid = $this->product();
 		$this->set_capacity( $pid, 3 );
 		$this->book( $pid, '2026-11-17T07:15:00Z' ); // Yönetici 10:15'e eklemiş (ızgara dışı, boş saat).
-		$labels = array_column( SlotCalculator::adminSlots( 30, 0, self::DAY, 0, $pid ), 'label' );
+		$labels = array_column( SlotCalculator::adminSlots( 30, 0, self::DAY, $pid, array( Units::RESOURCE_ID ) ), 'label' );
 		$this->assertNotContains( '10:15', $labels, 'K6: ızgara dışı gruba yeni katılım yok' );
 		$this->assertSame( array( '10:45', '11:00', '11:15', '11:30' ), $labels );
 	}
@@ -349,14 +349,14 @@ class SeatsAvailabilityTest extends TemziloTestCase {
 		$r     = ReservationRepository::find( $mover );
 		$this->assertNotNull( $r );
 		$this->assertSame( 3, $r->capacity );
-		$labels = array_column( SlotCalculator::adminSlots( 30, 0, self::DAY, $mover, $pid, $r->capacity ), 'label' );
+		$labels = array_column( SlotCalculator::adminSlots( 30, 0, self::DAY, $pid, array( Units::RESOURCE_ID ), $mover, $r->capacity ), 'label' );
 		$this->assertSame( array( '10:00', '10:30', '10:45', '11:00', '11:15', '11:30' ), $labels );
 
 		// Birebir (capacity 1) rezervasyon yalnız BOŞ saate taşınır (K4).
 		$this->set_capacity( $pid, 1 );
 		$single = $this->book( $pid, '2026-11-17T08:30:00Z' );
 		$this->set_capacity( $pid, 3 );
-		$labels = array_column( SlotCalculator::adminSlots( 30, 0, self::DAY, $single, $pid, 1 ), 'label' );
+		$labels = array_column( SlotCalculator::adminSlots( 30, 0, self::DAY, $pid, array( Units::RESOURCE_ID ), $single, 1 ), 'label' );
 		$this->assertNotContains( '10:00', $labels );
 	}
 
@@ -371,7 +371,7 @@ class SeatsAvailabilityTest extends TemziloTestCase {
 		$this->book( $group, '2026-11-17T07:00:00Z', 30, 15 );
 		$this->book( $group, '2026-11-17T07:00:00Z', 30, 15 );
 		$this->book( $solo, '2026-11-17T08:15:00Z', 30, 15 );
-		$offered = array_column( SlotCalculator::adminSlots( 30, 15, self::DAY, 0, $group ), 'start' );
+		$offered = array_column( SlotCalculator::adminSlots( 30, 15, self::DAY, $group, array( Units::RESOURCE_ID ) ), 'start' );
 		$utc     = new \DateTimeZone( 'UTC' );
 		for ( $m = 0; $m <= 90; $m += 15 ) {
 			$start = ( new \DateTimeImmutable( '2026-11-17 07:00:00', $utc ) )->modify( "+{$m} minutes" );

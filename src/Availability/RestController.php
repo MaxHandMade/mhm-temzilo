@@ -198,8 +198,8 @@ final class RestController {
 		$body     = array(
 			'timezone' => wp_timezone_string(),
 			'tz_label' => self::tz_label(),
-			'days'     => SlotCalculator::days( $product, $from, $to, $capacity ),
-			'slots'    => '' === $day ? array() : self::slot_payload( SlotCalculator::seatSlots( $product, $day, $capacity ), $capacity, $product->productId ),
+			'days'     => SlotCalculator::days( $product, array( Units::RESOURCE_ID ), $from, $to, $capacity ),
+			'slots'    => '' === $day ? array() : self::slot_payload( SlotCalculator::seatSlots( $product, array( Units::RESOURCE_ID ), $day, $capacity ), $capacity, $product->productId ),
 		);
 		set_transient( $key, $body, self::CACHE_TTL );
 		return new \WP_REST_Response( $body );

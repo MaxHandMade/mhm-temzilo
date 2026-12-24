@@ -353,7 +353,7 @@ final class RestController {
 			return new \WP_Error( 'mhmtemzilo_bad_format', __( 'The requested time is not in a valid format.', 'mhm-temzilo' ), array( 'status' => 400 ) );
 		}
 		// Kendi şimdiki başlangıcı: değişiklik hakkını harcar ve boşuna e-posta gönderirdi (r3, R2-9d).
-		if ( $start->getTimestamp() === $r->startsAt->getTimestamp() || ! SlotCalculator::isBookable( $bp, $start ) ) {
+		if ( $start->getTimestamp() === $r->startsAt->getTimestamp() || ! SlotCalculator::isBookable( $bp, $r->resourceId, $start ) ) {
 			return self::notBookable();
 		}
 

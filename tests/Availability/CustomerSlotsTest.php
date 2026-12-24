@@ -203,7 +203,7 @@ class CustomerSlotsTest extends TemziloTestCase {
 		foreach ( $slots as $s ) {
 			$start = new \DateTimeImmutable( $s['start'] );
 			$this->assertSame( $s['label'], $start->setTimezone( $tz )->format( 'H:i' ) );
-			$this->assertTrue( SlotCalculator::isBookable( $p, $start ), $s['start'] );
+			$this->assertTrue( SlotCalculator::isBookable( $p, $r->resourceId, $start ), $s['start'] );
 		}
 		$this->assertSame( '2027-03-28T06:00:00Z', $slots[0]['start'], 'DST sonrası CEST = UTC+2' );
 	}

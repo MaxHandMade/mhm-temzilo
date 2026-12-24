@@ -44,12 +44,31 @@ final class WeeklySchedule {
 	}
 
 	/**
-	 * Doğrular (biçim, 15 dk adımı, ters aralık, çakışma) ve TÜM düzeni değiştirir.
+	 * Doğrular (`validate`) ve TÜM düzeni değiştirir.
 	 *
 	 * @param array<int|string,mixed> $in Gün => aralık listesi; verilmeyen günler boşalır.
 	 * @return true|\WP_Error
 	 */
 	public static function save( array $in ) {
+		$clean = self::validate( $in );
+		if ( is_wp_error( $clean ) ) {
+			return $clean;
+		}
+		$error = Options::write( self::OPTION, $clean );
+		if ( $error ) {
+			return $error;
+		}
+		do_action( 'mhmtemzilo_schedule_changed' );
+		return true;
+	}
+
+	/**
+	 * Yalnız doğrular (biçim, 15 dk adımı, ters aralık, çakışma); yazmaz. Bir günün hatası `day` verisini (0–6) taşır.
+	 *
+	 * @param array<int|string,mixed> $in Gün => aralık listesi; verilmeyen günler boş sayılır.
+	 * @return array<int,list<array{from:string,to:string}>>|\WP_Error Yedi gün, aralıklar başlangıca göre sıralı.
+	 */
+	public static function validate( array $in ) {
 		$clean = array();
 		for ( $day = 0; $day <= 6; $day++ ) {
 			$clean[ $day ] = array();
@@ -59,17 +78,17 @@ final class WeeklySchedule {
 				return new \WP_Error( 'mhmtemzilo_invalid_day', __( 'The day must be 0 (Monday) to 6 (Sunday).', 'mhm-temzilo' ) );
 			}
 			if ( ! is_array( $ranges ) ) {
-				return new \WP_Error( 'mhmtemzilo_invalid_range', __( 'Ranges must be a list.', 'mhm-temzilo' ) );
+				return new \WP_Error( 'mhmtemzilo_invalid_range', __( 'Ranges must be a list.', 'mhm-temzilo' ), array( 'day' => (int) $day ) );
 			}
 			$list = array();
 			foreach ( $ranges as $r ) {
 				$from = self::normalize_time( is_array( $r ) ? (string) ( $r['from'] ?? '' ) : '' );
 				$to   = self::normalize_time( is_array( $r ) ? (string) ( $r['to'] ?? '' ) : '' );
 				if ( null === $from || null === $to ) {
-					return new \WP_Error( 'mhmtemzilo_invalid_time', __( 'Times must be HH:MM on a 15-minute step.', 'mhm-temzilo' ) );
+					return new \WP_Error( 'mhmtemzilo_invalid_time', __( 'Times must be HH:MM on a 15-minute step.', 'mhm-temzilo' ), array( 'day' => (int) $day ) );
 				}
 				if ( $from >= $to ) {
-					return new \WP_Error( 'mhmtemzilo_invalid_range', __( 'A range must start before it ends.', 'mhm-temzilo' ) );
+					return new \WP_Error( 'mhmtemzilo_invalid_range', __( 'A range must start before it ends.', 'mhm-temzilo' ), array( 'day' => (int) $day ) );
 				}
 				$list[] = array(
 					'from' => $from,
@@ -83,18 +102,12 @@ final class WeeklySchedule {
 			$count = count( $list );
 			for ( $i = 1; $i < $count; $i++ ) {
 				if ( $list[ $i ]['from'] < $list[ $i - 1 ]['to'] ) {
-					return new \WP_Error( 'mhmtemzilo_overlap', __( 'Ranges on the same day must not overlap.', 'mhm-temzilo' ) );
+					return new \WP_Error( 'mhmtemzilo_overlap', __( 'Ranges on the same day must not overlap.', 'mhm-temzilo' ), array( 'day' => (int) $day ) );
 				}
 			}
 			$clean[ (int) $day ] = $list;
 		}
-
-		$error = Options::write( self::OPTION, $clean );
-		if ( $error ) {
-			return $error;
-		}
-		do_action( 'mhmtemzilo_schedule_changed' );
-		return true;
+		return $clean;
 	}
 
 	/**

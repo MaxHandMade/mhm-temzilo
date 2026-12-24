@@ -8,6 +8,7 @@
 namespace MhmTemzilo\Tests\Reservation;
 
 use MhmTemzilo\Availability\SlotCalculator;
+use MhmTemzilo\Availability\Units;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SlotTakenException;
@@ -350,7 +351,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 		$this->set_capacity( self::P, 2 );
 		$this->group_grid();
 		[ $a, $b ] = $this->book( array( '10:00', '14:00' ) );
-		$labels    = static fn(): array => array_column( SlotCalculator::adminSlots( 30, 15, '2026-11-17', $b, self::P, 2 ), 'label' );
+		$labels    = static fn(): array => array_column( SlotCalculator::adminSlots( 30, 15, '2026-11-17', self::P, array( Units::RESOURCE_ID ), $b, 2 ), 'label' );
 		$this->assertContains( '10:30', $labels() );
 		$this->book( array( '10:00' ), 9300 );
 		$this->assertNotContains( '10:30', $labels() );
@@ -393,7 +394,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 		};
 		$ids   = $start();
 		$this->book( array( '14:00' ), 9300 );
-		$offered = array_column( SlotCalculator::adminSlots( 30, $buffer, '2026-11-17', $ids[ $index ], self::P ), 'label' );
+		$offered = array_column( SlotCalculator::adminSlots( 30, $buffer, '2026-11-17', self::P, array( Units::RESOURCE_ID ), $ids[ $index ] ), 'label' );
 		$this->assertNotSame( array(), $offered );
 
 		$accepted = array();
@@ -419,7 +420,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 		WeeklySchedule::save( array_fill( 0, 7, array( array( 'from' => '08:00', 'to' => '16:00' ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa düzen.
 		[ $id ] = $this->book( array( '10:00' ) );
 		ReservationRepository::setStatus( $id, 'conflict' );
-		$labels = static fn(): array => array_column( SlotCalculator::adminSlots( 30, 15, '2026-11-17', $id, self::P ), 'label' );
+		$labels = static fn(): array => array_column( SlotCalculator::adminSlots( 30, 15, '2026-11-17', self::P, array( Units::RESOURCE_ID ), $id ), 'label' );
 		$this->assertContains( '10:00', $labels() );
 		$this->book( array( '10:30' ), 9300 );
 		$this->assertNotContains( '10:00', $labels() );

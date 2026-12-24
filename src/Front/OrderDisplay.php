@@ -290,7 +290,7 @@ final class OrderDisplay {
 				$item['state'] = 'manage';
 				$item['auth']  = $valid ? $auth : '';
 				if ( null !== $bp && $decisions[ Policy::RESCHEDULE ]->allowed ) {
-					$item['firstDay'] = self::firstDay( $bp, $days ); // Takvimi tarar: yalnız seçici açılabiliyorsa.
+					$item['firstDay'] = self::firstDay( $bp, $r->resourceId, $days ); // Takvimi tarar: yalnız seçici açılabiliyorsa.
 				}
 				if ( $guest ) {
 					// Belirteç oturum ortasında dolarsa 404 sonrası "yeni bağlantı" istenebilsin (anahtar zaten adreste).
@@ -352,14 +352,15 @@ final class OrderDisplay {
 	 * Seçicinin açılacağı gün: gün şeridindeki ilk aday günü ('' = şeridin ilk günü). Şerit çağırandan gelir: iki ayrı
 	 * saat okuması gece yarısında şerit dışı bir gün verebilirdi.
 	 *
-	 * @param BookableProduct $bp   Ürün.
-	 * @param list<string>    $days Gün şeridi (`manageDays()`).
+	 * @param BookableProduct $bp       Ürün.
+	 * @param int             $calendar Randevunun takvimi.
+	 * @param list<string>    $days     Gün şeridi (`manageDays()`).
 	 */
-	private static function firstDay( BookableProduct $bp, array $days ): string { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+	private static function firstDay( BookableProduct $bp, int $calendar, array $days ): string { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		if ( ! $days ) {
 			return '';
 		}
-		return SlotCalculator::firstOpenDay( $bp, $days[0], $days[ count( $days ) - 1 ] );
+		return SlotCalculator::firstOpenDay( $bp, $calendar, $days[0], $days[ count( $days ) - 1 ] );
 	}
 
 	/**
