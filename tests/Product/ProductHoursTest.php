@@ -330,6 +330,7 @@ class ProductHoursTest extends TemziloTestCase {
 		$transient = get_transient( HoursNotice::KEY_PREFIX . $this->admin );
 		$this->assertSame(
 			array(
+				'product' => $this->product,
 				'service' => 'Fixture Danışmanlık',
 				'count'   => 3,
 				'times'   => array( 'Monday, July 14, 2031 10:00', 'Tuesday, July 15, 2031 14:00', 'Thursday, July 17, 2031 09:00' ),
@@ -359,7 +360,7 @@ class ProductHoursTest extends TemziloTestCase {
 		$this->assertStringContainsString( 'July 14, 2031 11:00 …', $html );
 		$this->assertStringNotContainsString( '13:00', $html );
 
-		HoursNotice::flag( '<b>Kesim</b>', 1, array( '<i>10:00</i>' ) );
+		HoursNotice::flag( $this->product, '<b>Kesim</b>', 1, array( '<i>10:00</i>' ) );
 		$html = self::notice();
 		$this->assertStringContainsString( '1 booking for &lt;b&gt;Kesim&lt;/b&gt; is outside the new hours.', $html );
 		$this->assertStringNotContainsString( '<i>', $html );
@@ -397,9 +398,21 @@ class ProductHoursTest extends TemziloTestCase {
 		$this->assertSame( '', self::notice() );
 	}
 
+	/** Uyarı kullanıcı başınadır: dışarıda randevusu kalmayan başka bir hizmetin kaydı bekleyen uyarıyı silmez. */
+	public function test_saving_another_service_keeps_a_pending_notice(): void {
+		DefaultsSeed::manual( $this->product, '2031-07-14T08:00:00Z' );
+		$this->save( array( self::FIELD => self::json( array( array( '14:00-18:00' ) ) ) ) );
+		$first         = $this->product;
+		$this->product = DefaultsSeed::product( 1 );
+		$this->save( array( self::FIELD => self::json( array( 1 => array( '14:00-18:00' ) ) ) ) );
+		$this->assertNotNull( OwnHours::of( $this->product ), 'ikinci hizmetin saatleri gerçekten değişti' );
+		$this->product = $first;
+		$this->assertStringContainsString( '1 booking for Fixture Danışmanlık', self::notice() );
+	}
+
 	/** Uyarı yalnız ürün ekranında tüketilir. */
 	public function test_notice_waits_for_the_product_screen(): void {
-		HoursNotice::flag( 'Kesim', 1, array( '10:00' ) );
+		HoursNotice::flag( $this->product, 'Kesim', 1, array( '10:00' ) );
 		set_current_screen( 'edit-page' );
 		$elsewhere = self::notice();
 		set_current_screen( 'product' );

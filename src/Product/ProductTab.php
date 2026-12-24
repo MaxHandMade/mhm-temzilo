@@ -467,7 +467,7 @@ final class ProductTab {
 				$times[] = Format::when( $r );
 			}
 		}
-		HoursNotice::flag( html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ), $count, $times );
+		HoursNotice::flag( $post_id, html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ), $count, $times );
 	}
 
 	/**

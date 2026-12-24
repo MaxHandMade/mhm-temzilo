@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * `CapacityNotice` ile aynı yol: kayıt isteğinden yönlendirilen sayfaya kullanıcı başına kısa ömürlü transient. Kişisel veri
- * taşımaz: yalnız hizmet adı, sayı ve saatler.
+ * taşımaz: yalnız ürün, hizmet adı, sayı ve saatler.
  */
 final class HoursNotice {
 
@@ -35,20 +35,28 @@ final class HoursNotice {
 	}
 
 	/**
-	 * Geçerli kullanıcı için uyarıyı işaretler; dışarıda kalan yoksa henüz gösterilmemiş eski uyarıyı siler.
+	 * Geçerli kullanıcı için uyarıyı işaretler; dışarıda kalan yoksa AYNI ürünün henüz gösterilmemiş eski uyarısını siler.
 	 *
-	 * @param string   $service Hizmet adı.
-	 * @param int      $count   Yeni saatlerin dışında kalan randevu sayısı.
-	 * @param string[] $times   İlk saatler, okunur biçimde.
+	 * @param int      $product_id Ürün.
+	 * @param string   $service    Hizmet adı.
+	 * @param int      $count      Yeni saatlerin dışında kalan randevu sayısı.
+	 * @param string[] $times      İlk saatler, okunur biçimde.
 	 */
-	public static function flag( string $service, int $count, array $times ): void {
+	public static function flag( int $product_id, string $service, int $count, array $times ): void {
 		$user = get_current_user_id();
-		if ( $user > 0 && $count < 1 ) {
-			delete_transient( self::KEY_PREFIX . $user );
-		} elseif ( $user > 0 ) {
+		if ( $user <= 0 ) {
+			return;
+		}
+		if ( $count < 1 ) {
+			$pending = get_transient( self::KEY_PREFIX . $user );
+			if ( is_array( $pending ) && ( $pending['product'] ?? 0 ) === $product_id ) {
+				delete_transient( self::KEY_PREFIX . $user );
+			}
+		} else {
 			set_transient(
 				self::KEY_PREFIX . $user,
 				array(
+					'product' => $product_id,
 					'service' => $service,
 					'count'   => $count,
 					'times'   => array_slice( $times, 0, self::MAX_TIMES ),
