@@ -39,7 +39,7 @@ These apply to `mhmtemzilo_weekly_hours`, `mhmtemzilo_date_exceptions` and `mhmt
 - Your answer may depend only on the arguments. Listed times are cached for up to 60 seconds and shared between visitors, so do not look at the current user or the session. When your answer changes, call `do_action( 'mhmtemzilo_flush_availability' )`.
 - Answer from data you already have. A callback may run while booking locks are held and a database transaction is open: do not make remote requests, do not write bookings and do not change the database in it. Fetch remote calendars in a background task and store the result.
 - `mhmtemzilo_date_exceptions` and `mhmtemzilo_busy_times` ask about one range. Return only what falls into it.
-- Do not throw. An exception stops a booking that is being written; nothing is saved. Where times are only listed or moved (the checkout picker, a change by the admin or the customer), that request fails and no times are shown.
+- Do not throw. An exception stops a booking that is being written; nothing is saved. When times are listed (the checkout picker, a change by the admin or the customer), that request fails and no times are shown. When a booking is moved, it keeps its old time.
 
 ### A calendar chosen by the customer
 
