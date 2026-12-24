@@ -187,7 +187,7 @@ final class ProductTab {
 		}
 		echo '<div class="options_group">';
 		echo '<div id="mhmtemzilo-hours-root" data-hours="' . esc_attr( $hours ) . '" data-general="' . esc_attr( OwnHours::encode( WeeklySchedule::load() ) ) . '" data-schedule-url="' . esc_url( Menu::scheduleUrl() ) . '">';
-		echo '<p class="form-field"><strong>' . esc_html__( 'Working hours', 'mhm-temzilo' ) . '</strong></p></div>';
+		echo '<p class="mhmtemzilo-group-title"><strong>' . esc_html__( 'Working hours', 'mhm-temzilo' ) . '</strong></p></div>';
 		echo '</div>';
 	}
 
@@ -198,7 +198,7 @@ final class ProductTab {
 	private static function render_questions(): void {
 		global $post;
 		echo '<div class="options_group">';
-		echo '<p class="form-field"><strong>' . esc_html__( 'Questions for the customer', 'mhm-temzilo' ) . '</strong></p>';
+		echo '<p class="mhmtemzilo-group-title"><strong>' . esc_html__( 'Questions for the customer', 'mhm-temzilo' ) . '</strong></p>';
 		if ( ! Schema::columnsReady() ) {
 			echo '<p class="form-field"><span class="description">' . esc_html__( 'Questions are available after the database update finishes. Open any WordPress admin screen to let it run.', 'mhm-temzilo' ) . '</span></p></div>';
 			return;
@@ -271,7 +271,7 @@ final class ProductTab {
 	 */
 	private static function render_customer_changes( Rules $rules ): void {
 		echo '<div class="options_group">';
-		echo '<p class="form-field"><strong>' . esc_html__( 'Customer changes', 'mhm-temzilo' ) . '</strong></p>';
+		echo '<p class="mhmtemzilo-group-title"><strong>' . esc_html__( 'Customer changes', 'mhm-temzilo' ) . '</strong></p>';
 		woocommerce_wp_select(
 			array(
 				'id'      => '_mhmappt_self_service',

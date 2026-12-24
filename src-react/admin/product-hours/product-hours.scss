@@ -4,6 +4,14 @@
  */
 @use "../shared/week";
 
+/* Headings of the tab's groups: on the left edge of the panel, not in WooCommerce's field column. */
+#mhmtemzilo_product_data .mhmtemzilo-group-title {
+	margin: 0;
+	padding: 12px 12px 0;
+	font-size: 14px;
+	line-height: 1.5;
+}
+
 #mhmtemzilo-hours-root {
 	border-top: 1px solid #eee;
 
@@ -104,27 +112,12 @@
 
 	.mhmtemzilo-range input[type="time"] {
 		float: none;
-		width: 5.75rem;
-		min-height: 28px;
-		padding: 0 2px;
-		border: 0;
-		background: transparent;
-		box-shadow: none;
 
-		&:focus-visible {
-			outline: 2px solid #2271b1;
-			outline-offset: 0;
-		}
+		@include week.time-field;
 	}
 
 	.mhmtemzilo-day__add {
-		min-height: 30px;
-		padding: 0 10px;
-		border: 1px dashed #8c8f94;
-		border-radius: 4px;
-		background: #fff;
-		color: #2271b1;
-		text-decoration: none;
+		@include week.add-button;
 
 		&:disabled {
 			border-color: #dcdcde;

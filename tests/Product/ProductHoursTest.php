@@ -483,7 +483,7 @@ class ProductHoursTest extends TemziloTestCase {
 		ProductTab::render_panel();
 		$html = (string) ob_get_clean();
 		$this->assertSame( 1, substr_count( $html, 'Working hours' ) );
-		$this->assertMatchesRegularExpression( '#id="mhmtemzilo-hours-root"[^>]*><p class="form-field"><strong>Working hours</strong></p></div>#', $html );
+		$this->assertMatchesRegularExpression( '#id="mhmtemzilo-hours-root"[^>]*><p class="mhmtemzilo-group-title"><strong>Working hours</strong></p></div>#', $html );
 	}
 
 	/** Betik ve stil yalnız ürün düzenleme ekranında; satır içi veri yok. */

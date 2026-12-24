@@ -2,6 +2,32 @@
  * Weekly ranges (WeekEditor): the Working hours screen and the product tab.
  */
 
+/* The product page has no `.mhmui-admin` around it, so each screen puts these two under its own selector. */
+@mixin time-field {
+	width: 5.75rem;
+	min-height: 28px;
+	padding: 0 2px;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+
+	&:focus-visible {
+		outline: 2px solid var(--mhmui-accent, #2271b1);
+		outline-offset: 0;
+	}
+}
+
+@mixin add-button {
+	min-height: 30px;
+	padding: 0 10px;
+	border: 1px dashed var(--mhmui-border-strong, #8c8f94);
+	border-radius: var(--mhmui-radius, 4px);
+	background: var(--mhmui-surface, #fff);
+	color: var(--mhmui-accent, #2271b1);
+	text-decoration: none;
+	cursor: pointer;
+}
+
 .mhmtemzilo-week {
 	display: flex;
 	flex-direction: column;
@@ -52,17 +78,7 @@
 	background: var(--mhmui-neutral-soft, #f6f7f7);
 
 	.mhmui-admin & input[type="time"] {
-		width: 5.75rem;
-		min-height: 28px;
-		padding: 0 2px;
-		border: 0;
-		background: transparent;
-		box-shadow: none;
-	}
-
-	.mhmui-admin & input[type="time"]:focus-visible {
-		outline: 2px solid var(--mhmui-accent, #2271b1);
-		outline-offset: 0;
+		@include time-field;
 	}
 }
 
@@ -89,12 +105,5 @@
 }
 
 .mhmui-admin .mhmtemzilo-day__add {
-	min-height: 30px;
-	padding: 0 10px;
-	border: 1px dashed var(--mhmui-border-strong, #8c8f94);
-	border-radius: var(--mhmui-radius, 4px);
-	background: var(--mhmui-surface, #fff);
-	color: var(--mhmui-accent, #2271b1);
-	text-decoration: none;
-	cursor: pointer;
+	@include add-button;
 }
