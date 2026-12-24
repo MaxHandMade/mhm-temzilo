@@ -17,8 +17,8 @@ were released under an earlier name; their entries describe them as they shipped
 ### Fixed
 - On the day the clocks go forward, times in the skipped hour are no longer offered as later times, so no time appears
   twice in the booking calendar or in the admin time list.
-- In time zones where the clock change skips midnight (for example Chile), the last day of the calendar was missing
-  around that day.
+- In time zones where the clock change skips midnight (for example Chile), the last day of the booking calendar was
+  missing when the shown dates included that day.
 - Typing an end time that starts with 0, such as 09:00, no longer turns into 09:59 in the working hours.
 
 ### Developers

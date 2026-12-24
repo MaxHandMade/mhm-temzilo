@@ -3708,7 +3708,7 @@ msgstr "Co najmniej jeden dzień musi być otwarty."
 #: build/admin/appointments.js:4
 #: build/admin/setup.js:10
 msgid "Set per service"
-msgstr "Ustawione dla usług"
+msgstr "Ustawione osobno dla usług"
 
 #. translators: %s: hours, e.g. "09:00–12:00, 13:00–18:00".
 #: build/admin/product-hours.js:9

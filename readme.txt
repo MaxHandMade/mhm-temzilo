@@ -49,7 +49,8 @@ never booked by more customers than the product allows (one by default).
 * Per-product settings on the product's Temzilo tab: slot length, minimum and maximum number of slots, per-slot or fixed
   pricing, location, policy text.
 * Customer self-service rules: let customers change the time or cancel on their own, set how many hours before the
-  appointment this stops and how many changes one booking may have, and override the rules per product. Off by default. You get an email when a customer changes or cancels.
+  appointment this stops and how many changes one booking may have, and override the rules per product. Off by default.
+  You get an email when a customer changes or cancels.
 * Booking questions per product: up to 10 simple questions (short text, long text, choice, checkbox), each optional or
   required. Answers appear in the shop and customer emails, the appointment detail, the order box, the appointment card
   and the CSV export.
@@ -185,7 +186,7 @@ To build the plugin from source, from a clean checkout run:
 = 1.6.0 - 2026-12-24 =
 * New: own working hours per service. On the product's Temzilo tab, a service can use the general hours or its own week. Closed days still apply to it, extra opening hours do not. When new hours leave booked appointments outside them, you are told; they are not cancelled.
 * Fixed: on the day the clocks go forward, times in the skipped hour are no longer offered as later times, so no time appears twice in the booking calendar or in the admin time list.
-* Fixed: in time zones where the clock change skips midnight (for example Chile), the last day of the calendar was missing around that day.
+* Fixed: in time zones where the clock change skips midnight (for example Chile), the last day of the booking calendar was missing when the shown dates included that day.
 * Fixed: typing an end time that starts with 0, such as 09:00, no longer turns into 09:59 in the working hours.
 * Changed: PHP 8.2 or newer is required. Sites on PHP 8.1 see the update but cannot install it, and stay on 1.5.2 until PHP is updated.
 * Developers: new filters `mhmtemzilo_calendars`, `mhmtemzilo_weekly_hours`, `mhmtemzilo_date_exceptions` and `mhmtemzilo_busy_times`, the action `mhmtemzilo_reminder_due`, the window event `mhmtemzilo-refresh-times` and the functions `mhmtemzilo_get_appointment()` and `mhmtemzilo_get_appointments()`. See [docs/hooks.md](https://github.com/MaxHandMade/mhm-temzilo/blob/main/docs/hooks.md).
