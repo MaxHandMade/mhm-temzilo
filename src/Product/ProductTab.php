@@ -36,7 +36,8 @@ final class ProductTab {
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_open_script' ), 20 );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_questions_script' ), 20 );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_hours_editor' ), 20 );
-		add_action( 'woocommerce_process_product_meta', array( self::class, 'save' ) );
+		// WC'nin kendi kaydı (10) "tek tek satılır" kutusunu formdan yazar; bizimki ondan SONRA koşar, görsellerden (20) önce.
+		add_action( 'woocommerce_process_product_meta', array( self::class, 'save' ), 15 );
 	}
 
 	/**

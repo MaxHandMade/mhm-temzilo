@@ -135,6 +135,39 @@ class ProductTabTest extends TemziloTestCase {
 		$_POST = array();
 	}
 
+	/**
+	 * Ürün ekranının kaydı gerçek sırayla: Temzilo kancası önce bağlanır, WooCommerce'inki (10) sonra; formda
+	 * `_sold_individually` kutusu işaretsizdir.
+	 */
+	public function test_sold_individually_survives_the_woocommerce_save(): void {
+		require_once WC_ABSPATH . 'includes/admin/class-wc-admin-meta-boxes.php';
+		require_once WC_ABSPATH . 'includes/admin/meta-boxes/class-wc-meta-box-product-data.php';
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		remove_all_actions( 'woocommerce_process_product_meta' );
+		ProductTab::register();
+		add_action( 'woocommerce_process_product_meta', 'WC_Meta_Box_Product_Data::save', 10, 2 );
+
+		foreach ( array(
+			'fixed'    => true,
+			'per_slot' => false,
+		) as $pricing => $expected ) {
+			$id    = $this->bookable_product();
+			$_POST = array(
+				'product-type'           => 'simple',
+				'_regular_price'         => '100',
+				'_mhmappt_enabled'       => 'yes',
+				'_mhmappt_duration'      => '60',
+				'_mhmappt_min_slots'     => '1',
+				'_mhmappt_max_slots'     => '3',
+				'_mhmappt_pricing'       => $pricing,
+				'woocommerce_meta_nonce' => wp_create_nonce( 'woocommerce_save_data' ),
+			);
+			do_action( 'woocommerce_process_product_meta', $id, get_post( $id ) );
+			$_POST = array();
+			$this->assertSame( $expected, wc_get_product( $id )->get_sold_individually(), $pricing );
+		}
+	}
+
 	private function bookable_product(): int {
 		$p = new \WC_Product_Simple();
 		$p->set_name( 'Danışmanlık' );
