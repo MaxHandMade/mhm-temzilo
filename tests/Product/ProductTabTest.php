@@ -162,7 +162,7 @@ class ProductTabTest extends TemziloTestCase {
 				'_mhmappt_pricing'       => $pricing,
 				'woocommerce_meta_nonce' => wp_create_nonce( 'woocommerce_save_data' ),
 			);
-			do_action( 'woocommerce_process_product_meta', $id, get_post( $id ) );
+			do_action( 'woocommerce_process_product_meta', $id, get_post( $id ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce kancası.
 			$_POST = array();
 			$this->assertSame( $expected, wc_get_product( $id )->get_sold_individually(), $pricing );
 		}
