@@ -2,7 +2,13 @@
  * Setup wizard steps 0–2: welcome, service type + duration, working hours with a live customer preview.
  */
 import '@testing-library/jest-dom';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
 import { getSettings, setSettings } from '@wordpress/date';
@@ -263,6 +269,32 @@ test( 'hours_multi_range_day_kept_on_save', async () => {
 	expect( days[ 0 ] ).toEqual( EXISTING[ 0 ] );
 	expect( days[ 1 ] ).toEqual( [ r( '10:00', '13:00' ) ] );
 	expect( days[ 6 ] ).toEqual( EXISTING[ 6 ] );
+} );
+
+// Typing 09:00 over 18:00 passes through 00:00: the field must not show 23:59 under the hands of the person typing.
+test( 'hours_typed_midnight_is_shown_as_2359_only_after_leaving_the_field', async () => {
+	openStep( 2 );
+	await userEvent.click(
+		await screen.findByRole( 'button', { name: 'Evenings 16–22, Mon–Sat' } )
+	);
+	const end = screen.getByLabelText( 'Tuesday end' );
+	const type = ( value ) => fireEvent.change( end, { target: { value } } );
+	end.focus();
+	type( '00:00' );
+	expect( end ).toHaveValue( '00:00' );
+	type( '09:00' );
+	expect( end ).toHaveValue( '09:00' );
+	type( '00:00' );
+	fireEvent.blur( end );
+	expect( end ).toHaveValue( '23:59' );
+	// Only what the field shows waits; the week holds midnight at once, also with the focus still in the field.
+	type( '00:00' );
+	expect( end ).toHaveValue( '00:00' );
+	fireEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+	await waitFor( () => expect( puts( '/schedule' ) ).toHaveLength( 1 ) );
+	expect( puts( '/schedule' )[ 0 ].data.days[ 1 ] ).toEqual( [
+		r( '16:00', '24:00' ),
+	] );
 } );
 
 test( 'hours_continue_with_no_open_day_stays_and_explains', async () => {
