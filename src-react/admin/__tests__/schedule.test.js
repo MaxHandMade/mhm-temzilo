@@ -124,6 +124,31 @@ async function ready() {
 	await screen.findByLabelText( 'Monday range 1 start' );
 }
 
+// Recorded before the week editor moved to shared/ (1.6.0). Everything except the intro of the closed-days box, whose
+// text changed on purpose: a day with two ranges, one that ends at midnight (no room for more) and closed days.
+test( 'schedule_week_markup_is_unchanged', async () => {
+	handlers.unshift( [
+		'GET',
+		/\/admin\/schedule$/,
+		() =>
+			Promise.resolve( {
+				days: [
+					WEEK[ 0 ],
+					[ r( '10:00', '24:00' ) ],
+					...WEEK.slice( 2 ),
+				],
+			} ),
+	] );
+	await ready();
+	const screenCopy = document
+		.querySelector( '.mhmtemzilo-schedule' )
+		.cloneNode( true );
+	screenCopy
+		.querySelector( '.mhmtemzilo-schedule__aside .mhmtemzilo-widget-intro' )
+		.remove();
+	expect( screenCopy ).toMatchSnapshot();
+} );
+
 test( 'adds_and_removes_ranges', async () => {
 	await ready();
 	const monday = screen.getByRole( 'group', { name: 'Monday' } );
@@ -519,4 +544,73 @@ test( 'schedule_duration_help_mentions_product_tab', async () => {
 			/Number of hours per order and pricing are set on each product's Temzilo tab\./
 		)
 	).toBeInTheDocument();
+} );
+
+const service = ( id, name, open, url = '' ) => ( {
+	id,
+	name,
+	days: WEEK.map( ( d, i ) =>
+		open.includes( i ) ? [ r( '10:00', '14:00' ) ] : []
+	),
+	edit_url: url,
+} );
+
+test( 'schedule_services_box', async () => {
+	const answer = ( services ) =>
+		handlers.unshift( [
+			'GET',
+			/\/admin\/schedule$/,
+			() => Promise.resolve( { days: WEEK, services } ),
+		] );
+	const title = 'Services with their own hours';
+	const rule =
+		/Closed days apply to every service; extra hours do not apply to services with their own hours\.$/;
+
+	answer( [] );
+	const { unmount } = render( <App /> );
+	await screen.findByLabelText( 'Monday range 1 start' );
+	expect( screen.queryByText( title ) ).toBeNull();
+	expect( screen.getByText( rule ) ).toBeInTheDocument();
+	unmount();
+
+	const url =
+		'http://x.test/wp-admin/post.php?post=7&action=edit#mhmtemzilo_product_data';
+	answer( [
+		service( 7, 'Consulting', [ 1, 2, 3 ], url ),
+		service( 8, 'Group class', [ 5, 6 ] ),
+	] );
+	await ready();
+	const box = screen
+		.getByRole( 'heading', { name: title } )
+		.closest( 'section' );
+	expect(
+		within( box ).getByText(
+			"The weekly schedule above does not affect these services. Change their hours on the product's Temzilo tab."
+		)
+	).toBeInTheDocument();
+	const rows = within( box ).getAllByRole( 'listitem' );
+	expect( rows ).toHaveLength( 2 );
+	expect( rows[ 0 ] ).toHaveTextContent( /Tuesday–Thursday$/ );
+	expect(
+		within( rows[ 0 ] ).getByRole( 'link', { name: 'Consulting' } )
+	).toHaveAttribute( 'href', url );
+	expect( rows[ 1 ] ).toHaveTextContent( /Saturday, Sunday$/ );
+	// No link for a product this user may not edit.
+	expect( within( rows[ 1 ] ).queryByRole( 'link' ) ).toBeNull();
+
+	// The save answers with the list as it is now.
+	handlers.unshift( [
+		'PUT',
+		/\/admin\/schedule$/,
+		( q ) =>
+			Promise.resolve( {
+				days: q.data.days,
+				services: [ service( 8, 'Group class', [ 5 ] ) ],
+				outside_hours: [],
+				affected: 0,
+			} ),
+	] );
+	fireEvent.click( screen.getByRole( 'button', { name: 'Save changes' } ) );
+	await screen.findByText( 'Changes saved.' );
+	expect( within( box ).getAllByRole( 'listitem' ) ).toHaveLength( 1 );
 } );

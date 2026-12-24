@@ -452,4 +452,48 @@ class ProductHoursTest extends TemziloTestCase {
 		update_post_meta( $this->product, OwnHours::META, '{"bozuk' );
 		$this->assertSame( '', $read()[1], 'okunamayan değer = genel' );
 	}
+
+	/** Başlık düğümün içindedir: düzenleyici kendi başlığını (grubun `legend`i) yerine koyar, JavaScript yoksa bu kalır. */
+	public function test_heading_is_replaced_by_the_editor(): void {
+		global $post;
+		require_once WC_ABSPATH . 'includes/admin/wc-meta-box-functions.php';
+		$post = get_post( $this->product ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- WC alan yardımcısı $post okur.
+		ob_start();
+		ProductTab::render_panel();
+		$html = (string) ob_get_clean();
+		$this->assertSame( 1, substr_count( $html, 'Working hours' ) );
+		$this->assertMatchesRegularExpression( '#id="mhmtemzilo-hours-root"[^>]*><p class="form-field"><strong>Working hours</strong></p></div>#', $html );
+	}
+
+	/** Betik ve stil yalnız ürün düzenleme ekranında; satır içi veri yok. */
+	public function test_editor_enqueued_only_on_the_product_screen(): void {
+		$scripts               = $GLOBALS['wp_scripts'] ?? null;
+		$styles                = $GLOBALS['wp_styles'] ?? null;
+		$GLOBALS['wp_scripts'] = new \WP_Scripts(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test kendi küresel kaydını kurar ve geri koyar.
+		$GLOBALS['wp_styles']  = new \WP_Styles(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test kendi küresel kaydını kurar ve geri koyar.
+		$handle                = 'mhmtemzilo-product-hours';
+		try {
+			set_current_screen( 'edit-page' );
+			ProductTab::enqueue_hours_editor( 'edit.php' );
+			ProductTab::enqueue_hours_editor( 'post.php' );
+			$this->assertFalse( wp_script_is( $handle, 'enqueued' ), 'başka ekran' );
+			$this->assertFalse( wp_style_is( $handle, 'enqueued' ), 'başka ekran' );
+
+			set_current_screen( 'product' );
+			ProductTab::enqueue_hours_editor( 'post-new.php' );
+			$this->assertTrue( wp_script_is( $handle, 'enqueued' ) );
+			$this->assertTrue( wp_style_is( $handle, 'enqueued' ) );
+			$script = wp_scripts()->registered[ $handle ];
+			$this->assertStringEndsWith( 'build/admin/product-hours.js', $script->src );
+			$this->assertSame( 'mhm-temzilo', $script->textdomain );
+			$this->assertContains( 'wp-element', $script->deps );
+			$this->assertEmpty( wp_scripts()->get_data( $handle, 'before' ) );
+			$this->assertStringEndsWith( 'build/admin/product-hours.css', wp_styles()->registered[ $handle ]->src );
+			$this->assertSame( 'replace', wp_styles()->get_data( $handle, 'rtl' ) );
+		} finally {
+			set_current_screen( 'front' );
+			$GLOBALS['wp_scripts'] = $scripts; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test kendi küresel kaydını kurar ve geri koyar.
+			$GLOBALS['wp_styles']  = $styles; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test kendi küresel kaydını kurar ve geri koyar.
+		}
+	}
 }

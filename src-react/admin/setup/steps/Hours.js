@@ -6,7 +6,7 @@ import { _n, __, sprintf } from '@wordpress/i18n';
 
 import { api, pageData } from '../../shared/api';
 import { dayNames } from '../../shared/hours';
-import { toMinutes, weekError } from '../../schedule/validate';
+import { toMinutes, weekError } from '../../shared/validate';
 import { PRESETS, presetLabel } from '../presets';
 import { startsFor, timeText, weeklyCount } from '../preview';
 import PreviewPanel from '../ui/PreviewPanel';

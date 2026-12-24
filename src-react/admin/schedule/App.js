@@ -27,36 +27,12 @@ import {
 	saveRules,
 	saveSchedule,
 } from '../shared/api';
-import { fromMinutes, rulesError, toMinutes, weekError } from './validate';
+import { daysSummary, weekFromApi, weekToApi } from '../shared/hours';
+import { rulesError, toMinutes, weekError } from '../shared/validate';
+import WeekEditor from '../shared/WeekEditor';
 
 /** A known Monday: day names come from Intl in the page language (0 = Monday, as the API). */
 const MONDAY = '2026-11-16';
-const DEFAULT_RANGE = { from: '09:00', to: '17:00' };
-/** `<input type="time">` cannot show 24:00: it is displayed as 23:59, and an end typed as 00:00 or 23:59 is midnight. */
-const MIDNIGHT_INPUTS = [ '00:00', '23:59' ];
-
-/**
- * The range "+ range" adds: an hour after the last one ends, two hours long, never past midnight; null when the day
- * has no room left (the last range ends at 24:00).
- *
- * @param {Array<{from:string,to:string}>} ranges Current ranges.
- * @return {{from:string,to:string}|null} New range.
- */
-function nextRange( ranges ) {
-	const last = ranges[ ranges.length - 1 ];
-	const end = last ? toMinutes( last.to ) : null;
-	if ( end === null ) {
-		return last ? null : { ...DEFAULT_RANGE };
-	}
-	if ( end + 15 > 1440 ) {
-		return null;
-	}
-	const from = end + 75 <= 1440 ? end + 60 : end;
-	return {
-		from: fromMinutes( from ),
-		to: fromMinutes( Math.min( from + 120, 1440 ) ),
-	};
-}
 const DURATIONS = [ 15, 30, 45, 60, 75, 90, 120 ];
 const RULE_KEYS = [
 	'durationDefault',
@@ -151,6 +127,7 @@ export default function App() {
 	const data = pageData();
 	const names = dayNames();
 	const [ days, setDays ] = useState( null );
+	const [ services, setServices ] = useState( [] );
 	const [ rules, setRules ] = useState( null );
 	const [ exceptions, setExceptions ] = useState( [] );
 	const [ loadError, setLoadError ] = useState( '' );
@@ -166,12 +143,8 @@ export default function App() {
 				if ( ! alive ) {
 					return;
 				}
-				setDays(
-					( schedule.days || [] ).map( ( ranges ) => ( {
-						open: ranges.length > 0,
-						ranges: ranges.map( ( x ) => ( { ...x } ) ),
-					} ) )
-				);
+				setDays( weekFromApi( schedule.days || [] ) );
+				setServices( schedule.services || [] );
 				const picked = {};
 				RULE_KEYS.forEach( ( k ) => ( picked[ k ] = loaded[ k ] ) );
 				setRules( picked );
@@ -184,47 +157,6 @@ export default function App() {
 		};
 	}, [] );
 
-	const updateDay = ( i, change ) =>
-		setDays( ( prev ) =>
-			prev.map( ( d, k ) => ( k === i ? change( d ) : d ) )
-		);
-
-	const toggleDay = ( i ) =>
-		updateDay( i, ( d ) => {
-			if ( d.open ) {
-				// Kept in the screen, so switching back on restores them; a closed day is sent empty.
-				return { ...d, open: false };
-			}
-			return {
-				open: true,
-				ranges: d.ranges.length ? d.ranges : [ { ...DEFAULT_RANGE } ],
-			};
-		} );
-
-	const addRange = ( i ) =>
-		updateDay( i, ( d ) => {
-			const next = nextRange( d.ranges );
-			return next ? { open: true, ranges: [ ...d.ranges, next ] } : d;
-		} );
-
-	const removeRange = ( i, k ) =>
-		updateDay( i, ( d ) => {
-			const ranges = d.ranges.filter( ( x, j ) => j !== k );
-			return { open: ranges.length > 0, ranges };
-		} );
-
-	const setRange = ( i, k, key, raw ) => {
-		// An end of 00:00 (or the 23:59 a time input shows for it) means midnight, stored as 24:00.
-		const value =
-			key === 'to' && MIDNIGHT_INPUTS.includes( raw ) ? '24:00' : raw;
-		updateDay( i, ( d ) => ( {
-			...d,
-			ranges: d.ranges.map( ( x, j ) =>
-				j === k ? { ...x, [ key ]: value } : x
-			),
-		} ) );
-	};
-
 	const setRule = ( key, value ) =>
 		setRules( ( prev ) => ( { ...prev, [ key ]: value } ) );
 
@@ -235,11 +167,6 @@ export default function App() {
 			return;
 		}
 		setSaving( true );
-		const week = days.map( ( d ) =>
-			d.open
-				? d.ranges.map( ( x ) => ( { from: x.from, to: x.to } ) )
-				: []
-		);
 		const fields = {};
 		RULE_KEYS.forEach( ( k ) => {
 			fields[ k ] =
@@ -247,9 +174,10 @@ export default function App() {
 		} );
 		let affected = 0;
 		let scheduleSaved = false;
-		saveSchedule( week )
+		saveSchedule( weekToApi( days ) )
 			.then( ( r ) => {
 				scheduleSaved = true;
+				setServices( r.services || [] );
 				affected = Number(
 					r.affected ?? ( r.outside_hours || [] ).length
 				);
@@ -463,147 +391,46 @@ export default function App() {
 								'mhm-temzilo'
 							) }
 						</p>
-						<div className="mhmtemzilo-week">
-							{ days.map( ( d, i ) => (
-								<div
-									key={ i }
-									className={ `mhmtemzilo-day${
-										d.open ? '' : ' is-closed'
-									}` }
-									role="group"
-									aria-label={ names[ i ] }
-								>
-									<label
-										className="mhmtemzilo-day__toggle"
-										htmlFor={ `mhmtemzilo-day-${ i }` }
-									>
-										<input
-											id={ `mhmtemzilo-day-${ i }` }
-											type="checkbox"
-											checked={ d.open }
-											onChange={ () => toggleDay( i ) }
-										/>
-										<span className="mhmtemzilo-day__name">
-											{ names[ i ] }
-										</span>
-									</label>
-									{ d.open ? (
-										<div className="mhmtemzilo-day__ranges">
-											{ d.ranges.map( ( x, k ) => (
-												<span
-													key={ k }
-													className="mhmtemzilo-range"
-												>
-													<input
-														type="time"
-														step="900"
-														value={ x.from }
-														aria-label={ sprintf(
-															/* translators: 1: day name, 2: range number. */
-															__(
-																'%1$s range %2$d start',
-																'mhm-temzilo'
-															),
-															names[ i ],
-															k + 1
-														) }
-														onChange={ ( e ) =>
-															setRange(
-																i,
-																k,
-																'from',
-																e.target.value
-															)
-														}
-													/>
-													<span aria-hidden="true">
-														–
-													</span>
-													<input
-														type="time"
-														step="900"
-														value={
-															x.to === '24:00'
-																? '23:59'
-																: x.to
-														}
-														title={
-															x.to === '24:00'
-																? __(
-																		'Midnight (end of day)',
-																		'mhm-temzilo'
-																	)
-																: undefined
-														}
-														aria-label={ sprintf(
-															/* translators: 1: day name, 2: range number. */
-															__(
-																'%1$s range %2$d end',
-																'mhm-temzilo'
-															),
-															names[ i ],
-															k + 1
-														) }
-														onChange={ ( e ) =>
-															setRange(
-																i,
-																k,
-																'to',
-																e.target.value
-															)
-														}
-													/>
-													<button
-														type="button"
-														className="mhmtemzilo-range__remove"
-														aria-label={ sprintf(
-															/* translators: 1: day name, 2: range number. */
-															__(
-																'Remove %1$s range %2$d',
-																'mhm-temzilo'
-															),
-															names[ i ],
-															k + 1
-														) }
-														onClick={ () =>
-															removeRange( i, k )
-														}
-													>
-														×
-													</button>
-												</span>
-											) ) }
-											<button
-												type="button"
-												className="button-link mhmtemzilo-day__add"
-												aria-label={ sprintf(
-													/* translators: %s: day name. */
-													__(
-														'Add a range to %s',
-														'mhm-temzilo'
-													),
-													names[ i ]
-												) }
-												disabled={
-													! nextRange( d.ranges )
-												}
-												onClick={ () => addRange( i ) }
-											>
-												{ __(
-													'+ range',
-													'mhm-temzilo'
-												) }
-											</button>
-										</div>
-									) : (
-										<span className="mhmtemzilo-day__closed mhmtemzilo-muted">
-											{ __( 'Closed', 'mhm-temzilo' ) }
-										</span>
-									) }
-								</div>
-							) ) }
-						</div>
+						<WeekEditor
+							days={ days }
+							names={ names }
+							onChange={ setDays }
+							idPrefix="mhmtemzilo-day"
+						/>
 					</Widget>
+					{ services.length > 0 && (
+						<Widget
+							level={ 2 }
+							title={ __(
+								'Services with their own hours',
+								'mhm-temzilo'
+							) }
+						>
+							<p className="mhmtemzilo-widget-intro">
+								{ __(
+									"The weekly schedule above does not affect these services. Change their hours on the product's Temzilo tab.",
+									'mhm-temzilo'
+								) }
+							</p>
+							<ul className="mhmtemzilo-services">
+								{ services.map( ( s ) => (
+									<li key={ s.id }>
+										{ s.edit_url ? (
+											<a href={ s.edit_url }>
+												{ s.name }
+											</a>
+										) : (
+											<span>{ s.name }</span>
+										) }
+										<span className="mhmtemzilo-services__days">
+											{ daysSummary( s.days, names ) ||
+												__( 'Closed', 'mhm-temzilo' ) }
+										</span>
+									</li>
+								) ) }
+							</ul>
+						</Widget>
+					) }
 				</div>
 
 				<div className="mhmtemzilo-schedule__aside">
@@ -617,6 +444,10 @@ export default function App() {
 						<p className="mhmtemzilo-widget-intro">
 							{ __(
 								'Close a holiday, a day off or a few hours, or open extra hours on one date.',
+								'mhm-temzilo'
+							) }{ ' ' }
+							{ __(
+								'Closed days apply to every service; extra hours do not apply to services with their own hours.',
 								'mhm-temzilo'
 							) }
 						</p>

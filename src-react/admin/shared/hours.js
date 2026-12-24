@@ -1,5 +1,5 @@
 /**
- * Week helpers shared by the setup wizard and the Appointments checklist (kept small: both bundles import it).
+ * Week helpers shared by the admin screens and the product tab (kept small: every bundle that shows hours imports it).
  */
 import { __, sprintf } from '@wordpress/i18n';
 
@@ -22,6 +22,15 @@ export function dayNames( style ) {
 }
 
 /**
+ * "09:00–12:00, 13:00–18:00".
+ *
+ * @param {Array<{from:string,to:string}>} ranges Ranges of one day.
+ * @return {string} Text, '' for a closed day.
+ */
+export const rangesText = ( ranges ) =>
+	ranges.map( ( r ) => `${ r.from }–${ r.to }` ).join( ', ' );
+
+/**
  * "Mon–Sat 16:00–22:00 · Sun closed": consecutive days with the same ranges are grouped.
  *
  * @param {Array<Array<{from:string,to:string}>>} days  Seven days from the API.
@@ -31,7 +40,7 @@ export function dayNames( style ) {
 export function hoursSummary( days, names ) {
 	const groups = [];
 	days.forEach( ( ranges, i ) => {
-		const sig = ranges.map( ( r ) => `${ r.from }–${ r.to }` ).join( ', ' );
+		const sig = rangesText( ranges );
 		const last = groups[ groups.length - 1 ];
 		if ( last && last.sig === sig ) {
 			last.to = i;
@@ -55,3 +64,55 @@ export function hoursSummary( days, names ) {
 		} )
 		.join( ' · ' );
 }
+
+/**
+ * "Monday–Friday" or "Saturday, Sunday": the days with hours; three or more neighbouring days are written as a range.
+ *
+ * @param {Array<Array>} days  Seven days from the API.
+ * @param {string[]}     names Day names, Monday first.
+ * @return {string} Summary, '' when no day is open.
+ */
+export function daysSummary( days, names ) {
+	const runs = [];
+	days.forEach( ( ranges, i ) => {
+		const last = runs[ runs.length - 1 ];
+		if ( ! ranges.length ) {
+			return;
+		}
+		if ( last && last[ last.length - 1 ] === i - 1 ) {
+			last.push( i );
+		} else {
+			runs.push( [ i ] );
+		}
+	} );
+	return runs
+		.flatMap( ( run ) =>
+			run.length > 2
+				? `${ names[ run[ 0 ] ] }–${ names[ run[ run.length - 1 ] ] }`
+				: run.map( ( i ) => names[ i ] )
+		)
+		.join( ', ' );
+}
+
+/**
+ * Week from the API → editor state. `ranges` stays when a day is switched off, so switching it on brings them back.
+ *
+ * @param {Array<Array<{from:string,to:string}>>} days Seven days.
+ * @return {Array<{open:boolean,ranges:Array}>} Editor days.
+ */
+export const weekFromApi = ( days ) =>
+	days.map( ( ranges ) => ( {
+		open: ranges.length > 0,
+		ranges: ranges.map( ( x ) => ( { ...x } ) ),
+	} ) );
+
+/**
+ * Editor state → week for the API; a closed day is sent empty.
+ *
+ * @param {Array<{open:boolean,ranges:Array}>} days Editor days.
+ * @return {Array<Array<{from:string,to:string}>>} Seven days.
+ */
+export const weekToApi = ( days ) =>
+	days.map( ( d ) =>
+		d.open ? d.ranges.map( ( x ) => ( { from: x.from, to: x.to } ) ) : []
+	);

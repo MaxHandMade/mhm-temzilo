@@ -5,7 +5,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 
 import { api } from '../../shared/api';
-import { STEP } from '../../schedule/validate';
+import { STEP } from '../../shared/validate';
 import ChipGroup from '../ui/ChipGroup';
 import ChoiceCard from '../ui/ChoiceCard';
 import { InfoIcon, KindIcon } from '../ui/icons';

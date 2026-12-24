@@ -159,6 +159,25 @@ test( 'hours_done_row_summarises_the_week_like_the_artboard', async () => {
 	expect( row ).not.toHaveTextContent( 'Working hours are set.' );
 } );
 
+test( 'checklist_with_own_hours_only', async () => {
+	boot(
+		setup( {
+			schedule: { days: [ [], [], [], [], [], [], [] ] },
+			checks: checks( {
+				hours: {
+					state: 'ok',
+					detail: 'Working hours are set.',
+					own_only: true,
+				},
+			} ),
+		} )
+	);
+	await screen.findByText( '1 step left' );
+	const row = screen.getByText( 'Working hours' ).closest( 'li' );
+	expect( row ).toHaveTextContent( 'Set per service' );
+	expect( row ).not.toHaveTextContent( /closed/ );
+} );
+
 test( 'hours_row_keeps_server_detail_without_schedule', async () => {
 	boot( setup() );
 	await screen.findByText( '1 step left' );

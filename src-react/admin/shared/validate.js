@@ -1,5 +1,5 @@
 /**
- * Client-side checks for the Working hours screen. They mirror the server (WeeklySchedule::save, Rules::validate) so
+ * Client-side checks for working hours and booking rules. They mirror the server (WeeklySchedule::save, Rules::validate) so
  * the admin gets a precise message before any request; the server stays the authority and its errors are shown too.
  */
 import { __, sprintf } from '@wordpress/i18n';
@@ -96,6 +96,16 @@ export function weekError( days, dayNames ) {
 	}
 	return '';
 }
+
+/**
+ * The first problem of every day on its own, for messages shown at the day.
+ *
+ * @param {Array<{open:boolean,ranges:Array}>} days     Seven days.
+ * @param {Array<string>}                      dayNames Seven day names.
+ * @return {string[]} Seven messages, '' = no problem.
+ */
+export const dayErrors = ( days, dayNames ) =>
+	days.map( ( day, i ) => weekError( [ day ], [ dayNames[ i ] ] ) );
 
 const whole = ( v ) => /^\d+$/.test( String( v ).trim() );
 

@@ -1,0 +1,100 @@
+/**
+ * Weekly ranges (WeekEditor): the Working hours screen and the product tab.
+ */
+
+.mhmtemzilo-week {
+	display: flex;
+	flex-direction: column;
+}
+
+.mhmtemzilo-day {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	align-items: center;
+	padding: 10px 0;
+	border-bottom: 1px solid var(--mhmui-border-light, #f0f0f1);
+
+	&:last-child {
+		border-bottom: 0;
+	}
+}
+
+.mhmtemzilo-day__toggle {
+	display: flex;
+	flex: 0 0 120px;
+	gap: 8px;
+	align-items: center;
+	cursor: pointer;
+
+	input[type="checkbox"] {
+		margin: 0;
+	}
+}
+
+.mhmtemzilo-day__ranges {
+	display: flex;
+	flex: 1 1 18rem;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	min-width: 0;
+}
+
+/* A range is one chip: start – end ×. */
+.mhmtemzilo-range {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	padding: 2px 4px 2px 8px;
+	border: 1px solid var(--mhmui-border, #c3c4c7);
+	border-radius: var(--mhmui-radius, 4px);
+	background: var(--mhmui-neutral-soft, #f6f7f7);
+
+	.mhmui-admin & input[type="time"] {
+		width: 5.75rem;
+		min-height: 28px;
+		padding: 0 2px;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
+	}
+
+	.mhmui-admin & input[type="time"]:focus-visible {
+		outline: 2px solid var(--mhmui-accent, #2271b1);
+		outline-offset: 0;
+	}
+}
+
+.mhmtemzilo-range__remove {
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--mhmui-radius, 4px);
+	background: transparent;
+	color: var(--mhmui-danger-strong, #b32d2e);
+	font-size: 16px;
+	line-height: 1;
+	cursor: pointer;
+
+	&:hover {
+		background: var(--mhmui-danger-soft, #fcf0f1);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--mhmui-accent, #2271b1);
+		outline-offset: 1px;
+	}
+}
+
+.mhmui-admin .mhmtemzilo-day__add {
+	min-height: 30px;
+	padding: 0 10px;
+	border: 1px dashed var(--mhmui-border-strong, #8c8f94);
+	border-radius: var(--mhmui-radius, 4px);
+	background: var(--mhmui-surface, #fff);
+	color: var(--mhmui-accent, #2271b1);
+	text-decoration: none;
+	cursor: pointer;
+}

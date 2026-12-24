@@ -35,6 +35,7 @@ final class ProductTab {
 		// WC kendi betiklerini `admin_enqueue_scripts` 10'da kaydeder; satır içi betik onların ardından (20) eklenir.
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_open_script' ), 20 );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_questions_script' ), 20 );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_hours_editor' ), 20 );
 		add_action( 'woocommerce_process_product_meta', array( self::class, 'save' ) );
 	}
 
@@ -172,14 +173,15 @@ final class ProductTab {
 	/**
 	 * "Working hours" (1.6.0): düzenleyicinin bağlama düğümü. Veri: `data-hours` hizmetin kendi haftası ('' = genel saatler),
 	 * `data-general` genel hafta, `data-schedule-url` Çalışma saatleri ekranı. Gizli `_mhmappt_hours_json` alanını düzenleyici
-	 * yazar: betik çalışmazsa alan gönderilmez ve kayıtlı saatler yerinde kalır.
+	 * yazar: betik çalışmazsa alan gönderilmez ve kayıtlı saatler yerinde kalır. Başlık düğümün içindedir; düzenleyici yerine
+	 * grubun kendi başlığını koyar.
 	 */
 	private static function render_hours(): void {
 		global $post;
 		$own = $post instanceof \WP_Post ? OwnHours::of( $post->ID ) : null;
 		echo '<div class="options_group">';
-		echo '<p class="form-field"><strong>' . esc_html__( 'Working hours', 'mhm-temzilo' ) . '</strong></p>';
-		echo '<div id="mhmtemzilo-hours-root" data-hours="' . esc_attr( null === $own ? '' : OwnHours::encode( $own ) ) . '" data-general="' . esc_attr( OwnHours::encode( WeeklySchedule::load() ) ) . '" data-schedule-url="' . esc_url( Menu::scheduleUrl() ) . '"></div>';
+		echo '<div id="mhmtemzilo-hours-root" data-hours="' . esc_attr( null === $own ? '' : OwnHours::encode( $own ) ) . '" data-general="' . esc_attr( OwnHours::encode( WeeklySchedule::load() ) ) . '" data-schedule-url="' . esc_url( Menu::scheduleUrl() ) . '">';
+		echo '<p class="form-field"><strong>' . esc_html__( 'Working hours', 'mhm-temzilo' ) . '</strong></p></div>';
 		echo '</div>';
 	}
 
@@ -202,27 +204,57 @@ final class ProductTab {
 	}
 
 	/**
-	 * Soru düzenleyicisinin betiği: yalnız ürün düzenleme ekranında, kayıtlı dosya olarak (satır içi veri yok).
+	 * Soru düzenleyicisinin betiği.
 	 *
 	 * @param string $hook Ekran kancası.
 	 */
 	public static function enqueue_questions_script( $hook ): void {
-		if ( ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) || ! Schema::columnsReady() ) {
-			return;
+		if ( self::on_product_screen( (string) $hook ) && Schema::columnsReady() ) {
+			self::enqueue_editor( 'product-questions' );
 		}
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( null === $screen || 'product' !== $screen->post_type ) {
-			return;
+	}
+
+	/**
+	 * Saat düzenleyicisinin betiği ve stili.
+	 *
+	 * @param string $hook Ekran kancası.
+	 */
+	public static function enqueue_hours_editor( $hook ): void {
+		if ( self::on_product_screen( (string) $hook ) ) {
+			$ver = self::enqueue_editor( 'product-hours' );
+			wp_enqueue_style( 'mhmtemzilo-product-hours', MHMTEMZILO_URL . 'build/admin/product-hours.css', array(), $ver );
+			wp_style_add_data( 'mhmtemzilo-product-hours', 'rtl', 'replace' );
 		}
-		$handle = 'mhmtemzilo-product-questions';
-		$asset  = MHMTEMZILO_DIR . '/build/admin/product-questions.asset.php';
+	}
+
+	/**
+	 * Ürün düzenleme ekranı mı.
+	 *
+	 * @param string $hook Ekran kancası.
+	 */
+	private static function on_product_screen( string $hook ): bool {
+		$screen = in_array( $hook, array( 'post.php', 'post-new.php' ), true ) && function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		return null !== $screen && 'product' === $screen->post_type;
+	}
+
+	/**
+	 * Sekmedeki bir düzenleyici, kayıtlı dosya olarak (satır içi veri yok).
+	 *
+	 * @param string $bundle `build/admin/<bundle>.js` paket adı.
+	 * @return string Paketin sürümü.
+	 */
+	private static function enqueue_editor( string $bundle ): string {
+		$handle = 'mhmtemzilo-' . $bundle;
+		$file   = 'build/admin/' . $bundle;
+		$asset  = MHMTEMZILO_DIR . '/' . $file . '.asset.php';
 		$meta   = is_readable( $asset ) ? require $asset : array();
 		$deps   = is_array( $meta ) && isset( $meta['dependencies'] ) && is_array( $meta['dependencies'] ) ? $meta['dependencies'] : array();
 		$deps   = array_values( array_unique( array_merge( $deps, array( 'wp-element', 'wp-i18n' ) ) ) );
 		$ver    = is_array( $meta ) && isset( $meta['version'] ) ? (string) $meta['version'] : MHMTEMZILO_VERSION;
-		wp_register_script( $handle, MHMTEMZILO_URL . 'build/admin/product-questions.js', $deps, $ver, true );
+		wp_register_script( $handle, MHMTEMZILO_URL . $file . '.js', $deps, $ver, true );
 		wp_set_script_translations( $handle, 'mhm-temzilo', MHMTEMZILO_DIR . '/languages' );
 		wp_enqueue_script( $handle );
+		return $ver;
 	}
 
 	/**
@@ -291,11 +323,7 @@ final class ProductTab {
 	 * @param string $hook Ekran kancası (`admin_enqueue_scripts` argümanı).
 	 */
 	public static function enqueue_open_script( $hook ): void {
-		if ( ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) {
-			return;
-		}
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( null === $screen || 'product' !== $screen->post_type ) {
+		if ( ! self::on_product_screen( (string) $hook ) ) {
 			return;
 		}
 		wp_add_inline_script(

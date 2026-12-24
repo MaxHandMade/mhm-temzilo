@@ -7,6 +7,10 @@ build/admin/detail-rtl.css
 build/admin/detail.asset.php
 build/admin/detail.css
 build/admin/detail.js
+build/admin/product-hours-rtl.css
+build/admin/product-hours.asset.php
+build/admin/product-hours.css
+build/admin/product-hours.js
 build/admin/product-questions.asset.php
 build/admin/product-questions.js
 build/admin/schedule-rtl.css
