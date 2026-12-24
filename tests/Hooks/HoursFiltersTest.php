@@ -414,9 +414,11 @@ class HoursFiltersTest extends TemziloTestCase {
 	 */
 	public static function errors(): array {
 		return array(
-			'RuntimeException' => array( new \RuntimeException( 'uzak hizmet' ) ),
-			'Exception'        => array( new \Exception( 'uzak hizmet' ) ),
-			'TypeError'        => array( new \TypeError( 'uzak hizmet' ) ),
+			'RuntimeException'         => array( new \RuntimeException( 'uzak hizmet' ) ),
+			'Exception'                => array( new \Exception( 'uzak hizmet' ) ),
+			'TypeError'                => array( new \TypeError( 'uzak hizmet' ) ),
+			'LogicException'           => array( new \LogicException( 'uzak hizmet' ) ),
+			'InvalidArgumentException' => array( new \InvalidArgumentException( 'uzak hizmet' ) ),
 		);
 	}
 

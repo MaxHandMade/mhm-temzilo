@@ -8,6 +8,7 @@
 
 namespace MhmTemzilo\Tests\Lifecycle;
 
+use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Lifecycle\HoldScheduler;
 use MhmTemzilo\Lifecycle\PaymentListener;
 use MhmTemzilo\Reservation\EventLog;
@@ -621,5 +622,49 @@ class PaymentListenerTest extends TemziloTestCase {
 		}
 		$this->assertFalse( wc_get_order( $oid ), 'sipariş silindi' );
 		$this->assertSame( 'confirmed', $this->row( $ids[0] )->status, 'satır yerinde (yönetici listesinde)' );
+	}
+
+	/**
+	 * Süresi dolmuş satır, okuma ile kilit arasında değişir. Yerine yeni sipariş geçtiyse sipariş yeniden okunur ve mağaza çakışmayı
+	 * duyar; satır hiç yoksa yapacak iş kalmamıştır, yeniden denenmez.
+	 *
+	 * @dataProvider lost_races
+	 * @param bool $deleted Satır silindi mi (değilse `superseded`).
+	 */
+	public function test_expired_row_changing_before_the_lock( bool $deleted ): void {
+		global $wpdb;
+		[ $oid, $ids ] = $this->booked_order( TestCardGateway::ID );
+		$this->assertTrue( ReservationRepository::release( $ids[0], 'expired' ) );
+		$race = static function ( $seconds ) use ( &$race, $deleted, $ids, $wpdb ) {
+			remove_filter( 'mhmtemzilo_lock_timeout', $race );
+			if ( $deleted ) {
+				$wpdb->delete( Schema::table( 'reservations' ), array( 'id' => $ids[0] ) );
+			} else {
+				$wpdb->update( Schema::table( 'reservations' ), array( 'status' => 'superseded' ), array( 'id' => $ids[0] ) );
+			}
+			return $seconds;
+		};
+		add_filter( 'mhmtemzilo_lock_timeout', $race );
+		$this->order( $oid )->update_status( 'processing' );
+		$this->assertFalse( has_filter( 'mhmtemzilo_lock_timeout', $race ), 'yarış yaşandı' );
+		if ( $deleted ) {
+			$this->assertNull( $this->pending_sync( $oid ) );
+			return;
+		}
+		$this->run_pending_sync( $oid );
+		$this->assertSame( array( 'conflict', 'paid' ), array( $this->row( $ids[0] )->status, $this->row( $ids[0] )->paymentState ) );
+		$this->assertNull( $this->pending_sync( $oid ) );
+	}
+
+	/**
+	 * Okuma ile kilit arasında olanlar.
+	 *
+	 * @return array<string,array{0:bool}>
+	 */
+	public static function lost_races(): array {
+		return array(
+			'yerine yeni sipariş geçti' => array( false ),
+			'satır silindi'             => array( true ),
+		);
 	}
 }

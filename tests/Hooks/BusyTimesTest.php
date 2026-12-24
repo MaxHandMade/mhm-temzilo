@@ -796,9 +796,11 @@ class BusyTimesTest extends TemziloTestCase {
 	 */
 	public static function errors(): array {
 		return array(
-			'RuntimeException' => array( new \RuntimeException( 'uzak hizmet' ) ),
-			'Exception'        => array( new \Exception( 'uzak hizmet' ) ),
-			'TypeError'        => array( new \TypeError( 'uzak hizmet' ) ),
+			'RuntimeException'         => array( new \RuntimeException( 'uzak hizmet' ) ),
+			'Exception'                => array( new \Exception( 'uzak hizmet' ) ),
+			'TypeError'                => array( new \TypeError( 'uzak hizmet' ) ),
+			'LogicException'           => array( new \LogicException( 'uzak hizmet' ) ),
+			'InvalidArgumentException' => array( new \InvalidArgumentException( 'uzak hizmet' ) ),
 		);
 	}
 
@@ -857,6 +859,31 @@ class BusyTimesTest extends TemziloTestCase {
 		remove_all_filters( 'mhmtemzilo_busy_times' );
 		$this->assertSame( 200, $this->buy( array( '10:00' ) )->get_status() );
 		$this->assertTrue( ReservationRepository::reschedule( $id, self::moment( '14:00' ), false, false ) );
+	}
+
+	/** Yönetici taşıması: süzgecin hatası "bu durumda değiştirilemez" diye yanıtlanmaz; kaybolan satır öyle yanıtlanır. */
+	public function test_admin_move_does_not_hide_a_callback_error(): void {
+		global $wpdb;
+		$id    = $this->book( array( '10:00' ) )[0];
+		$error = new \InvalidArgumentException( 'uzak hizmet' );
+		$this->answer(
+			static function () use ( $error ): void {
+				throw $error;
+			}
+		);
+		$this->assertSame( $error, $this->thrown( \InvalidArgumentException::class, fn() => $this->admin_move( $id, '14:00' ) ) );
+		$this->assertSame( '10:00', self::clock( ReservationRepository::find( $id )->startsAt ) );
+
+		remove_all_filters( 'mhmtemzilo_busy_times' );
+		$vanish = static function ( $seconds ) use ( $id, $wpdb ) {
+			$wpdb->delete( Schema::table( 'occupancy' ), array( 'reservation_id' => $id ) );
+			$wpdb->delete( Schema::table( 'reservations' ), array( 'id' => $id ) );
+			return $seconds;
+		};
+		add_filter( 'mhmtemzilo_lock_timeout', $vanish );
+		$res = $this->admin_move( $id, '14:00' );
+		remove_filter( 'mhmtemzilo_lock_timeout', $vanish );
+		$this->assertSame( array( 409, 'mhmtemzilo_invalid_state' ), array( $res->get_status(), self::code( $res ) ) );
 	}
 
 	/** Süzgeç yokken hiçbir yolda fazladan sorgu yoktur (yerinde kalan saatte de). */

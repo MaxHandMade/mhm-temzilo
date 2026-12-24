@@ -609,6 +609,7 @@ final class RestController {
 	 *
 	 * @param \WP_REST_Request $request İstek.
 	 * @return \WP_REST_Response|\WP_Error
+	 * @throws \LogicException Satırın durumuyla ilgisi olmayan hata (süzgeç).
 	 */
 	public static function reschedule( \WP_REST_Request $request ) {
 		$id = (int) $request['id'];
@@ -629,7 +630,11 @@ final class RestController {
 		} catch ( SlotTakenException | LockBusyException $e ) {
 			return self::from_exception( $e );
 		} catch ( \LogicException $e ) {
-			return self::invalid_state();
+			// Yalnız kaybolmuş / etkin olmayan satır "bu durumda olmaz" demektir; süzgeç hatası öyle gösterilmez.
+			if ( in_array( $e->getMessage(), array( 'mhmtemzilo_reservation_not_found', 'mhmtemzilo_reservation_not_active' ), true ) ) {
+				return self::invalid_state();
+			}
+			throw $e;
 		}
 		if ( ! $ok ) {
 			return new \WP_Error( 'mhmtemzilo_stale', __( 'This appointment was changed in the meantime. Reload and try again.', 'mhm-temzilo' ), array( 'status' => 409 ) );
