@@ -55,7 +55,7 @@ class CallSiteTest extends WP_UnitTestCase {
 	public function test_only_hours_source_reads_the_own_hours(): void {
 		$found = array();
 		foreach ( self::sources() as $file => $code ) {
-			if ( self::uses( $code, array( 'OwnHours::of', 'OwnHours::parse' ) ) ) {
+			if ( self::uses( $code, array( 'OwnHours::of', 'OwnHours::parse', 'OwnHours::hasOpenDay' ) ) ) {
 				$found[] = $file;
 			}
 		}

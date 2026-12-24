@@ -7,6 +7,7 @@
 
 namespace MhmTemzilo\Tests\Setup;
 
+use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Setup\SetupStatus;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
@@ -240,6 +241,30 @@ class SetupStatusTest extends TemziloTestCase {
 
 		$this->hours();
 		$this->assertArrayNotHasKey( 'own_only', SetupStatus::checks()['hours'], 'genel saatler varken' );
+	}
+
+	/** Yayında olmayan hizmetin saatleri mağazayı açmaz: yayındaki hizmet hâlâ hiç alınamaz. */
+	public function test_own_hours_count_only_when_published(): void {
+		$this->product();
+		$this->block_checkout();
+		$own = $this->product( 'draft' );
+		update_post_meta( $own, '_mhmappt_hours', '[[],[{"from":"14:00","to":"18:00"}],[],[],[],[],[]]' );
+		foreach ( array( 'draft', 'pending', 'private' ) as $status ) {
+			wp_update_post(
+				array(
+					'ID'          => $own,
+					'post_status' => $status,
+				)
+			);
+			$check = SetupStatus::checks()['hours'];
+			$this->assertSame( 'todo', $check['state'], $status );
+			$this->assertArrayNotHasKey( 'own_only', $check, $status );
+			$this->assertFalse( SetupStatus::isComplete(), $status );
+			$this->assertSame( array( $own ), array_column( OwnHours::services(), 'id' ), 'Çalışma saatleri ekranında kalır: ' . $status );
+		}
+		wp_publish_post( $own );
+		$this->assertTrue( SetupStatus::checks()['hours']['own_only'] );
+		$this->assertTrue( SetupStatus::isComplete() );
 	}
 
 	public function test_draft_bookable_product_does_not_count(): void {

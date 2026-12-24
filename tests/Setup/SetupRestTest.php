@@ -104,6 +104,8 @@ class SetupRestTest extends TemziloTestCase {
 	public function test_own_hours_in_checks_and_products(): void {
 		$own     = $this->simple( 'Özel', true );
 		$general = $this->simple( 'Genel', true );
+		$never   = $this->simple( 'Hiç', true );
+		update_post_meta( $never, '_mhmappt_hours', '[[],[],[],[],[],[],[]]' ); // Kendi haftası var, açık günü yok.
 		update_post_meta( $own, '_mhmappt_hours', '[[],[{"from":"14:00","to":"18:00"}],[],[],[],[],[]]' );
 		delete_option( \MhmTemzilo\Schedule\WeeklySchedule::OPTION );
 		$d = $this->fetch()->get_data();
@@ -111,6 +113,7 @@ class SetupRestTest extends TemziloTestCase {
 		$this->assertSame(
 			array(
 				$general => false,
+				$never   => false,
 				$own     => true,
 			),
 			array_column( $d['products'], 'own_hours', 'id' )

@@ -73,27 +73,12 @@ class ProductHoursTest extends TemziloTestCase {
 	// ------------------------------------------------------------------------------------------------ yardımcılar
 
 	/**
-	 * Hafta düzeni.
+	 * Haftanın alandaki yazımı.
 	 *
-	 * @param array<int,string[]> $days Gün (0 = Pazartesi) → aralıklar ("09:00-17:00"); verilmeyen gün kapalı.
-	 * @return list<list<array{from:string,to:string}>>
+	 * @param array<int,string[]> $days Bkz. `DefaultsSeed::week()`.
 	 */
-	private static function week( array $days ): array {
-		$out = array_fill( 0, 7, array() );
-		foreach ( $days as $day => $ranges ) {
-			foreach ( $ranges as $range ) {
-				[ $from, $to ] = explode( '-', $range );
-				$out[ $day ][] = array(
-					'from' => $from,
-					'to'   => $to,
-				);
-			}
-		}
-		return $out;
-	}
-
 	private static function json( array $days ): string {
-		return (string) wp_json_encode( self::week( $days ) );
+		return (string) wp_json_encode( DefaultsSeed::week( $days ) );
 	}
 
 	/**
@@ -147,7 +132,7 @@ class ProductHoursTest extends TemziloTestCase {
 			3 => array( '20:00-24:00' ),
 		);
 		$this->assertSame( self::json( $clean ), $this->stored(), 'yedi gün, sıralı' );
-		$this->assertSame( self::week( $clean ), OwnHours::of( $this->product ) );
+		$this->assertSame( DefaultsSeed::week( $clean ), OwnHours::of( $this->product ) );
 		$this->assertSame( 1, $this->announced );
 
 		$this->save( array( self::FIELD => $own ) );
@@ -315,7 +300,7 @@ class ProductHoursTest extends TemziloTestCase {
 		wp_cache_flush();
 		$this->assertSame( '55', wc_get_product( $this->product )->get_regular_price(), 'kayıt gerçekten yapıldı' );
 		$this->assertSame( $own, $this->stored() );
-		$this->assertSame( self::week( array( 1 => array( '14:00-18:00' ) ) ), OwnHours::of( $this->product ) );
+		$this->assertSame( DefaultsSeed::week( array( 1 => array( '14:00-18:00' ) ) ), OwnHours::of( $this->product ) );
 	}
 
 	public function test_duplicate_copies_the_hours(): void {
@@ -325,7 +310,7 @@ class ProductHoursTest extends TemziloTestCase {
 		$copy = ( new \WC_Admin_Duplicate_Product() )->product_duplicate( wc_get_product( $this->product ) );
 		$this->assertNotSame( $this->product, $copy->get_id() );
 		$this->assertSame( $own, get_post_meta( $copy->get_id(), OwnHours::META, true ) );
-		$this->assertSame( self::week( array( 1 => array( '14:00-18:00' ) ) ), OwnHours::of( $copy->get_id() ) );
+		$this->assertSame( DefaultsSeed::week( array( 1 => array( '14:00-18:00' ) ) ), OwnHours::of( $copy->get_id() ) );
 	}
 
 	// ------------------------------------------------------------------------------------------------ uyarı
@@ -403,6 +388,15 @@ class ProductHoursTest extends TemziloTestCase {
 		$this->assertStringContainsString( '1 booking', self::notice(), 'genele dönüş de değişikliktir' );
 	}
 
+	/** Gösterilmeden ikinci bir kayıt saatleri genişletirse eski uyarı kalmaz. */
+	public function test_widening_drops_a_pending_notice(): void {
+		DefaultsSeed::manual( $this->product, '2031-07-14T08:00:00Z' );
+		$this->save( array( self::FIELD => self::json( array( array( '14:00-18:00' ) ) ) ) );
+		$this->assertIsArray( get_transient( HoursNotice::KEY_PREFIX . $this->admin ) );
+		$this->save( array( self::FIELD => self::json( array( array( '09:00-18:00' ) ) ) ) );
+		$this->assertSame( '', self::notice() );
+	}
+
 	/** Uyarı yalnız ürün ekranında tüketilir. */
 	public function test_notice_waits_for_the_product_screen(): void {
 		HoursNotice::flag( 'Kesim', 1, array( '10:00' ) );
@@ -441,7 +435,7 @@ class ProductHoursTest extends TemziloTestCase {
 
 		$week = array( 1 => array( '14:00-18:00' ) );
 		update_post_meta( $this->product, OwnHours::META, self::json( $week ) );
-		$this->assertSame( self::week( $week ), json_decode( $read()[1], true ) );
+		$this->assertSame( DefaultsSeed::week( $week ), json_decode( $read()[1], true ) );
 		update_post_meta( $this->product, OwnHours::META, '{"bozuk' );
 		$this->assertSame( '', $read()[1], 'okunamayan değer = genel' );
 	}

@@ -1275,7 +1275,7 @@ final class RestController {
 				break;
 			}
 			// Ürün başına ayrı sorgu olmasın: her hizmetin saatleri `for()` içinde kendi metasından okunur.
-			_prime_post_caches( array_values( array_unique( array_map( static fn( Reservation $r ): int => $r->productId, $page ) ) ), false, true );
+			update_meta_cache( 'post', array_values( array_unique( array_map( static fn( Reservation $r ): int => $r->productId, $page ) ) ) );
 			$hours = $source->narrow( $page[0]->startsAt->setTimezone( $tz )->format( 'Y-m-d' ), $page[ count( $page ) - 1 ]->startsAt->setTimezone( $tz )->format( 'Y-m-d' ) );
 			foreach ( $page as $r ) {
 				if ( ! SlotCalculator::withinOpenHours( $r->startsAt, self::minutes( $r ), $hours->for( $r->productId, $r->resourceId ) ) ) {

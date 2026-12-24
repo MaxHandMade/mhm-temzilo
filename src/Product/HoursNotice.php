@@ -35,7 +35,7 @@ final class HoursNotice {
 	}
 
 	/**
-	 * Geçerli kullanıcı için uyarıyı işaretler.
+	 * Geçerli kullanıcı için uyarıyı işaretler; dışarıda kalan yoksa henüz gösterilmemiş eski uyarıyı siler.
 	 *
 	 * @param string   $service Hizmet adı.
 	 * @param int      $count   Yeni saatlerin dışında kalan randevu sayısı.
@@ -43,7 +43,9 @@ final class HoursNotice {
 	 */
 	public static function flag( string $service, int $count, array $times ): void {
 		$user = get_current_user_id();
-		if ( $user > 0 && $count > 0 ) {
+		if ( $user > 0 && $count < 1 ) {
+			delete_transient( self::KEY_PREFIX . $user );
+		} elseif ( $user > 0 ) {
 			set_transient(
 				self::KEY_PREFIX . $user,
 				array(

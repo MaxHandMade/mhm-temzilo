@@ -146,7 +146,7 @@ final class SetupRest {
 			'permalink'   => (string) get_permalink( $id ),
 			'price'       => self::editablePrice( $product ),
 			'type'        => $product->get_type(),
-			'own_hours'   => null !== OwnHours::of( $id ),
+			'own_hours'   => OwnHours::hasOpenDay( $id ), // Hiç açılmayan hafta "açık" sayılmaz; `checks.hours` ile aynı ölçüt.
 		);
 	}
 

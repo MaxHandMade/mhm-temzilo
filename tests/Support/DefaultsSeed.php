@@ -304,6 +304,26 @@ final class DefaultsSeed {
 	}
 
 	/**
+	 * Hafta düzeni.
+	 *
+	 * @param array<int,string[]> $days Gün (0 = Pazartesi) → aralıklar ("09:00-17:00"); verilmeyen gün kapalı.
+	 * @return list<list<array{from:string,to:string}>>
+	 */
+	public static function week( array $days ): array {
+		$out = array_fill( 0, 7, array() );
+		foreach ( $days as $day => $ranges ) {
+			foreach ( $ranges as $range ) {
+				[ $from, $to ] = explode( '-', $range );
+				$out[ $day ][] = array(
+					'from' => $from,
+					'to'   => $to,
+				);
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Fikstürün kodlaması.
 	 *
 	 * @param mixed $value Değer.

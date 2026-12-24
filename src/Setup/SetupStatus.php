@@ -107,7 +107,8 @@ final class SetupStatus {
 	}
 
 	/**
-	 * Durum kaydı. Genel saatler boşken kendi saatlerinde açık bir hizmet de yeter; `own_only` yalnız o durumda bulunur.
+	 * Durum kaydı. Genel saatler boşken kendi saatlerinde açık, yayındaki (`product()` ile aynı ölçüt) bir hizmet de yeter;
+	 * `own_only` yalnız o durumda bulunur.
 	 *
 	 * @return array{state:string,detail:string,own_only?:true}
 	 */
@@ -120,7 +121,7 @@ final class SetupStatus {
 				);
 			}
 		}
-		foreach ( OwnHours::services() as $service ) {
+		foreach ( OwnHours::services( array( 'publish' ) ) as $service ) {
 			if ( array_filter( $service['days'] ) ) {
 				return array(
 					'state'    => 'ok',

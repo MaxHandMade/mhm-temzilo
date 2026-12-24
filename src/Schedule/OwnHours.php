@@ -24,6 +24,11 @@ final class OwnHours {
 	public const META = '_mhmappt_hours';
 
 	/**
+	 * Çöpte olmayan ürün durumları (`Menu::bookableProducts()` ile aynı).
+	 */
+	private const STATUSES = array( 'publish', 'draft', 'pending', 'private', 'future' );
+
+	/**
 	 * Kayıtlı değer → hafta. Meta içe aktarma ya da REST ile de gelebilir: yedi günü tam olmayan ya da kurallara uymayan değer
 	 * genel saatler sayılır. Eksik günleri "kapalı" saymak satışı sessizce durdururdu.
 	 *
@@ -70,6 +75,15 @@ final class OwnHours {
 	}
 
 	/**
+	 * Ürünün kendi saatleri var ve en az bir günü açık mı (hiç açılmayan hafta alınamaz).
+	 *
+	 * @param int $productId Ebeveyn ürün.
+	 */
+	public static function hasOpenDay( int $productId ): bool {
+		return (bool) array_filter( self::of( $productId ) ?? array() );
+	}
+
+	/**
 	 * Haftayı meta değerine çevirir.
 	 *
 	 * @param array<int,list<array{from:string,to:string}>> $week Doğrulanmış hafta.
@@ -79,15 +93,16 @@ final class OwnHours {
 	}
 
 	/**
-	 * Kendi saatleri olan hizmetler, ada göre: randevulu ve çöpte olmayan ürünler (`Menu::bookableProducts()` ile aynı durumlar).
+	 * Kendi saatleri olan hizmetler, ada göre: randevulu ve çöpte olmayan ürünler.
 	 *
+	 * @param string[] $statuses Yazı durumları (vars. taslaklar da).
 	 * @return list<array{id:int,name:string,days:list<list<array{from:string,to:string}>>,edit_url:string}>
 	 */
-	public static function services(): array {
+	public static function services( array $statuses = self::STATUSES ): array {
 		$posts = get_posts(
 			array(
 				'post_type'              => 'product',
-				'post_status'            => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'post_status'            => $statuses,
 				'posts_per_page'         => -1, // Yalnız kendi saatleri olanlar; kesilen liste birini "genel saatlerde" gösterirdi.
 				'orderby'                => array(
 					'title' => 'ASC',

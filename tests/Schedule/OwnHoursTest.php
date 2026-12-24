@@ -49,7 +49,7 @@ class OwnHoursTest extends TemziloTestCase {
 		$this->core_options = DefaultsSeed::core_options();
 		$this->set_up_checkout();
 		DefaultsSeed::shop( 0 );
-		$this->general( self::week( array_fill( 0, 5, array( '09:00-17:00' ) ) ) );
+		$this->general( DefaultsSeed::week( array_fill( 0, 5, array( '09:00-17:00' ) ) ) );
 		$this->product = DefaultsSeed::product( 1 );
 	}
 
@@ -61,26 +61,6 @@ class OwnHoursTest extends TemziloTestCase {
 	}
 
 	// ------------------------------------------------------------------------------------------------ yardımcılar
-
-	/**
-	 * Hafta düzeni.
-	 *
-	 * @param array<int,string[]> $days Gün (0 = Pazartesi) → aralıklar ("09:00-17:00"); verilmeyen gün kapalı.
-	 * @return list<list<array{from:string,to:string}>>
-	 */
-	private static function week( array $days ): array {
-		$out = array_fill( 0, 7, array() );
-		foreach ( $days as $day => $ranges ) {
-			foreach ( $ranges as $range ) {
-				[ $from, $to ] = explode( '-', $range );
-				$out[ $day ][] = array(
-					'from' => $from,
-					'to'   => $to,
-				);
-			}
-		}
-		return $out;
-	}
 
 	/**
 	 * Genel çalışma saatleri.
@@ -96,11 +76,11 @@ class OwnHoursTest extends TemziloTestCase {
 	 * Ürüne kendi saatlerini verir.
 	 *
 	 * @param int                 $product Ürün.
-	 * @param array<int,string[]> $days    Bkz. week().
+	 * @param array<int,string[]> $days    Bkz. `DefaultsSeed::week()`.
 	 */
 	private static function own( int $product, array $days ): void {
 		$p = wc_get_product( $product );
-		$p->update_meta_data( OwnHours::META, (string) wp_json_encode( self::week( $days ) ) );
+		$p->update_meta_data( OwnHours::META, (string) wp_json_encode( DefaultsSeed::week( $days ) ) );
 		$p->save();
 		do_action( 'mhmtemzilo_flush_availability' );
 	}
@@ -245,7 +225,7 @@ class OwnHoursTest extends TemziloTestCase {
 	/** Sırasız ve tek haneli saatler okunurken düzelir; 24:00 kalır. */
 	public function test_parse_normalises(): void {
 		$week = OwnHours::parse( '[[{"from":"14:00","to":"24:00"},{"from":"9:00","to":"10:00"}],[],[],[],[],[],[]]' );
-		$this->assertSame( self::week( array( array( '09:00-10:00', '14:00-24:00' ) ) ), $week );
+		$this->assertSame( DefaultsSeed::week( array( array( '09:00-10:00', '14:00-24:00' ) ) ), $week );
 	}
 
 	public function test_seven_empty_days_mean_never_open(): void {
@@ -314,7 +294,7 @@ class OwnHoursTest extends TemziloTestCase {
 		$source->for( $general, 1 );
 		remove_filter( 'mhmtemzilo_weekly_hours', $log );
 		remove_filter( 'mhmtemzilo_date_exceptions', $log );
-		$this->assertSame( self::week( array( 3 => array( '14:00-18:00' ) ) ), $asked[ $this->product ][0] );
+		$this->assertSame( DefaultsSeed::week( array( 3 => array( '14:00-18:00' ) ) ), $asked[ $this->product ][0] );
 		$this->assertSame( array( 'closed', 'closed' ), array_column( $asked[ $this->product ][1], 'type' ) );
 		$this->assertSame( array( 'closed', 'closed', 'open', 'open' ), array_column( $asked[ $general ][1], 'type' ) );
 
@@ -436,7 +416,7 @@ class OwnHoursTest extends TemziloTestCase {
 		foreach ( array(
 			'_mhmappt_enabled'  => 'yes',
 			'_mhmappt_duration' => '30',
-			OwnHours::META      => (string) wp_json_encode( self::week( array( array( '18:00-19:00' ) ) ) ),
+			OwnHours::META      => (string) wp_json_encode( DefaultsSeed::week( array( array( '18:00-19:00' ) ) ) ),
 		) as $key => $value ) {
 			$parent->update_meta_data( $key, $value );
 		}
@@ -446,7 +426,7 @@ class OwnHoursTest extends TemziloTestCase {
 		$variation->set_regular_price( '100' );
 		$variation->set_virtual( true );
 		$variation->set_status( 'publish' );
-		$variation->update_meta_data( OwnHours::META, (string) wp_json_encode( self::week( array( array( '10:00-11:00' ) ) ) ) );
+		$variation->update_meta_data( OwnHours::META, (string) wp_json_encode( DefaultsSeed::week( array( array( '10:00-11:00' ) ) ) ) );
 		$vid = $variation->save();
 		\WC_Product_Variable::sync( $pid );
 
@@ -493,7 +473,7 @@ class OwnHoursTest extends TemziloTestCase {
 			$this->assertSame( array( '18:00', '18:15', '18:30' ), $this->times( '/admin/availability', array( 'exclude_reservation' => $id ) ), $state );
 			$this->assertSame( 400, $move( '10:00' ), $state );
 			$this->assertSame( 200, $move( 'kapalı' === $state ? '18:30' : '18:15' ), $state );
-			$this->assertSame( array(), $this->general( self::week( array( array( '09:00-12:00' ) ) ) )['outside_hours'], $state );
+			$this->assertSame( array(), $this->general( DefaultsSeed::week( array( array( '09:00-12:00' ) ) ) )['outside_hours'], $state );
 		}
 	}
 
@@ -505,7 +485,7 @@ class OwnHoursTest extends TemziloTestCase {
 		$this->as_admin();
 		$offered = $this->times( '/admin/availability', array( 'exclude_reservation' => $id ) );
 		$this->assertSame( array( '09:00', '16:30' ), array( $offered[0], end( $offered ) ) );
-		$this->assertSame( array( $id ), $this->general( self::week( array_fill( 0, 5, array( '09:00-17:00' ) ) ) )['outside_hours'] );
+		$this->assertSame( array( $id ), $this->general( DefaultsSeed::week( array_fill( 0, 5, array( '09:00-17:00' ) ) ) )['outside_hours'] );
 	}
 
 	/** Geç ödeme gruba katılırken ŞİMDİKİ saatlerle denetlenir, genel saatlerde olduğu gibi: ızgarada değilse çakışma. */
@@ -566,7 +546,7 @@ class OwnHoursTest extends TemziloTestCase {
 	/** Her randevu kendi hizmetinin saatleriyle ölçülür; sorgu sayısı ürün sayısıyla artmaz (silinmiş ürünle de). */
 	public function test_outside_hours_judges_each_product_by_its_own_hours(): void {
 		global $wpdb;
-		$general = self::week( array( array( '09:00-12:00' ) ) );
+		$general = DefaultsSeed::week( array( array( '09:00-12:00' ) ) );
 		$queries = array();
 		foreach ( array( 2, 10 ) as $n ) {
 			$wpdb->query( 'TRUNCATE TABLE ' . Schema::table( 'reservations' ) ); // phpcs:ignore WordPress.DB -- test.
@@ -606,7 +586,7 @@ class OwnHoursTest extends TemziloTestCase {
 		$own     = DefaultsSeed::manual( $this->product, self::iso( self::SAT, '11:00' ) );
 		$closed  = DefaultsSeed::manual( $this->product, self::iso( '2031-07-21', '10:00' ) );
 		self::own( $this->product, array( array( '09:00-17:00' ) ) );
-		$week = self::week( array_fill( 0, 5, array( '09:00-17:00' ) ) );
+		$week = DefaultsSeed::week( array_fill( 0, 5, array( '09:00-17:00' ) ) );
 		$this->assertSame( array( $own ), $this->general( $week )['outside_hours'] );
 		ExceptionRepository::add(
 			array(
