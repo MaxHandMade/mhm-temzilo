@@ -16,8 +16,11 @@ use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Tests\Support\DefaultsSeed;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
+use MhmTemzilo\Tests\Support\WcLogCapture;
 
 class ProductHoursTest extends TemziloTestCase {
+
+	use WcLogCapture;
 
 	private const FIELD = '_mhmappt_hours_json';
 
@@ -372,6 +375,28 @@ class ProductHoursTest extends TemziloTestCase {
 		}
 		$this->assertStringContainsString( 'href="' . esc_url( Menu::listUrl() ) . '"', $html );
 		$this->assertSame( '', self::notice(), 'bir kez' );
+	}
+
+	/** The product is saved before the warning is worked out: a callback that throws there must not break the save. */
+	public function test_a_throwing_hours_callback_does_not_break_the_save(): void {
+		DefaultsSeed::manual( $this->product, '2031-07-14T07:00:00Z' );
+		$logger = self::capture_wc_log();
+		$boom   = static function (): never {
+			throw new \Error( 'callback broke' );
+		};
+		add_filter( 'mhmtemzilo_weekly_hours', $boom );
+		try {
+			$this->save( array( self::FIELD => self::json( array( array( '14:00-18:00' ) ) ) ) );
+		} finally {
+			remove_filter( 'mhmtemzilo_weekly_hours', $boom );
+			self::release_wc_log();
+		}
+		$this->assertStringContainsString( '14:00', $this->stored() );
+		$this->assertSame( '', self::notice() );
+		$this->assertCount( 1, $logger->lines );
+		$this->assertSame( 'error', $logger->lines[0]['level'] );
+		$this->assertSame( 'mhm-temzilo', $logger->lines[0]['context']['source'] );
+		$this->assertStringContainsString( 'callback broke', $logger->lines[0]['message'] );
 	}
 
 	/** İlk üç saat, gerisi sayıyla; HTML içeren hizmet adı kaçışlı basılır. */

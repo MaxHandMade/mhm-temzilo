@@ -1238,14 +1238,22 @@ final class RestController {
 	}
 
 	/**
-	 * `outside_hours()` randevularının kimlikleri.
+	 * `outside_hours()` randevularının kimlikleri. Kayıt bittikten SONRA sorulur: saat süzgecine bağlı bir kod hata atarsa
+	 * yanıt hataya dönmez, liste boş gider ve hata günlüğe yazılır.
 	 *
 	 * @return list<int>
 	 */
 	private static function outside_ids(): array {
 		$out = array();
-		foreach ( self::outside_hours() as $r ) {
-			$out[] = $r->id;
+		try {
+			foreach ( self::outside_hours() as $r ) {
+				$out[] = $r->id;
+			}
+		} catch ( \Throwable $e ) {
+			if ( function_exists( 'wc_get_logger' ) ) {
+				wc_get_logger()->error( sprintf( 'temzilo outside working hours: %s: %s', get_class( $e ), $e->getMessage() ), array( 'source' => 'mhm-temzilo' ) );
+			}
+			return array();
 		}
 		return $out;
 	}

@@ -489,18 +489,27 @@ final class ProductTab {
 	}
 
 	/**
-	 * Saatleri değişen hizmetin yeni saatler dışında kalan randevularını uyarıya yazar; randevulara dokunulmaz.
+	 * Saatleri değişen hizmetin yeni saatler dışında kalan randevularını uyarıya yazar; randevulara dokunulmaz. Ürün bu
+	 * noktada kaydedilmiştir: saat süzgecine bağlı bir kod hata atarsa uyarı "dışarıda yok" sayılır, hata günlüğe yazılır.
 	 *
 	 * @param int $post_id Ürün.
 	 */
 	private static function flag_outside_hours( int $post_id ): void {
 		$count = 0;
 		$times = array();
-		foreach ( RestController::outside_hours( $post_id ) as $r ) {
-			++$count;
-			if ( $count <= HoursNotice::MAX_TIMES ) {
-				$times[] = Format::when( $r );
+		try {
+			foreach ( RestController::outside_hours( $post_id ) as $r ) {
+				++$count;
+				if ( $count <= HoursNotice::MAX_TIMES ) {
+					$times[] = Format::when( $r );
+				}
 			}
+		} catch ( \Throwable $e ) {
+			if ( function_exists( 'wc_get_logger' ) ) {
+				wc_get_logger()->error( sprintf( 'temzilo outside working hours, product #%d: %s: %s', $post_id, get_class( $e ), $e->getMessage() ), array( 'source' => 'mhm-temzilo' ) );
+			}
+			$count = 0;
+			$times = array();
 		}
 		HoursNotice::flag( $post_id, html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ), $count, $times );
 	}

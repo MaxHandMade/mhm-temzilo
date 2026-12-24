@@ -22,6 +22,7 @@ use MhmTemzilo\Tests\Support\CheckoutFixtures;
 use MhmTemzilo\Tests\Support\LifecycleFixtures;
 use MhmTemzilo\Tests\Support\MailFixtures;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
+use MhmTemzilo\Tests\Support\WcLogCapture;
 
 // phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Reservation alanları sözleşmeyle camelCase.
 // phpcs:disable WordPress.DB.RestrictedFunctions -- bağımsız ikinci bağlantı (mysqli) yalnız kilit testi için.
@@ -29,6 +30,7 @@ use MhmTemzilo\Tests\Support\TemziloTestCase;
 class RestControllerTest extends TemziloTestCase {
 
 	use CheckoutFixtures;
+	use WcLogCapture;
 	use LifecycleFixtures;
 	use MailFixtures;
 
@@ -1066,6 +1068,64 @@ class RestControllerTest extends TemziloTestCase {
 		$back = self::data( $this->call( 'PUT', '/schedule', array( 'days' => array( $mon, $mon, $mon, $mon, $mon, array(), array() ) ) ) );
 		$this->assertSame( 0, $back['affected'] );
 		$this->assertSame( array(), $back['outside_hours'] );
+	}
+
+	/** The hours are saved before the warning is worked out: a callback that throws there must not turn the save into an error. */
+	public function test_a_throwing_hours_callback_does_not_fail_a_finished_save(): void {
+		$this->manual_id( $this->bookable(), '2026-11-17T08:00:00Z' );
+		$logger = self::capture_wc_log();
+		$boom   = static function (): never {
+			throw new \Error( 'callback broke' );
+		};
+		add_filter( 'mhmtemzilo_weekly_hours', $boom );
+		try {
+			$day  = array(
+				array(
+					'from' => '10:00',
+					'to'   => '11:00',
+				),
+			);
+			$days = array( $day, $day, array(), array(), array(), array(), array() );
+			$put  = $this->call( 'PUT', '/schedule', array( 'days' => $days ) );
+			$this->assertSame( 200, $put->get_status(), (string) wp_json_encode( $put->get_data() ) );
+			$this->assertSame( array(), self::data( $put )['outside_hours'] );
+			$this->assertSame( 0, self::data( $put )['affected'] );
+			$this->assertSame( $days, array_values( WeeklySchedule::load() ) );
+			$this->assert_one_callback_error( $logger );
+
+			$post = $this->call(
+				'POST',
+				'/exceptions',
+				array(
+					'date' => '2026-11-17',
+					'type' => 'closed',
+				)
+			);
+			$this->assertSame( 201, $post->get_status(), (string) wp_json_encode( $post->get_data() ) );
+			$this->assertSame( array(), self::data( $post )['outside_hours'] );
+			$this->assert_one_callback_error( $logger );
+
+			$delete = $this->call( 'DELETE', '/exceptions/' . self::data( $post )['id'] );
+			$this->assertSame( 200, $delete->get_status(), (string) wp_json_encode( $delete->get_data() ) );
+			$this->assertSame( array(), self::data( $delete )['outside_hours'] );
+			$this->assert_one_callback_error( $logger );
+		} finally {
+			remove_filter( 'mhmtemzilo_weekly_hours', $boom );
+			self::release_wc_log();
+		}
+	}
+
+	/**
+	 * Tek hata satırı; sonraki adım için günlük boşaltılır.
+	 *
+	 * @param \WC_Logger $logger Yakalayıcı.
+	 */
+	private function assert_one_callback_error( \WC_Logger $logger ): void {
+		$this->assertCount( 1, $logger->lines );
+		$this->assertSame( 'error', $logger->lines[0]['level'] );
+		$this->assertSame( 'mhm-temzilo', $logger->lines[0]['context']['source'] );
+		$this->assertStringContainsString( 'callback broke', $logger->lines[0]['message'] );
+		$logger->lines = array();
 	}
 
 	/**
