@@ -12,6 +12,7 @@ use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SlotTakenException;
+use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Support\Clock;
@@ -372,8 +373,9 @@ class BreakAtRunEndTest extends TemziloTestCase {
 	 * @param int      $buffer   Mola (dk).
 	 * @param string[] $times    Siparişin saatleri.
 	 * @param int|null $finished Tamamlanmış saatin sırası.
+	 * @param bool     $own      Saatler ürünün kendi saatleri mi (genel saatler o gün kapalı).
 	 */
-	public function test_admin_picker_matches_what_the_move_accepts( int $index, int $buffer, array $times = array( '10:00', '10:30', '11:00' ), ?int $finished = null ): void {
+	public function test_admin_picker_matches_what_the_move_accepts( int $index, int $buffer, array $times = array( '10:00', '10:30', '11:00' ), ?int $finished = null, bool $own = false ): void {
 		$this->rule( $buffer );
 		$week = array_fill(
 			0,
@@ -385,7 +387,10 @@ class BreakAtRunEndTest extends TemziloTestCase {
 				),
 			)
 		);
-		WeeklySchedule::save( $week );
+		WeeklySchedule::save( $own ? array() : $week );
+		if ( $own ) {
+			update_post_meta( self::P, OwnHours::META, wp_json_encode( $week ) );
+		}
 		$start = function () use ( $times, $finished ): array {
 			$ids = $this->book( $times );
 			if ( null !== $finished ) {
@@ -431,7 +436,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 	/**
 	 * Taşınan saatin sırası, mola, saatler, tamamlanmış saatin sırası.
 	 *
-	 * @return array<string,array{0:int,1:int,2?:string[],3?:int}>
+	 * @return array<string,array{0:int,1:int,2?:string[],3?:int|null,4?:bool}>
 	 */
 	public static function run_positions(): array {
 		return array(
@@ -448,6 +453,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 			'dar aralık'  => array( 1, 30, array( '10:00', '10:30' ) ),
 			'biten saat'  => array( 1, 15, array( '10:00', '10:30' ), 0 ),
 			'biten, uzak' => array( 1, 60, array( '10:00', '12:30' ), 0 ),
+			'kendi saati' => array( 1, 15, array( '10:00', '12:30' ), null, true ),
 		);
 	}
 

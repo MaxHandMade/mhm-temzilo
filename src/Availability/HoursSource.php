@@ -8,6 +8,7 @@
 namespace MhmTemzilo\Availability;
 
 use MhmTemzilo\Schedule\ExceptionRepository;
+use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\WeeklySchedule;
 
 defined( 'ABSPATH' ) || exit;
@@ -21,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 final class HoursSource {
 
 	/**
-	 * Haftalık düzen (0 = Pazartesi).
+	 * Genel haftalık düzen (0 = Pazartesi).
 	 *
 	 * @var array<int,list<array{from:string,to:string}>>
 	 */
@@ -55,9 +56,10 @@ final class HoursSource {
 	}
 
 	/**
-	 * Ürünün takvimdeki açık saatleri: mağazanın saatleri ve tarih istisnaları, varsa süzgeçlerin yanıtıyla.
+	 * Ürünün takvimdeki açık saatleri: hizmetin kendi saatleri, yoksa genel saatler; tarih istisnaları ve varsa süzgeçlerin
+	 * yanıtıyla. Kapalı gün ve saatler her hizmete uygulanır, ek saatler yalnız genel saatlerle çalışanlara.
 	 *
-	 * @param int $productId Ebeveyn ürün (0 = bilinmiyor).
+	 * @param int $productId Ebeveyn ürün, varyasyonda da (0 = bilinmiyor → genel saatler).
 	 * @param int $calendar  Takvim.
 	 */
 	public function for( int $productId, int $calendar ): OpenHours {
@@ -75,8 +77,9 @@ final class HoursSource {
 			'product_id' => $productId,
 			'calendar'   => $calendar,
 		);
-		$weekly  = $this->weekly; // Hizmetin kendi haftalık saatleri olursa yeri burasıdır: süzgeçler son sözü söyler.
-		return new OpenHours( self::weekly( $weekly, $context ), $this->exceptions( $context ), $this->fromDate, $this->toDate );
+		$own     = OwnHours::of( $productId );
+		$rows    = null === $own ? $this->exceptions : array_map( static fn( array $day ): array => array_values( array_filter( $day, static fn( array $e ): bool => 'open' !== $e['type'] ) ), $this->exceptions );
+		return new OpenHours( self::weekly( $own ?? $this->weekly, $context ), $this->exceptions( $rows, $context ), $this->fromDate, $this->toDate );
 	}
 
 	/**
@@ -100,12 +103,13 @@ final class HoursSource {
 	 * Aralığın istisnaları, `mhmtemzilo_date_exceptions`'tan geçmiş. Dizi olmayan yanıt yok sayılır; geçersiz ya da aralık
 	 * dışı kayıtlar tek tek atılır.
 	 *
-	 * @param array{product_id:int,calendar:int} $context Ürün ve takvim.
+	 * @param array<string,list<array<string,mixed>>> $exceptions Hizmete uygulanan istisnalar, yerel tarihe göre.
+	 * @param array{product_id:int,calendar:int}      $context    Ürün ve takvim.
 	 * @return array<string,list<array<string,mixed>>> Yerel tarih → istisnalar.
 	 */
-	private function exceptions( array $context ): array {
+	private function exceptions( array $exceptions, array $context ): array {
 		$list = array();
-		foreach ( $this->exceptions as $date => $rows ) {
+		foreach ( $exceptions as $date => $rows ) {
 			if ( $date < $this->fromDate || $date > $this->toDate ) {
 				continue;
 			}
@@ -127,7 +131,7 @@ final class HoursSource {
 			)
 		);
 		if ( $answer === $list || ! is_array( $answer ) ) {
-			return $this->exceptions;
+			return $exceptions;
 		}
 		$out = array();
 		foreach ( $answer as $entry ) {

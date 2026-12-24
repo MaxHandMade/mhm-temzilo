@@ -22,6 +22,7 @@ final class Plugin {
 		Db\Schema::register();
 		Product\ProductTab::register();
 		Product\CapacityNotice::register();
+		Product\HoursNotice::register();
 		Availability\RestController::register();
 		Checkout\StoreApiExtension::register();
 		Checkout\CheckoutFlow::register();

@@ -211,6 +211,37 @@ class SetupStatusTest extends TemziloTestCase {
 		$this->assertContains( $check['state'], array( 'ok', 'warn' ) );
 	}
 
+	/** Genel saatler boşken kendi saatleri olan randevulu ürün yeter; satıştan kaldırılmış ya da çöpteki ürün yetmez. */
+	public function test_own_hours_of_a_bookable_product_count_as_hours(): void {
+		$own = '[[],[{"from":"14:00","to":"18:00"}],[],[],[],[],[]]';
+		$id  = $this->product();
+		$this->block_checkout();
+		$this->assertSame( 'todo', SetupStatus::checks()['hours']['state'] );
+
+		update_post_meta( $id, '_mhmappt_hours', $own );
+		$check = SetupStatus::checks()['hours'];
+		$this->assertSame( array( 'ok', true ), array( $check['state'], $check['own_only'] ) );
+		$this->assertTrue( SetupStatus::isComplete() );
+
+		update_post_meta( $id, '_mhmappt_enabled', 'no' );
+		$check = SetupStatus::checks()['hours'];
+		$this->assertSame( 'todo', $check['state'] );
+		$this->assertArrayNotHasKey( 'own_only', $check );
+
+		update_post_meta( $id, '_mhmappt_enabled', 'yes' );
+		foreach ( array( '', '[]', '{oops', '[[],[],[],[],[],[],[]]' ) as $none ) {
+			update_post_meta( $id, '_mhmappt_hours', $none );
+			$this->assertSame( 'todo', SetupStatus::checks()['hours']['state'], 'açık günü yok: ' . $none );
+		}
+		update_post_meta( $id, '_mhmappt_hours', $own );
+		wp_trash_post( $id );
+		$this->assertSame( 'todo', SetupStatus::checks()['hours']['state'] );
+		wp_untrash_post( $id );
+
+		$this->hours();
+		$this->assertArrayNotHasKey( 'own_only', SetupStatus::checks()['hours'], 'genel saatler varken' );
+	}
+
 	public function test_draft_bookable_product_does_not_count(): void {
 		$this->product( 'draft' );
 		$this->assertSame( 'todo', SetupStatus::checks()['product']['state'] );

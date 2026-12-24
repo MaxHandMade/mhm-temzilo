@@ -7,10 +7,15 @@
 
 namespace MhmTemzilo\Product;
 
+use MhmTemzilo\Admin\Menu;
+use MhmTemzilo\Admin\RestController;
 use MhmTemzilo\Db\Schema;
+use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Reservation\Capacity;
 use MhmTemzilo\Reservation\ReservationRepository;
+use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\Rules;
+use MhmTemzilo\Schedule\WeeklySchedule;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -158,8 +163,23 @@ final class ProductTab {
 				'placeholder' => __( 'Leave empty to use the general policy.', 'mhm-temzilo' ),
 			)
 		);
+		self::render_hours();
 		self::render_customer_changes( $rules );
 		self::render_questions();
+		echo '</div>';
+	}
+
+	/**
+	 * "Working hours" (1.6.0): düzenleyicinin bağlama düğümü. Veri: `data-hours` hizmetin kendi haftası ('' = genel saatler),
+	 * `data-general` genel hafta, `data-schedule-url` Çalışma saatleri ekranı. Gizli `_mhmappt_hours_json` alanını düzenleyici
+	 * yazar: betik çalışmazsa alan gönderilmez ve kayıtlı saatler yerinde kalır.
+	 */
+	private static function render_hours(): void {
+		global $post;
+		$own = $post instanceof \WP_Post ? OwnHours::of( $post->ID ) : null;
+		echo '<div class="options_group">';
+		echo '<p class="form-field"><strong>' . esc_html__( 'Working hours', 'mhm-temzilo' ) . '</strong></p>';
+		echo '<div id="mhmtemzilo-hours-root" data-hours="' . esc_attr( null === $own ? '' : OwnHours::encode( $own ) ) . '" data-general="' . esc_attr( OwnHours::encode( WeeklySchedule::load() ) ) . '" data-schedule-url="' . esc_url( Menu::scheduleUrl() ) . '"></div>';
 		echo '</div>';
 	}
 
@@ -387,6 +407,16 @@ final class ProductTab {
 			}
 		}
 
+		// Çalışma saatleri: alan yoksa meta dokunulmaz; boş = genel saatler. Ham JSON `sanitize_text_field`'dan GEÇMEZ; yalnız doğrulanmış saatler yazılır.
+		if ( isset( $_POST['_mhmappt_hours_json'] ) ) {
+			$hours = OwnHours::fromField( wp_unslash( $_POST['_mhmappt_hours_json'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON; WeeklySchedule::validate() her saati yeniden kurar.
+			if ( is_wp_error( $hours ) ) {
+				$errors[] = self::hours_error( $hours );
+			} else {
+				$extra['hours'] = $hours;
+			}
+		}
+
 		if ( $errors ) {
 			if ( class_exists( 'WC_Admin_Meta_Boxes' ) ) {
 				foreach ( $errors as $e ) {
@@ -396,8 +426,9 @@ final class ProductTab {
 			return;
 		}
 
-		$capacity = '' === $cap ? 1 : (int) $cap;
-		$old_cap  = Capacity::forProduct( $post_id );
+		$capacity  = '' === $cap ? 1 : (int) $cap;
+		$old_cap   = Capacity::forProduct( $post_id );
+		$old_hours = OwnHours::of( $post_id );
 
 		self::commit(
 			$product,
@@ -417,6 +448,41 @@ final class ProductTab {
 			// Mevcut rezervasyonlara dokunulmaz; yalnız yöneticiyi uyarırız (ekran yenilenince bir kez gösterilir).
 			CapacityNotice::flag( ReservationRepository::slotsOverCapacity( $post_id, $capacity ) );
 		}
+		if ( OwnHours::of( $post_id ) !== $old_hours ) {
+			self::flag_outside_hours( $post_id );
+		}
+	}
+
+	/**
+	 * Saatleri değişen hizmetin yeni saatler dışında kalan randevularını uyarıya yazar; randevulara dokunulmaz.
+	 *
+	 * @param int $post_id Ürün.
+	 */
+	private static function flag_outside_hours( int $post_id ): void {
+		$count = 0;
+		$times = array();
+		foreach ( RestController::outside_hours( $post_id ) as $r ) {
+			++$count;
+			if ( $count <= HoursNotice::MAX_TIMES ) {
+				$times[] = Format::when( $r );
+			}
+		}
+		HoursNotice::flag( html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ), $count, $times );
+	}
+
+	/**
+	 * Saat alanının hatası, varsa gününün adıyla.
+	 *
+	 * @param \WP_Error $error Hata; günün hatası `day` verisini (0 = Pazartesi) taşır.
+	 */
+	private static function hours_error( \WP_Error $error ): string {
+		global $wp_locale;
+		$data = $error->get_error_data();
+		$name = is_array( $data ) && isset( $data['day'] )
+			? $wp_locale->get_weekday( ( (int) $data['day'] + 1 ) % 7 ) // WordPress haftası Pazarla (0) başlar.
+			: __( 'Working hours', 'mhm-temzilo' );
+		/* translators: 1: day of the week, or "Working hours"; 2: what is wrong, a full sentence. */
+		return sprintf( __( '%1$s: %2$s The Temzilo settings were not saved.', 'mhm-temzilo' ), $name, $error->get_error_message() );
 	}
 
 	/**
@@ -436,7 +502,7 @@ final class ProductTab {
 	 * Temzilo metalarını yazar (kaydetmez; değerler önceden doğrulanmış olmalı).
 	 *
 	 * `$v`: duration?:int (yoksa meta dokunulmaz), capacity?:int (yoksa meta dokunulmaz; 1–50'ye sıkıştırılır), min:int, max:int, pricing:'fixed'|'per_slot', location:string, lead:string, horizon:string,
-	 * policy:string, questions?:list (yoksa meta dokunulmaz), self_service?:''|'yes'|'no', cancel_cutoff?:string, reschedule_cutoff?:string (üçü yoksa meta dokunulmaz), sold_individually?:bool (verilmezse yalnız `fixed` iken true yapılır).
+	 * policy:string, questions?:list (yoksa meta dokunulmaz), hours?:array|null (yoksa meta dokunulmaz; null = genel saatler, meta silinir), self_service?:''|'yes'|'no', cancel_cutoff?:string, reschedule_cutoff?:string (üçü yoksa meta dokunulmaz), sold_individually?:bool (verilmezse yalnız `fixed` iken true yapılır).
 	 *
 	 * @param \WC_Product         $product Ürün.
 	 * @param array<string,mixed> $v       Değerler.
@@ -475,6 +541,11 @@ final class ProductTab {
 		if ( array_key_exists( 'questions', $v ) ) {
 			$product->update_meta_data( Questions::META, Questions::encode( (array) $v['questions'] ) );
 		}
+		if ( isset( $v['hours'] ) ) {
+			$product->update_meta_data( OwnHours::META, OwnHours::encode( $v['hours'] ) );
+		} elseif ( array_key_exists( 'hours', $v ) ) {
+			$product->delete_meta_data( OwnHours::META );
+		}
 		// Kendi kendine hizmet geçersiz kılmaları: anahtar verilmezse (sihirbaz) mevcut meta korunur; boş = genel kural.
 		if ( array_key_exists( 'self_service', $v ) ) {
 			$ss = (string) $v['self_service'];
@@ -499,7 +570,7 @@ final class ProductTab {
 	 */
 	private static function snapshot( \WC_Product $product ): array {
 		$out = array( 'sold_individually' => $product->get_sold_individually() ? '1' : '0' );
-		foreach ( array( 'enabled', 'duration', 'capacity', 'min_slots', 'max_slots', 'pricing', 'location', 'lead_hours', 'horizon_days', 'policy', 'self_service', 'cancel_cutoff_hours', 'reschedule_cutoff_hours', 'questions' ) as $k ) {
+		foreach ( array( 'enabled', 'duration', 'capacity', 'min_slots', 'max_slots', 'pricing', 'location', 'lead_hours', 'horizon_days', 'policy', 'self_service', 'cancel_cutoff_hours', 'reschedule_cutoff_hours', 'questions', 'hours' ) as $k ) {
 			$out[ $k ] = (string) $product->get_meta( '_mhmappt_' . $k );
 		}
 		return $out;

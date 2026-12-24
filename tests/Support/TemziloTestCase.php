@@ -86,6 +86,7 @@ abstract class TemziloTestCase extends WP_UnitTestCase {
 	public function tear_down(): void {
 		Clock::freeze( null );
 		delete_post_meta_by_key( '_mhmappt_capacity' );
+		delete_post_meta_by_key( '_mhmappt_hours' );
 		$this->truncate_tables();
 		$this->delete_action_scheduler_jobs();
 		$this->delete_created_content();

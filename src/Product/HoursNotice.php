@@ -1,0 +1,94 @@
+<?php
+/**
+ * Çalışma saati uyarısı: hizmetin saatleri ürün ekranında değişince yeni saatlerin dışında kalan gelecek randevular
+ * (iptal edilmez, aynen kalır) yöneticiye ürün düzenleme ekranında bir kez gösterilir.
+ *
+ * @package MhmTemzilo
+ */
+
+namespace MhmTemzilo\Product;
+
+use MhmTemzilo\Admin\Menu;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * `CapacityNotice` ile aynı yol: kayıt isteğinden yönlendirilen sayfaya kullanıcı başına kısa ömürlü transient. Kişisel veri
+ * taşımaz: yalnız hizmet adı, sayı ve saatler.
+ */
+final class HoursNotice {
+
+	/** Transient anahtar öneki (arkasına kullanıcı kimliği gelir). */
+	public const KEY_PREFIX = 'mhmappt_hours_warn_';
+
+	/** Gösterilen en çok saat. */
+	public const MAX_TIMES = 3;
+
+	/** Ömür (sn): kayıttan sonraki yönlendirmeyi karşılar. */
+	private const TTL = 300;
+
+	/**
+	 * Kancayı bağlar.
+	 */
+	public static function register(): void {
+		add_action( 'admin_notices', array( self::class, 'render' ) );
+	}
+
+	/**
+	 * Geçerli kullanıcı için uyarıyı işaretler.
+	 *
+	 * @param string   $service Hizmet adı.
+	 * @param int      $count   Yeni saatlerin dışında kalan randevu sayısı.
+	 * @param string[] $times   İlk saatler, okunur biçimde.
+	 */
+	public static function flag( string $service, int $count, array $times ): void {
+		$user = get_current_user_id();
+		if ( $user > 0 && $count > 0 ) {
+			set_transient(
+				self::KEY_PREFIX . $user,
+				array(
+					'service' => $service,
+					'count'   => $count,
+					'times'   => array_slice( $times, 0, self::MAX_TIMES ),
+				),
+				self::TTL
+			);
+		}
+	}
+
+	/**
+	 * Bekleyen uyarıyı (varsa) ürün düzenleme ekranında basar ve tüketir.
+	 */
+	public static function render(): void {
+		$user = get_current_user_id();
+		if ( $user <= 0 ) {
+			return;
+		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( null !== $screen && 'product' !== $screen->post_type ) {
+			return;
+		}
+		$notice = get_transient( self::KEY_PREFIX . $user );
+		if ( ! is_array( $notice ) || ! isset( $notice['service'], $notice['count'], $notice['times'] ) ) {
+			return;
+		}
+		delete_transient( self::KEY_PREFIX . $user );
+		$count = (int) $notice['count'];
+		$times = array_map( 'strval', (array) $notice['times'] );
+		printf(
+			'<div class="notice notice-warning is-dismissible"><p><strong>MHM Temzilo:</strong> %1$s %2$s</p><p>%3$s — <a href="%4$s">%5$s</a></p></div>',
+			esc_html(
+				sprintf(
+					/* translators: 1: number of bookings; 2: name of the service. */
+					_n( '%1$d booking for %2$s is outside the new hours.', '%1$d bookings for %2$s are outside the new hours.', $count, 'mhm-temzilo' ),
+					$count,
+					(string) $notice['service']
+				)
+			),
+			esc_html__( 'Bookings were not cancelled.', 'mhm-temzilo' ),
+			esc_html( implode( ' · ', $times ) . ( $count > count( $times ) ? ' …' : '' ) ),
+			esc_url( Menu::listUrl() ),
+			esc_html__( 'Open appointments', 'mhm-temzilo' )
+		);
+	}
+}

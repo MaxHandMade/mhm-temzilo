@@ -46,6 +46,7 @@ src/Privacy/Owner.php
 src/Privacy/Retention.php
 src/Product/BookableProduct.php
 src/Product/CapacityNotice.php
+src/Product/HoursNotice.php
 src/Product/ProductTab.php
 src/Product/Questions.php
 src/Reservation/Breaks.php
@@ -65,6 +66,7 @@ src/Reservation/SeatPolicy.php
 src/Reservation/SlotTakenException.php
 src/Reservation/UnitConflict.php
 src/Schedule/ExceptionRepository.php
+src/Schedule/OwnHours.php
 src/Schedule/Rules.php
 src/Schedule/WeeklySchedule.php
 src/SelfService/Access.php

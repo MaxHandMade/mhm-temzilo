@@ -100,6 +100,24 @@ class SetupRestTest extends TemziloTestCase {
 		$this->assertSame( 'publish', $cand['status'] );
 	}
 
+	/** Yalnız hizmete özel saatleri olan mağaza: denetim ve ürün listesi bunu söyler. */
+	public function test_own_hours_in_checks_and_products(): void {
+		$own     = $this->simple( 'Özel', true );
+		$general = $this->simple( 'Genel', true );
+		update_post_meta( $own, '_mhmappt_hours', '[[],[{"from":"14:00","to":"18:00"}],[],[],[],[],[]]' );
+		delete_option( \MhmTemzilo\Schedule\WeeklySchedule::OPTION );
+		$d = $this->fetch()->get_data();
+		$this->assertSame( array( 'ok', true ), array( $d['checks']['hours']['state'], $d['checks']['hours']['own_only'] ) );
+		$this->assertSame(
+			array(
+				$general => false,
+				$own     => true,
+			),
+			array_column( $d['products'], 'own_hours', 'id' )
+		);
+		$this->assertTrue( SetupRest::setupSummary()['checks']['hours']['own_only'] );
+	}
+
 	/** Rentiva T7 #4 sınıfı: sihirbaz durum kaydı yalnız bilinen anahtarları yazar; gövdedeki diğer anahtarlar depoya gitmez. */
 	public function test_save_state_drops_injected_keys(): void {
 		delete_option( \MhmTemzilo\Setup\SetupStatus::OPTION );

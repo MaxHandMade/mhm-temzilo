@@ -33,6 +33,7 @@ use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SeatPolicy;
 use MhmTemzilo\Reservation\SlotTakenException;
 use MhmTemzilo\Schedule\ExceptionRepository;
+use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Support\Clock;
@@ -835,10 +836,16 @@ final class RestController {
 	// ------------------------------------------------------------------------------------------------ çalışma saatleri
 
 	/**
-	 * GET /schedule → {days: 7 × list<{from,to}>} (0 = Pazartesi).
+	 * GET /schedule → {days: 7 × list<{from,to}>, services} (0 = Pazartesi). `services`: genel saatlerin etkilemediği,
+	 * kendi saatleri olan hizmetler (`OwnHours::services()`).
 	 */
 	public static function get_schedule(): \WP_REST_Response {
-		return new \WP_REST_Response( array( 'days' => array_values( WeeklySchedule::load() ) ) );
+		return new \WP_REST_Response(
+			array(
+				'days'     => array_values( WeeklySchedule::load() ),
+				'services' => OwnHours::services(),
+			)
+		);
 	}
 
 	/**
@@ -854,10 +861,11 @@ final class RestController {
 		if ( is_wp_error( $saved ) ) {
 			return self::bad_request( $saved );
 		}
-		$outside = self::outside_hours();
+		$outside = self::outside_ids();
 		return new \WP_REST_Response(
 			array(
 				'days'          => array_values( WeeklySchedule::load() ),
+				'services'      => OwnHours::services(),
 				'outside_hours' => $outside,
 				'affected'      => count( $outside ),
 			)
@@ -969,7 +977,7 @@ final class RestController {
 				$row = $e;
 			}
 		}
-		return new \WP_REST_Response( $row + array( 'outside_hours' => self::outside_hours() ), 201 );
+		return new \WP_REST_Response( $row + array( 'outside_hours' => self::outside_ids() ), 201 );
 	}
 
 	/**
@@ -991,7 +999,7 @@ final class RestController {
 			array(
 				'deleted'       => true,
 				'id'            => $id,
-				'outside_hours' => self::outside_hours(),
+				'outside_hours' => self::outside_ids(),
 			)
 		);
 	}
@@ -1230,13 +1238,27 @@ final class RestController {
 	}
 
 	/**
-	 * Şimdiden sonraki etkin randevulardan çalışma saatleri dışında kalanların kimlikleri. Tavan yok: satırlar sayfa sayfa
-	 * (`mhmtemzilo_outside_hours_batch`, vars. 500) gezilir; haftalık düzen ve bugünden sonraki istisnalar bir kez okunur,
-	 * her sayfa kendi günlerine daraltılır.
+	 * `outside_hours()` randevularının kimlikleri.
 	 *
 	 * @return list<int>
 	 */
-	private static function outside_hours(): array {
+	private static function outside_ids(): array {
+		$out = array();
+		foreach ( self::outside_hours() as $r ) {
+			$out[] = $r->id;
+		}
+		return $out;
+	}
+
+	/**
+	 * Şimdiden sonraki etkin randevulardan, hizmetinin çalışma saatleri dışında kalanlar (artan). Tavan yok: satırlar sayfa
+	 * sayfa (`mhmtemzilo_outside_hours_batch`, vars. 500) gezilir; genel saatler ve bugünden sonraki istisnalar bir kez
+	 * okunur, her sayfa kendi günlerine daraltılır ve hizmetlerinin saatlerini tek seferde okur.
+	 *
+	 * @param int|null $product_id Yalnız bu ebeveyn ürün (null = bütün hizmetler).
+	 * @return \Generator<int,Reservation>
+	 */
+	public static function outside_hours( ?int $product_id = null ): \Generator {
 		$tz     = wp_timezone();
 		$source = new HoursSource( Clock::now()->setTimezone( $tz )->modify( '-1 day' )->format( 'Y-m-d' ), '9999-12-31' );
 		/**
@@ -1245,25 +1267,25 @@ final class RestController {
 		 * @param int $batch Sayfa boyu.
 		 */
 		$batch = max( 1, (int) apply_filters( 'mhmtemzilo_outside_hours_batch', 500 ) );
-		$out   = array();
 		$after = null;
 		$id    = 0;
 		do {
-			$page = ReservationRepository::upcomingActive( $batch, $after, $id );
+			$page = ReservationRepository::upcomingActive( $batch, $after, $id, $product_id );
 			if ( ! $page ) {
 				break;
 			}
+			// Ürün başına ayrı sorgu olmasın: her hizmetin saatleri `for()` içinde kendi metasından okunur.
+			_prime_post_caches( array_values( array_unique( array_map( static fn( Reservation $r ): int => $r->productId, $page ) ) ), false, true );
 			$hours = $source->narrow( $page[0]->startsAt->setTimezone( $tz )->format( 'Y-m-d' ), $page[ count( $page ) - 1 ]->startsAt->setTimezone( $tz )->format( 'Y-m-d' ) );
 			foreach ( $page as $r ) {
 				if ( ! SlotCalculator::withinOpenHours( $r->startsAt, self::minutes( $r ), $hours->for( $r->productId, $r->resourceId ) ) ) {
-					$out[] = $r->id;
+					yield $r;
 				}
 				$after = $r->startsAt;
 				$id    = $r->id;
 			}
 			$full = count( $page ) === $batch;
 		} while ( $full );
-		return $out;
 	}
 
 	/**

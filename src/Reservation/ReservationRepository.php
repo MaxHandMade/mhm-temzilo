@@ -1368,18 +1368,20 @@ final class ReservationRepository {
 	 * @param int                     $limit      Sayfa boyu.
 	 * @param \DateTimeImmutable|null $afterStart Önceki sayfanın son başlangıcı (null = ilk sayfa).
 	 * @param int                     $afterId    Önceki sayfanın son kimliği.
+	 * @param int|null                $productId  Yalnız bu ebeveyn ürünün randevuları (null = hepsi).
 	 * @return list<Reservation>
 	 */
-	public static function upcomingActive( int $limit = 500, ?\DateTimeImmutable $afterStart = null, int $afterId = 0 ): array {
+	public static function upcomingActive( int $limit = 500, ?\DateTimeImmutable $afterStart = null, int $afterId = 0, ?int $productId = null ): array {
 		global $wpdb;
-		$res    = Schema::table( 'reservations' );
-		$now    = Clock::now()->setTimezone( new \DateTimeZone( 'UTC' ) )->format( self::FMT );
-		$active = implode( ',', self::ACTIVE );
+		$res     = Schema::table( 'reservations' );
+		$now     = Clock::now()->setTimezone( new \DateTimeZone( 'UTC' ) )->format( self::FMT );
+		$active  = implode( ',', self::ACTIVE );
+		$product = $productId ?? 0; // 0 = bütün ürünler.
 		if ( null === $afterStart ) {
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE FIND_IN_SET(status, %s) AND starts_at >= %s AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) ORDER BY starts_at ASC, id ASC LIMIT %d", $res, $active, $now, $now, max( 1, $limit ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE FIND_IN_SET(status, %s) AND starts_at >= %s AND ( 0 = %d OR product_id = %d ) AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) ORDER BY starts_at ASC, id ASC LIMIT %d", $res, $active, $now, $product, $product, $now, max( 1, $limit ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
 		} else {
 			$after = $afterStart->setTimezone( new \DateTimeZone( 'UTC' ) )->format( self::FMT );
-			$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE FIND_IN_SET(status, %s) AND starts_at >= %s AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) AND ( starts_at > %s OR ( starts_at = %s AND id > %d ) ) ORDER BY starts_at ASC, id ASC LIMIT %d", $res, $active, $now, $now, $after, $after, $afterId, max( 1, $limit ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
+			$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE FIND_IN_SET(status, %s) AND starts_at >= %s AND ( 0 = %d OR product_id = %d ) AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) AND ( starts_at > %s OR ( starts_at = %s AND id > %d ) ) ORDER BY starts_at ASC, id ASC LIMIT %d", $res, $active, $now, $product, $product, $now, $after, $after, $afterId, max( 1, $limit ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
 		}
 		return self::hydrate( $rows );
 	}

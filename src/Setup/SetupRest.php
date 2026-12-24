@@ -10,6 +10,7 @@ namespace MhmTemzilo\Setup;
 use MhmTemzilo\Admin\Menu;
 use MhmTemzilo\Admin\RestController;
 use MhmTemzilo\Product\BookableProduct;
+use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Schedule\WeeklySchedule;
 
@@ -145,6 +146,7 @@ final class SetupRest {
 			'permalink'   => (string) get_permalink( $id ),
 			'price'       => self::editablePrice( $product ),
 			'type'        => $product->get_type(),
+			'own_hours'   => null !== OwnHours::of( $id ),
 		);
 	}
 

@@ -51,6 +51,17 @@ class CallSiteTest extends WP_UnitTestCase {
 		}
 	}
 
+	/** Hizmetin kendi saatlerini saat hesaplayanlardan yalnız kaynak okur; kalan okuyucular ekran verisidir. */
+	public function test_only_hours_source_reads_the_own_hours(): void {
+		$found = array();
+		foreach ( self::sources() as $file => $code ) {
+			if ( self::uses( $code, array( 'OwnHours::of', 'OwnHours::parse' ) ) ) {
+				$found[] = $file;
+			}
+		}
+		$this->assertSame( array( 'Availability/HoursSource.php', 'Product/ProductTab.php', 'Setup/SetupRest.php' ), $found );
+	}
+
 	/** Takvim her çağrıda verilir: unutulan bir çağrı sessizce 1. takvime bakmasın. */
 	public function test_no_fixed_calendar(): void {
 		foreach ( self::sources() as $file => $code ) {

@@ -973,6 +973,56 @@ class RestControllerTest extends TemziloTestCase {
 		);
 	}
 
+	/** Kendi saatleri olan hizmetler: ada göre, yalnız randevulu ve çöpte olmayanlar. */
+	public function test_schedule_lists_services_with_own_hours(): void {
+		$get = self::data( $this->call( 'GET', '/schedule' ) );
+		$this->assertSame( array( 'days', 'services' ), array_keys( $get ) );
+		$this->assertSame( array(), $get['services'] );
+
+		$own  = '[[],[{"from":"14:00","to":"18:00"}],[],[],[],[],[]]';
+		$make = function ( string $name, array $meta ) use ( $own ): int {
+			$id = $this->bookable( $meta + array( '_mhmappt_hours' => $own ) );
+			wp_update_post(
+				array(
+					'ID'         => $id,
+					'post_title' => $name,
+				)
+			);
+			return $id;
+		};
+		$make( 'Kapalı hizmet', array( '_mhmappt_enabled' => 'no' ) );
+		$make( 'Genel hizmet', array( '_mhmappt_hours' => '' ) );
+		$make( 'Bozuk hizmet', array( '_mhmappt_hours' => '[]' ) );
+		wp_trash_post( $make( 'Çöpteki hizmet', array() ) );
+		$second = $make( 'Yüz bakımı', array() );
+		$first  = $make( 'Ders & atölye', array() );
+		wp_update_post(
+			array(
+				'ID'          => $first,
+				'post_status' => 'draft',
+			)
+		);
+
+		$expected = array(
+			array(
+				'id'       => $first,
+				'name'     => 'Ders & atölye',
+				'days'     => json_decode( $own, true ),
+				'edit_url' => admin_url( 'post.php?post=' . $first . '&action=edit#mhmtemzilo_product_data' ),
+			),
+			array(
+				'id'       => $second,
+				'name'     => 'Yüz bakımı',
+				'days'     => json_decode( $own, true ),
+				'edit_url' => admin_url( 'post.php?post=' . $second . '&action=edit#mhmtemzilo_product_data' ),
+			),
+		);
+		$this->assertSame( $expected, self::data( $this->call( 'GET', '/schedule' ) )['services'] );
+		$put = self::data( $this->call( 'PUT', '/schedule', array( 'days' => $get['days'] ) ) );
+		$this->assertSame( array( 'days', 'services', 'outside_hours', 'affected' ), array_keys( $put ) );
+		$this->assertSame( $expected, $put['services'] );
+	}
+
 	/**
 	 * Review Focus 5: a schedule change that leaves booked appointments outside the open hours is not blocked; the
 	 * bookings are kept and `affected` counts the upcoming confirmed and held ones (held rows are confirmed on payment

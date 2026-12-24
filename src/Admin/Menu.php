@@ -354,7 +354,7 @@ final class Menu {
 			$data['setupLinks'] = array(
 				'wizard'   => self::setupUrl( 0 ),
 				'product'  => self::setupUrl( 3 ),
-				'schedule' => admin_url( 'admin.php?page=' . self::SCHEDULE_SLUG ),
+				'schedule' => self::scheduleUrl(),
 				'products' => admin_url( 'edit.php?post_type=product' ),
 			);
 		}
@@ -378,7 +378,7 @@ final class Menu {
 			);
 		}
 		if ( 'setup' === $bundle ) {
-			$data['scheduleUrl'] = admin_url( 'admin.php?page=' . self::SCHEDULE_SLUG );
+			$data['scheduleUrl'] = self::scheduleUrl();
 			$data['settingsUrl'] = admin_url( 'admin.php?page=' . self::SETTINGS_SLUG );
 		}
 		/**
@@ -421,6 +421,11 @@ final class Menu {
 			);
 		}
 		return $out;
+	}
+
+	/** Çalışma saatleri sayfasının adresi. */
+	public static function scheduleUrl(): string {
+		return admin_url( 'admin.php?page=' . self::SCHEDULE_SLUG );
 	}
 
 	/** Randevular listesi adresi. */
