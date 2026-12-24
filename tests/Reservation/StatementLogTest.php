@@ -1,7 +1,10 @@
 <?php
 /**
  * Yeni ayarların hiçbirini kullanmayan mağazada yazma yolları 1.5.2'deki gibi çalışır: aynı adlı kilitler aynı sırayla, aynı
- * ifadeler aynı sırayla. Kayıttan tek izinli sapma `StatementLog::ALLOWED_READS`'teki okumalardır.
+ * ifadeler aynı sırayla. İzinli sapmalar yalnız `StatementLog::ALLOWED_READS` ve `ALLOWED_CHANGES`'tedir.
+ *
+ * E-posta gönderen akışlarda COMMIT'ten sonraki düz okumalar WooCommerce'in e-posta kancalarını kaç kez çalıştırdığına bağlıdır:
+ * yeni bir WC sürümü testi kırmızıya çevirirse önce oraya bakılır.
  *
  * Kayıt: MHMTEMZILO_RECORD_FIXTURE=1 (yalnız 1.5.2 davranışındaki kodda). Akışlara yalnız REST uçlarından,
  * `CheckoutFlow`'dan ve WooCommerce sipariş olaylarından girilir.
@@ -35,6 +38,8 @@ class StatementLogTest extends TemziloTestCase {
 		'checkout_claim',
 		'checkout_claim_joins_group',
 		'checkout_claim_replaces_session_draft',
+		'checkout_claim_over_lapsed_hold',
+		'checkout_claim_sweeps_lapsed_seat',
 		'order_pay_reused',
 		'order_pay_not_reusable',
 		'admin_add',
@@ -63,12 +68,20 @@ class StatementLogTest extends TemziloTestCase {
 	 */
 	private array $gateways_before = array();
 
+	/**
+	 * Test öncesi oturum müşterisi.
+	 *
+	 * @var mixed
+	 */
+	private $session_before;
+
 	private StatementLog $log;
 
 	public function set_up(): void {
 		parent::set_up();
 		$this->core_options    = DefaultsSeed::core_options();
 		$this->gateways_before = WC()->payment_gateways()->payment_gateways;
+		$this->session_before  = self::session_customer()->getValue( WC()->session );
 		$this->set_up_checkout();
 		update_option( 'time_format', 'H:i' );
 		$this->log = new StatementLog( $GLOBALS['wpdb']->prefix, DefaultsSeed::MONDAY );
@@ -78,6 +91,7 @@ class StatementLogTest extends TemziloTestCase {
 		$this->log->stop();
 		wp_set_current_user( 0 );
 		$this->tear_down_checkout();
+		self::session_customer()->setValue( WC()->session, $this->session_before );
 		WC()->payment_gateways()->payment_gateways = $this->gateways_before;
 		DefaultsSeed::restore_core_options( $this->core_options );
 		parent::tear_down();
@@ -107,7 +121,7 @@ class StatementLogTest extends TemziloTestCase {
 		$recorded = DefaultsSeed::recorded( self::FILE );
 		$this->assertNotNull( $recorded, self::FILE . ' yok' );
 		$this->assertObjectHasProperty( $flow, $recorded );
-		$this->assertSame( '', StatementLog::compare( $recorded->$flow, $lines ), $flow );
+		$this->assertSame( '', StatementLog::compare( $flow, $recorded->$flow, $lines ), $flow );
 	}
 
 	// ------------------------------------------------------------------------------------------------ akışlar
@@ -118,6 +132,7 @@ class StatementLogTest extends TemziloTestCase {
 		$product = DefaultsSeed::product( 1 );
 		$lines   = $this->logged( fn() => $this->buy( $product, array( self::T1000, self::T1030 ) ) );
 		$this->assertSame( array( '07-14 10:00 held/pending units 2 seat 1', '07-14 10:30 held/pending units 3 seat 1' ), DefaultsSeed::summary() );
+		$this->assertSame( array( '2031-07-07 06:45:00', '2031-07-07 06:45:00' ), array_column( DefaultsSeed::rows(), 'hold_expires_at' ), 'kart: 45 dakika' );
 		return $lines;
 	}
 
@@ -144,6 +159,44 @@ class StatementLogTest extends TemziloTestCase {
 		);
 		$this->assertNotSame( $first, $second );
 		$this->assertSame( array( '07-14 10:00 superseded/pending units 0 seat -' ), DefaultsSeed::summary( $first ) );
+		$this->assertSame( array( '07-14 10:00 held/pending units 3 seat 1' ), DefaultsSeed::summary( $second ) );
+		return $lines;
+	}
+
+	/** Başka müşterinin süresi dolmuş ama henüz bırakılmamış tutması aynı koltukta durur: yeni alım onu düşürüp saati alır. */
+	private function flow_checkout_claim_over_lapsed_hold(): array {
+		DefaultsSeed::shop( 15 );
+		$product = DefaultsSeed::product( 1 );
+		$lapsed  = $this->buy( $product, array( self::T1000 ) );
+		$this->next_customer_after_an_hour();
+		$this->assertSame( array( '07-14 10:00 held/pending units 3 seat 1' ), DefaultsSeed::summary( $lapsed ), 'tutma hâlâ duruyor' );
+		$second = 0;
+		$lines  = $this->logged(
+			function () use ( $product, &$second ): void {
+				$second = $this->buy( $product, array( self::T1000 ) );
+			}
+		);
+		$this->assertSame( array( '07-14 10:00 expired/pending units 0 seat -' ), DefaultsSeed::summary( $lapsed ) );
+		$this->assertSame( array( '07-14 10:00 held/pending units 3 seat 1' ), DefaultsSeed::summary( $second ) );
+		return $lines;
+	}
+
+	/** Grupta süresi dolmuş tutma ikinci koltukta, yeni alım boşalmış birinciyi alır: tutma yine de düşer. */
+	private function flow_checkout_claim_sweeps_lapsed_seat(): array {
+		DefaultsSeed::shop( 15 );
+		$product = DefaultsSeed::product( 5 );
+		$first   = DefaultsSeed::manual( $product, self::T1000 );
+		$lapsed  = $this->buy( $product, array( self::T1000 ) );
+		DefaultsSeed::admin( 'POST', "/appointments/{$first}/status", array( 'status' => 'cancelled' ) );
+		$this->next_customer_after_an_hour();
+		$this->assertSame( array( '07-14 10:00 held/pending units 3 seat 2' ), DefaultsSeed::summary( $lapsed ), 'tutma hâlâ duruyor' );
+		$second = 0;
+		$lines  = $this->logged(
+			function () use ( $product, &$second ): void {
+				$second = $this->buy( $product, array( self::T1000 ) );
+			}
+		);
+		$this->assertSame( array( '07-14 10:00 expired/pending units 0 seat -' ), DefaultsSeed::summary( $lapsed ) );
 		$this->assertSame( array( '07-14 10:00 held/pending units 3 seat 1' ), DefaultsSeed::summary( $second ) );
 		return $lines;
 	}
@@ -175,6 +228,8 @@ class StatementLogTest extends TemziloTestCase {
 			),
 			DefaultsSeed::summary( $order )
 		);
+		$live = array_filter( DefaultsSeed::rows( $order ), static fn( array $r ): bool => 'held' === $r['status'] );
+		$this->assertSame( array( '2031-07-08 06:00:00', '2031-07-08 06:00:00' ), array_column( $live, 'hold_expires_at' ), 'havale: 24 saat, eski kart süresi değil' );
 		return $lines;
 	}
 
@@ -337,6 +392,20 @@ class StatementLogTest extends TemziloTestCase {
 		return (int) $res->get_data()['order_id'];
 	}
 
+	/** Bir saat geçer (kart tutmasının süresi dolar, işi koşmaz) ve sıra başka oturumla başka adresten gelen müşteridedir. */
+	private function next_customer_after_an_hour(): void {
+		Clock::freeze( new \DateTimeImmutable( '2031-07-07T07:00:00Z' ) );
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.80';
+		self::session_customer()->setValue( WC()->session, 'statement-log-next' );
+		WC()->session->set( 'store_api_draft_order', null );
+		WC()->session->set( 'order_awaiting_payment', null );
+	}
+
+	/** Oturumun müşteri kimliği (`CheckoutFlow::sessionHash()` bunu özetler; WooCommerce ayarlayıcı sunmaz). */
+	private static function session_customer(): \ReflectionProperty {
+		return new \ReflectionProperty( \WC_Session::class, '_customer_id' );
+	}
+
 	/**
 	 * Var olan siparişin ödeme sayfası (Store API `/checkout/{id}`).
 	 *
@@ -463,19 +532,19 @@ class StatementLogTest extends TemziloTestCase {
 	/** Fazla, eksik ve yer değiştirmiş ifade ayrı ayrı yakalanır; başka satıra ya da saate yazan ifade de. */
 	public function test_comparison_detects_every_deviation(): void {
 		$expected = self::trace( self::SAMPLE );
-		$this->assertSame( '', StatementLog::compare( $expected, $expected ) );
+		$this->assertSame( '', StatementLog::compare( 'flow', $expected, $expected ) );
 
 		$extra = self::SAMPLE;
 		array_splice( $extra, 4, 0, array( 'SELECT resource_id FROM `pfx_mhmappt_reservations` WHERE id = 7' ) );
-		$this->assertStringStartsWith( 'satır 5 ', StatementLog::compare( $expected, self::trace( $extra ) ), 'fazla' );
+		$this->assertStringStartsWith( 'satır 5 ', StatementLog::compare( 'flow', $expected, self::trace( $extra ) ), 'fazla' );
 
 		$last = array_merge( self::SAMPLE, array( 'DELETE FROM `pfx_mhmappt_occupancy` WHERE `reservation_id` = 8' ) );
-		$this->assertStringStartsWith( 'satır 11 ', StatementLog::compare( $expected, self::trace( $last ) ), 'sonda fazla' );
+		$this->assertStringStartsWith( 'satır 11 ', StatementLog::compare( 'flow', $expected, self::trace( $last ) ), 'sonda fazla' );
 
 		$missing = self::SAMPLE;
 		array_splice( $missing, 5, 1 );
-		$this->assertStringStartsWith( 'satır 6 ', StatementLog::compare( $expected, self::trace( $missing ) ), 'eksik' );
-		$this->assertStringStartsWith( 'satır 10 ', StatementLog::compare( $expected, self::trace( array_slice( self::SAMPLE, 0, 9 ) ) ), 'sonda eksik' );
+		$this->assertStringStartsWith( 'satır 6 ', StatementLog::compare( 'flow', $expected, self::trace( $missing ) ), 'eksik' );
+		$this->assertStringStartsWith( 'satır 10 ', StatementLog::compare( 'flow', $expected, self::trace( array_slice( self::SAMPLE, 0, 9 ) ) ), 'sonda eksik' );
 
 		foreach ( array(
 			'adlı kilitler' => array( 0, 1 ),
@@ -484,7 +553,7 @@ class StatementLogTest extends TemziloTestCase {
 			$swapped       = self::SAMPLE;
 			$swapped[ $a ] = self::SAMPLE[ $b ];
 			$swapped[ $b ] = self::SAMPLE[ $a ];
-			$this->assertStringStartsWith( 'satır ' . ( $a + 1 ) . ' ', StatementLog::compare( $expected, self::trace( $swapped ) ), "ters sırada {$what}" );
+			$this->assertStringStartsWith( 'satır ' . ( $a + 1 ) . ' ', StatementLog::compare( 'flow', $expected, self::trace( $swapped ) ), "ters sırada {$what}" );
 		}
 
 		foreach ( array(
@@ -492,24 +561,68 @@ class StatementLogTest extends TemziloTestCase {
 			'öbür kaynak' => array( 'resource_id = 1', 'resource_id = 2' ),
 			'öbür saat'   => array( '09:00:00', '09:15:00' ),
 		) as $what => [ $from, $to ] ) {
-			$this->assertStringStartsWith( 'satır 6 ', StatementLog::compare( $expected, self::trace( str_replace( $from, $to, self::SAMPLE ) ) ), $what );
+			$this->assertStringStartsWith( 'satır 6 ', StatementLog::compare( 'flow', $expected, self::trace( str_replace( $from, $to, self::SAMPLE ) ) ), $what );
 		}
 	}
 
-	/** İzinli düz okuma yok sayılır; aynı kalıba uyan kilitli okuma ya da yazma sayılmaz. */
+	/**
+	 * Başına ifadeler eklenmiş örneğin izi.
+	 *
+	 * @param string ...$queries Ham ifadeler.
+	 * @return list<string>
+	 */
+	private static function sample_after( string ...$queries ): array {
+		return self::trace( array_merge( $queries, self::SAMPLE ) );
+	}
+
+	/** İzinli düz okuma yalnız kendi akışında ve verilen sayıda geçer; aynı kalıba uyan kilitli okuma ya da yazma hiç geçmez. */
 	public function test_comparison_ignores_only_allowed_plain_reads(): void {
 		$expected = self::trace( self::SAMPLE );
-		$with     = static function ( string $query ): array {
-			$queries = self::SAMPLE;
-			array_unshift( $queries, $query );
-			return self::trace( $queries );
-		};
-		$allowed  = array( '/resource_id .*mhmappt_reservations/' );
+		$allowed  = array( 'flow' => array( array( '/resource_id .*mhmappt_reservations/', 2 ) ) );
 		$read     = 'SELECT resource_id FROM `pfx_mhmappt_reservations` WHERE id = 8';
 
-		$this->assertSame( '', StatementLog::compare( $expected, $with( $read ), $allowed ) );
-		$this->assertNotSame( '', StatementLog::compare( $expected, $with( $read ), array() ), 'listede yok' );
-		$this->assertNotSame( '', StatementLog::compare( $expected, $with( $read . ' FOR UPDATE' ), $allowed ), 'kilitli okuma' );
-		$this->assertNotSame( '', StatementLog::compare( $expected, $with( 'UPDATE `pfx_mhmappt_occupancy` SET resource_id = 2 WHERE reservation_id IN (SELECT id FROM `pfx_mhmappt_reservations`)' ), $allowed ), 'yazma' );
+		$this->assertSame( '', StatementLog::compare( 'flow', $expected, $expected, $allowed ), 'izin zorunluluk değildir' );
+		$this->assertSame( '', StatementLog::compare( 'flow', $expected, self::sample_after( $read ), $allowed ) );
+		$this->assertSame( '', StatementLog::compare( 'flow', $expected, self::sample_after( $read, $read ), $allowed ) );
+		$this->assertNotSame( '', StatementLog::compare( 'flow', $expected, self::sample_after( $read, $read, $read ), $allowed ), 'bir kez fazla' );
+		$this->assertNotSame( '', StatementLog::compare( 'other', $expected, self::sample_after( $read ), $allowed ), 'başka akış' );
+		$this->assertNotSame( '', StatementLog::compare( 'flow', $expected, self::sample_after( $read ), array() ), 'listede yok' );
+		$this->assertNotSame( '', StatementLog::compare( 'flow', $expected, self::sample_after( $read . ' FOR UPDATE' ), $allowed ), 'kilitli okuma' );
+		$this->assertNotSame( '', StatementLog::compare( 'flow', $expected, self::sample_after( 'UPDATE `pfx_mhmappt_occupancy` SET resource_id = 2 WHERE reservation_id IN (SELECT id FROM `pfx_mhmappt_reservations`)' ), $allowed ), 'yazma' );
+
+		// Kalıp kayıtlı bir okumaya da uyuyorsa o okumanın kendisi yine yerinde olmalıdır.
+		$recorded = self::sample_after( $read );
+		$this->assertSame( '', StatementLog::compare( 'flow', $recorded, self::sample_after( $read, $read, $read ), $allowed ) );
+		$this->assertNotSame( '', StatementLog::compare( 'flow', $recorded, $expected, $allowed ), 'kayıtlı okuma eksik' );
+	}
+
+	/** İzinli değişiklik yalnız kendi akışında, tam metniyle, kayıttaki yerinde ve bir kez geçer; yazma ve kilitli okuma hiç geçmez. */
+	public function test_comparison_accepts_only_exact_changes_in_place(): void {
+		$old      = 'SELECT product_id FROM `pfx_mhmappt_reservations` GROUP BY product_id';
+		$new      = 'SELECT product_id, resource_id FROM `pfx_mhmappt_reservations` GROUP BY product_id, resource_id';
+		$swap     = static fn( string $from, string $to ): array => array( 'flow' => array( array( self::trace( array( $from ) )[0], self::trace( array( $to ) )[0] ) ) );
+		$allowed  = $swap( $old, $new );
+		$expected = self::sample_after( $old );
+		$last     = static fn( string $query ): array => self::trace( array_merge( self::SAMPLE, array( $query ) ) );
+
+		$this->assertSame( '', StatementLog::compare( 'flow', $expected, $expected, array(), $allowed ), 'izin zorunluluk değildir' );
+		$this->assertSame( '', StatementLog::compare( 'flow', $expected, self::sample_after( $new ), array(), $allowed ) );
+		$this->assertNotSame( '', StatementLog::compare( 'other', $expected, self::sample_after( $new ), array(), $allowed ), 'başka akış' );
+		$this->assertNotSame( '', StatementLog::compare( 'flow', $expected, self::sample_after( $new ), array(), array() ), 'listede yok' );
+		$this->assertNotSame( '', StatementLog::compare( 'flow', $expected, self::sample_after( $new . ' LIMIT 1' ), array(), $allowed ), 'başka metin' );
+		$this->assertNotSame( '', StatementLog::compare( 'flow', $expected, $last( $new ), array(), $allowed ), 'başka yer' );
+		$this->assertNotSame( '', StatementLog::compare( 'flow', $expected, self::sample_after( $old, $new ), array(), $allowed ), 'eskisinin yanında' );
+		$this->assertNotSame( '', StatementLog::compare( 'flow', $expected, self::trace( self::SAMPLE ), array(), $allowed ), 'satır yok' );
+		$this->assertNotSame( '', StatementLog::compare( 'flow', self::sample_after( $old, $old ), self::sample_after( $new, $new ), array(), $allowed ), 'ikinci kez' );
+
+		foreach ( array(
+			'yazma'         => array( self::SAMPLE[5], str_replace( 'resource_id = 1', 'resource_id = 2', self::SAMPLE[5] ) ),
+			'kilitli okuma' => array( self::SAMPLE[3], str_replace( 'SELECT *', 'SELECT id', self::SAMPLE[3] ) ),
+			'kilit kalktı'  => array( self::SAMPLE[3], str_replace( ' FOR UPDATE', '', self::SAMPLE[3] ) ),
+		) as $what => [ $from, $to ] ) {
+			$changed = self::trace( str_replace( $from, $to, self::SAMPLE ) );
+			$this->assertNotSame( self::trace( self::SAMPLE ), $changed, $what );
+			$this->assertNotSame( '', StatementLog::compare( 'flow', self::trace( self::SAMPLE ), $changed, array(), $swap( $from, $to ) ), $what );
+		}
 	}
 }

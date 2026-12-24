@@ -16,12 +16,20 @@ namespace MhmTemzilo\Tests\Support;
 final class StatementLog {
 
 	/**
-	 * Kayıttan sonra eklenmesine izin verilen okumalar (normalleştirilmiş ifadeye uygulanan düzenli ifadeler). Yalnız düz SELECT
-	 * eşleşir; kilit, yazma ve `FOR UPDATE` hiçbir zaman. Her girdi, nedenini söyleyen bir yorum taşır.
+	 * Kayıttan sonra eklenmesine izin verilen okumalar: akış → [ düzenli ifade, en çok kaç kez ]. İfade normalleştirilmiş satıra
+	 * uygulanır. Yalnız düz SELECT eşleşir; kilit, yazma ve `FOR UPDATE` hiçbir zaman. Her girdi, nedenini söyleyen bir yorum taşır.
 	 *
-	 * @var list<string>
+	 * @var array<string,list<array{0:string,1:int}>>
 	 */
 	public const ALLOWED_READS = array();
+
+	/**
+	 * Metni değişebilen kayıtlı okumalar: akış → [ kayıttaki satır, yeni satır ], ikisi de tam metin. Yeni satır kayıttakinin
+	 * yerinde durmalıdır ve her girdi bir kez kullanılır. Yalnız düz SELECT; her girdi, nedenini söyleyen bir yorum taşır.
+	 *
+	 * @var array<string,list<array{0:string,1:string}>>
+	 */
+	public const ALLOWED_CHANGES = array();
 
 	/** Kimlik sütunu → yer tutucu adı. `id` satırın tablosuna göre adlandırılır. */
 	private const ID_COLUMNS = array(
@@ -127,51 +135,88 @@ final class StatementLog {
 	}
 
 	/**
-	 * Kayıtla karşılaştırır. İzinli okumalar yalnız yeni izden çıkarılır; kalan her satır sırasıyla aynı olmalıdır.
+	 * Kayıtla karşılaştırır: kayıttaki her satır, sırasıyla, yeni izde de vardır. Fazla satır yalnız izinli okuma, değişmiş satır
+	 * yalnız izinli değişiklik olabilir.
 	 *
-	 * @param string[]      $expected Kayıt.
-	 * @param string[]      $actual   Yeni iz.
-	 * @param string[]|null $allowed  İzinli okumalar (null = `ALLOWED_READS`).
+	 * @param string                                            $flow     Akış.
+	 * @param string[]                                          $expected Kayıt.
+	 * @param string[]                                          $actual   Yeni iz.
+	 * @param array<string,list<array{0:string,1:int}>>|null    $reads    İzinli okumalar (null = `ALLOWED_READS`).
+	 * @param array<string,list<array{0:string,1:string}>>|null $changes  İzinli değişiklikler (null = `ALLOWED_CHANGES`).
 	 * @return string Boş = aynı; değilse ilk farkın yeri ve çevresi.
 	 */
-	public static function compare( array $expected, array $actual, ?array $allowed = null ): string {
-		$allowed = $allowed ?? self::ALLOWED_READS;
-		$actual  = array_values( array_filter( $actual, static fn( string $line ): bool => ! self::is_allowed_read( $line, $allowed ) ) );
-		if ( $expected === $actual ) {
-			return '';
+	public static function compare( string $flow, array $expected, array $actual, ?array $reads = null, ?array $changes = null ): string {
+		$reads   = ( $reads ?? self::ALLOWED_READS )[ $flow ] ?? array();
+		$changes = ( $changes ?? self::ALLOWED_CHANGES )[ $flow ] ?? array();
+		$at      = 0;
+		$now     = 0;
+		$total   = count( $actual );
+		while ( $now < $total ) {
+			$line = $actual[ $now ];
+			if ( isset( $expected[ $at ] ) && ( $expected[ $at ] === $line || self::use_change( $expected[ $at ], $line, $changes ) ) ) {
+				++$at;
+			} elseif ( ! self::use_read( $line, $reads ) ) {
+				break;
+			}
+			++$now;
 		}
-		$at = 0;
-		while ( isset( $expected[ $at ], $actual[ $at ] ) && $expected[ $at ] === $actual[ $at ] ) {
-			++$at;
+		if ( count( $expected ) === $at && $total === $now ) {
+			return '';
 		}
 		$show = static fn( array $lines ): string => implode( "\n", array_map( static fn( string $l ): string => '    ' . $l, $lines ) );
 		return sprintf(
 			"satır %d (kayıtta %d, yeni izde %d satır)\n  öncesi:\n%s\n  kayıt:\n%s\n  yeni:\n%s",
 			$at + 1,
 			count( $expected ),
-			count( $actual ),
+			$total,
 			$show( array_slice( $expected, max( 0, $at - 2 ), min( 2, $at ) ) ),
 			$show( array_slice( $expected, $at, 3 ) ),
-			$show( array_slice( $actual, $at, 3 ) )
+			$show( array_slice( $actual, $now, 3 ) )
 		);
 	}
 
 	/**
-	 * İzinli düz okuma mı.
+	 * Satır izinli bir okumaysa hakkından bir düşer.
 	 *
-	 * @param string   $line    Normalleştirilmiş satır.
-	 * @param string[] $allowed Düzenli ifadeler.
+	 * @param string                      $line  Yeni satır.
+	 * @param list<array{0:string,1:int}> $reads Akışın izinli okumaları; kalan haklar.
 	 */
-	private static function is_allowed_read( string $line, array $allowed ): bool {
-		if ( ! preg_match( '/^SELECT\b/i', $line ) || preg_match( '/\b(FOR UPDATE|FOR SHARE|LOCK IN SHARE MODE)\b/i', $line ) ) {
+	private static function use_read( string $line, array &$reads ): bool {
+		if ( ! self::is_plain_read( $line ) ) {
 			return false;
 		}
-		foreach ( $allowed as $pattern ) {
-			if ( preg_match( $pattern, $line ) ) {
+		foreach ( $reads as $i => [ $pattern, $left ] ) {
+			if ( $left > 0 && preg_match( $pattern, $line ) ) {
+				$reads[ $i ][1] = $left - 1;
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Kayıttaki satırın yeni metni izinliyse girdiyi kullanır.
+	 *
+	 * @param string                         $recorded Kayıttaki satır.
+	 * @param string                         $line     Yeni satır.
+	 * @param list<array{0:string,1:string}> $changes  Akışın izinli değişiklikleri; kullanılmamış olanlar.
+	 */
+	private static function use_change( string $recorded, string $line, array &$changes ): bool {
+		$i = array_search( array( $recorded, $line ), $changes, true );
+		if ( false === $i || ! self::is_plain_read( $recorded ) || ! self::is_plain_read( $line ) ) {
+			return false;
+		}
+		unset( $changes[ $i ] );
+		return true;
+	}
+
+	/**
+	 * Düz SELECT mi (kilitsiz).
+	 *
+	 * @param string $line Normalleştirilmiş satır.
+	 */
+	private static function is_plain_read( string $line ): bool {
+		return preg_match( '/^SELECT\b/i', $line ) && ! preg_match( '/\b(FOR UPDATE|FOR SHARE|LOCK IN SHARE MODE)\b/i', $line );
 	}
 
 	/**
