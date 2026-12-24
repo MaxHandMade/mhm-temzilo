@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Temzilo 1.5.2\n"
+"Project-Id-Version: MHM Temzilo 1.6.0\n"
 "Report-Msgid-Bugs-To: https://wpalemi.com\n"
 "Last-Translator: machine translation (Claude), pending native review\n"
 "Language-Team: Italian (Italy)\n"
@@ -138,8 +138,11 @@ msgid "Manual"
 msgstr "Manuale"
 
 #: src/Admin/Menu.php:134
+#: src/Product/ProductTab.php:190
+#: src/Product/ProductTab.php:517
 #: build/admin/appointments.js:6
-#: build/admin/schedule.js:4
+#: build/admin/product-hours.js:11
+#: build/admin/schedule.js:8
 #: build/admin/setup.js:10
 msgid "Working hours"
 msgstr "Orari di lavoro"
@@ -151,15 +154,15 @@ msgstr "Impostazioni"
 
 #: src/Admin/Menu.php:151
 #: src/Admin/Menu.php:152
-#: src/Product/ProductTab.php:45
+#: src/Product/ProductTab.php:51
 #: build/admin/setup.js:2
 msgid "Temzilo"
 msgstr "Temzilo"
 
 #: src/Admin/Menu.php:180
-#: src/Front/OrderDisplay.php:766
-#: src/Front/OrderDisplay.php:810
-#: src/Front/OrderDisplay.php:836
+#: src/Front/OrderDisplay.php:767
+#: src/Front/OrderDisplay.php:811
+#: src/Front/OrderDisplay.php:837
 #: src/Privacy/Exporter.php:97
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
@@ -179,98 +182,98 @@ msgstr "Configurazione"
 msgid "Appointments"
 msgstr "Appuntamenti"
 
-#: src/Admin/Menu.php:459
+#: src/Admin/Menu.php:464
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
-#: build/admin/schedule.js:4
+#: build/admin/schedule.js:8
 #: build/admin/settings.js:4
 #: build/admin/setup.js:24
 msgid "Loading…"
 msgstr "Caricamento in corso…"
 
-#: src/Admin/Menu.php:461
+#: src/Admin/Menu.php:466
 msgid "This screen needs JavaScript."
 msgstr "Questa schermata richiede JavaScript."
 
-#: src/Admin/RestController.php:475
+#: src/Admin/RestController.php:478
 msgid "The download link has expired. Reload the page and try again."
 msgstr "Il link per il download è scaduto. Ricarica la pagina e riprova."
 
-#: src/Admin/RestController.php:559
+#: src/Admin/RestController.php:573
 msgid "Customer name is required."
 msgstr "Il nome del cliente è obbligatorio."
 
-#: src/Admin/RestController.php:620
+#: src/Admin/RestController.php:641
 msgid "This appointment was changed in the meantime. Reload and try again."
 msgstr "Questo appuntamento è stato modificato nel frattempo. Ricarica e riprova."
 
-#: src/Admin/RestController.php:654
+#: src/Admin/RestController.php:675
 msgid "An appointment can be marked completed or no-show only after it has started."
 msgstr "Un appuntamento può essere segnato come completato o non presentato solo dopo che è iniziato."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:677
+#: src/Admin/RestController.php:698
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in conflict and held no time slot, so no time was freed. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: la prenotazione #%1$d (%2$s) è stata annullata da %3$s. Era in conflitto e non occupava alcuna fascia oraria, quindi nessun orario è stato liberato. L'ordine non è stato modificato; se necessario, annullalo o rimborsalo in WooCommerce."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:680
+#: src/Admin/RestController.php:701
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: la prenotazione #%1$d (%2$s) è stata annullata da %3$s. La fascia oraria è di nuovo libera. L'ordine non è stato modificato; se necessario, annullalo o rimborsalo in WooCommerce."
 
 #. translators: 1: number of hours, 2: new deadline (local date and time), 3: administrator display name
-#: src/Admin/RestController.php:734
+#: src/Admin/RestController.php:755
 #, php-format
 msgid "MHM Temzilo: the bank-transfer payment deadline was extended by %1$d hours to %2$s by %3$s."
 msgstr "MHM Temzilo: la scadenza per il pagamento con bonifico bancario è stata prorogata di %1$d ore fino a %2$s da %3$s."
 
 #. translators: %s: parameter name
-#: src/Admin/RestController.php:778
+#: src/Admin/RestController.php:800
 #, php-format
 msgid "Missing parameter(s): %s"
 msgstr "Parametro(i) mancante(i): %s"
 
-#: src/Admin/RestController.php:863
+#: src/Admin/RestController.php:900
 msgid "Only an administrator can change whether booking data is deleted on uninstall."
 msgstr "Solo un amministratore può modificare se i dati delle prenotazioni vengono eliminati alla disinstallazione."
 
 #. translators: %d: product ID
-#: src/Admin/RestController.php:1083
+#: src/Admin/RestController.php:1121
 #, php-format
 msgid "Product #%d"
 msgstr "Prodotto #%d"
 
-#: src/Admin/RestController.php:1181
+#: src/Admin/RestController.php:1219
 msgid "an administrator"
 msgstr "un amministratore"
 
-#: src/Admin/RestController.php:1261
+#: src/Admin/RestController.php:1314
 msgid "That time is no longer available."
 msgstr "Questa fascia oraria non è più disponibile."
 
-#: src/Admin/RestController.php:1269
+#: src/Admin/RestController.php:1322
 msgid "Too many pending bookings."
 msgstr "Troppe prenotazioni in attesa."
 
-#: src/Admin/RestController.php:1271
+#: src/Admin/RestController.php:1324
 msgid "This booking is being updated. Please try again in a moment."
 msgstr "Questa prenotazione è in fase di aggiornamento. Riprova tra un momento."
 
-#: src/Admin/RestController.php:1290
+#: src/Admin/RestController.php:1342
 msgid "Not found."
 msgstr "Non trovato."
 
-#: src/Admin/RestController.php:1295
+#: src/Admin/RestController.php:1347
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr "Questo orario è al di fuori degli orari di lavoro o non rientra nella griglia di 15 minuti."
 
-#: src/Admin/RestController.php:1300
+#: src/Admin/RestController.php:1352
 msgid "This appointment cannot be changed in its current status."
 msgstr "Questo appuntamento non può essere modificato nel suo stato attuale."
 
-#: src/Admin/RestController.php:1305
+#: src/Admin/RestController.php:1357
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr "Solo un blocco provvisorio per bonifico bancario non scaduto può essere prolungato."
 
@@ -290,78 +293,78 @@ msgstr "Non è possibile richiedere date passate."
 msgid "The end date cannot be before the start date."
 msgstr "La data di fine non può essere precedente alla data di inizio."
 
-#: src/Checkout/CheckoutFlow.php:168
-#: src/Checkout/SlotValidator.php:45
+#: src/Checkout/CheckoutFlow.php:200
+#: src/Checkout/SlotValidator.php:53
 msgid "Please choose a time for your appointment."
 msgstr "Scegli un orario per il tuo appuntamento."
 
-#: src/Checkout/CheckoutFlow.php:205
+#: src/Checkout/CheckoutFlow.php:240
 msgid "The time you chose was just taken. Please choose another time; your details are kept."
 msgstr "L'orario che hai scelto è appena stato occupato. Scegli un altro orario; i tuoi dati sono stati conservati."
 
-#: src/Checkout/CheckoutFlow.php:210
+#: src/Checkout/CheckoutFlow.php:247
 #: src/Checkout/StoreApiExtension.php:248
 #: build/checkout/index.js:9
 msgid "Your order is being processed. Please try again in a few seconds."
 msgstr "Il tuo ordine è in fase di elaborazione. Riprova tra qualche secondo."
 
-#: src/Checkout/CheckoutFlow.php:212
+#: src/Checkout/CheckoutFlow.php:249
 #: build/checkout/index.js:9
 msgid "You have too many bookings awaiting payment. Please complete them first or try again later."
 msgstr "Hai troppe prenotazioni in attesa di pagamento. Completale prima o riprova più tardi."
 
-#: src/Checkout/CheckoutFlow.php:215
+#: src/Checkout/CheckoutFlow.php:252
 msgid "This order has been replaced by a newer order and can no longer be paid. Please place a new order on the checkout page."
 msgstr "Questo ordine è stato sostituito da un ordine più recente e non può più essere pagato. Effettua un nuovo ordine nella pagina di pagamento."
 
-#: src/Checkout/CheckoutFlow.php:218
+#: src/Checkout/CheckoutFlow.php:255
 msgid "This booking was cancelled by the shop and can no longer be paid. Please contact the shop or place a new order."
 msgstr "Questa prenotazione è stata annullata dal negozio e non può più essere pagata. Contatta il negozio o effettua un nuovo ordine."
 
-#: src/Checkout/CheckoutFlow.php:263
+#: src/Checkout/CheckoutFlow.php:300
 msgid "We could not reserve your appointment right now. Nothing was charged. Please try again in a few minutes."
 msgstr "Non è stato possibile prenotare il tuo appuntamento in questo momento. Non è stato addebitato nulla. Riprova tra qualche minuto."
 
-#: src/Checkout/CheckoutFlow.php:335
+#: src/Checkout/CheckoutFlow.php:372
 msgid "Bookable services can only be bought on the current checkout page. Please contact the site administrator."
 msgstr "I servizi prenotabili possono essere acquistati solo nella pagina di pagamento attuale. Contatta l'amministratore del sito."
 
 #. translators: PHP date format for a booked slot label, e.g. "17 Kasım Salı, 10:00".
-#: src/Checkout/CheckoutFlow.php:456
+#: src/Checkout/CheckoutFlow.php:493
 msgctxt "slot label date format"
 msgid "j F l, H:i"
 msgstr "l j F, H:i"
 
-#: src/Checkout/CheckoutFlow.php:595
+#: src/Checkout/CheckoutFlow.php:632
 msgid "Your cart can hold only one bookable service at a time. Please remove the other one from your cart."
 msgstr "Il tuo carrello può contenere un solo servizio prenotabile alla volta. Rimuovi l'altro dal carrello."
 
-#: src/Checkout/SlotValidator.php:56
+#: src/Checkout/SlotValidator.php:64
 msgid "The chosen time could not be read. Please choose the time again."
 msgstr "Non è stato possibile leggere la fascia oraria scelta. Scegli di nuovo la fascia oraria."
 
-#: src/Checkout/SlotValidator.php:60
+#: src/Checkout/SlotValidator.php:69
 msgid "The same time was chosen more than once."
 msgstr "La stessa fascia oraria è stata scelta più di una volta."
 
-#: src/Checkout/SlotValidator.php:78
+#: src/Checkout/SlotValidator.php:89
 msgid "The chosen times overlap each other."
 msgstr "Le fasce orarie scelte si sovrappongono."
 
-#: src/Checkout/SlotValidator.php:88
+#: src/Checkout/SlotValidator.php:112
 msgid "The chosen time is no longer offered. Please choose another time."
 msgstr "La fascia oraria scelta non è più disponibile. Scegline un'altra."
 
-#: src/Checkout/SlotValidator.php:112
+#: src/Checkout/SlotValidator.php:139
 msgid "The quantity in this order does not match the number of booked times, so the order cannot be paid as it is. Please place a new order on the checkout page."
 msgstr "La quantità in questo ordine non corrisponde al numero di fasce orarie prenotate, quindi l'ordine non può essere pagato così com'è. Effettua un nuovo ordine nella pagina di pagamento."
 
-#: src/Checkout/SlotValidator.php:113
+#: src/Checkout/SlotValidator.php:140
 msgid "The quantity in your cart does not match the number of chosen times. Please reload the page and try again."
 msgstr "La quantità nel carrello non corrisponde al numero di fasce orarie scelte. Ricarica la pagina e riprova."
 
 #. translators: %d: number of time slots.
-#: src/Checkout/SlotValidator.php:162
+#: src/Checkout/SlotValidator.php:189
 #, php-format
 msgid "Choose %d time for this service."
 msgid_plural "Choose %d times for this service."
@@ -369,7 +372,7 @@ msgstr[0] "Scegli %d fascia oraria per questo servizio."
 msgstr[1] "Scegli %d fasce orarie per questo servizio."
 
 #. translators: 1: minimum number of slots, 2: maximum number of slots.
-#: src/Checkout/SlotValidator.php:164
+#: src/Checkout/SlotValidator.php:191
 #, php-format
 msgid "Choose between %1$d and %2$d times for this service."
 msgstr "Scegli tra %1$d e %2$d fasce orarie per questo servizio."
@@ -378,68 +381,68 @@ msgstr "Scegli tra %1$d e %2$d fasce orarie per questo servizio."
 msgid "Chosen appointment start times (ISO-8601, UTC)."
 msgstr "Orari di inizio scelti per l'appuntamento (ISO-8601, UTC)."
 
-#: src/Front/OrderDisplay.php:517
+#: src/Front/OrderDisplay.php:518
 msgid "Awaiting payment, your time slot is being held."
 msgstr "In attesa di pagamento, la tua fascia oraria è bloccata provvisoriamente."
 
-#: src/Front/OrderDisplay.php:521
+#: src/Front/OrderDisplay.php:522
 msgid "Your appointment is confirmed."
 msgstr "Il tuo appuntamento è confermato."
 
-#: src/Front/OrderDisplay.php:523
+#: src/Front/OrderDisplay.php:524
 msgid "We could not keep this time. The shop will contact you to arrange a new time or a refund."
 msgstr "Non è stato possibile mantenere questa fascia oraria. Il negozio ti contatterà per concordare un nuovo orario o un rimborso."
 
-#: src/Front/OrderDisplay.php:591
+#: src/Front/OrderDisplay.php:592
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Held"
 msgstr "Bloccato provvisoriamente"
 
-#: src/Front/OrderDisplay.php:592
+#: src/Front/OrderDisplay.php:593
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Confirmed"
 msgstr "Confermato"
 
-#: src/Front/OrderDisplay.php:593
+#: src/Front/OrderDisplay.php:594
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Completed"
 msgstr "Completato"
 
-#: src/Front/OrderDisplay.php:594
+#: src/Front/OrderDisplay.php:595
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "No-show"
 msgstr "Non presentato"
 
-#: src/Front/OrderDisplay.php:595
+#: src/Front/OrderDisplay.php:596
 #: build/admin/appointments.js:1
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:1
 msgid "Cancelled"
 msgstr "Annullato"
 
-#: src/Front/OrderDisplay.php:596
+#: src/Front/OrderDisplay.php:597
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Expired"
 msgstr "Scaduto"
 
-#: src/Front/OrderDisplay.php:597
+#: src/Front/OrderDisplay.php:598
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Conflict"
 msgstr "Conflitto"
 
-#: src/Front/OrderDisplay.php:598
+#: src/Front/OrderDisplay.php:599
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 msgid "Superseded"
 msgstr "Sostituito"
 
-#: src/Front/OrderDisplay.php:880
+#: src/Front/OrderDisplay.php:881
 msgid "Open appointment details"
 msgstr "Apri i dettagli dell'appuntamento"
 
@@ -473,23 +476,23 @@ msgstr "La fascia oraria che hai scelto non è più disponibile. <a href=\"%s\">
 msgid "This order has been replaced by a newer order and can no longer be paid. Please <a href=\"%s\">go to the checkout page</a> to place a new order."
 msgstr "Questo ordine è stato sostituito da un ordine più recente e non può più essere pagato. <a href=\"%s\">Vai alla pagina di pagamento</a> per effettuare un nuovo ordine."
 
-#: src/Lifecycle/PaymentListener.php:552
+#: src/Lifecycle/PaymentListener.php:557
 msgid "MHM Temzilo: payment arrived after the booking hold expired. The time slot was still free and has been booked again."
 msgstr "MHM Temzilo: il pagamento è arrivato dopo la scadenza del blocco provvisorio della prenotazione. La fascia oraria era ancora libera ed è stata prenotata di nuovo."
 
-#: src/Lifecycle/PaymentListener.php:655
+#: src/Lifecycle/PaymentListener.php:660
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled by an administrator before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr "MHM Temzilo: è arrivato un pagamento per una prenotazione annullata da un amministratore prima dell'arrivo del pagamento. La fascia oraria non è stata prenotata di nuovo. Rimborsa l'ordine o imposta manualmente un nuovo orario."
 
-#: src/Lifecycle/PaymentListener.php:693
+#: src/Lifecycle/PaymentListener.php:698
 msgid "MHM Temzilo: payment arrived for a booking that had been replaced by a newer order. The time slot was not booked again. Refund or reschedule manually."
 msgstr "MHM Temzilo: è arrivato un pagamento per una prenotazione che era stata sostituita da un ordine più recente. La fascia oraria non è stata prenotata di nuovo. Rimborsa o riprogramma manualmente."
 
-#: src/Lifecycle/PaymentListener.php:698
+#: src/Lifecycle/PaymentListener.php:703
 msgid "MHM Temzilo: payment arrived after the booking hold expired and the time slot is taken by another booking. Refund or reschedule manually."
 msgstr "MHM Temzilo: il pagamento è arrivato dopo la scadenza del blocco provvisorio della prenotazione e la fascia oraria è occupata da un'altra prenotazione. Rimborsa o riprogramma manualmente."
 
-#: src/Lifecycle/PaymentListener.php:755
+#: src/Lifecycle/PaymentListener.php:760
 msgid "MHM Temzilo: the booking could not be updated after repeated attempts because the order was busy. Check the booking of this order manually."
 msgstr "MHM Temzilo: non è stato possibile aggiornare la prenotazione dopo ripetuti tentativi perché l'ordine era occupato. Controlla manualmente la prenotazione di questo ordine."
 
@@ -672,53 +675,53 @@ msgid_plural "The new capacity is lower than the bookings already made for %d up
 msgstr[0] "La nuova capacità è inferiore alle prenotazioni già effettuate per %d fascia oraria imminente. Le prenotazioni esistenti vengono mantenute e quella fascia oraria non accetta nuove prenotazioni finché non si liberano posti."
 msgstr[1] "La nuova capacità è inferiore alle prenotazioni già effettuate per %d fasce orarie imminenti. Le prenotazioni esistenti vengono mantenute e quelle fasce orarie non accettano nuove prenotazioni finché non si liberano posti."
 
-#: src/Product/ProductTab.php:62
+#: src/Product/ProductTab.php:68
 msgid "Bookable product"
 msgstr "Prodotto prenotabile"
 
-#: src/Product/ProductTab.php:68
+#: src/Product/ProductTab.php:74
 msgid "Slot length (minutes)"
 msgstr "Durata della fascia oraria (minuti)"
 
-#: src/Product/ProductTab.php:76
+#: src/Product/ProductTab.php:82
 msgid "Must be a multiple of 15 minutes."
 msgstr "Deve essere un multiplo di 15 minuti."
 
-#: src/Product/ProductTab.php:82
+#: src/Product/ProductTab.php:88
 msgid "Minimum slots"
 msgstr "Fasce orarie minime"
 
-#: src/Product/ProductTab.php:93
+#: src/Product/ProductTab.php:99
 msgid "Maximum slots"
 msgstr "Fasce orarie massime"
 
-#: src/Product/ProductTab.php:94
+#: src/Product/ProductTab.php:100
 msgid "How many times a customer can book in one order. For 2–3 hour sessions set 3 and use Per slot pricing."
 msgstr "Quante fasce orarie un cliente può prenotare in un solo ordine. Per sessioni di 2–3 ore imposta 3 e usa il prezzo Per fascia oraria."
 
-#: src/Product/ProductTab.php:106
+#: src/Product/ProductTab.php:112
 msgid "Capacity (seats per time)"
 msgstr "Capacità (posti per fascia oraria)"
 
-#: src/Product/ProductTab.php:115
+#: src/Product/ProductTab.php:121
 msgid "How many customers can book the same time, from 1 to 50. Lowering it never cancels existing bookings. Raising the capacity applies to times that have no bookings yet."
 msgstr "Quanti clienti possono prenotare la stessa fascia oraria, da 1 a 50. Ridurla non annulla mai le prenotazioni esistenti. L'aumento della capacità si applica alle fasce orarie che non hanno ancora prenotazioni."
 
-#: src/Product/ProductTab.php:121
+#: src/Product/ProductTab.php:127
 #: build/admin/settings.js:2
 msgid "Pricing"
 msgstr "Prezzi"
 
-#: src/Product/ProductTab.php:123
+#: src/Product/ProductTab.php:129
 #: build/admin/settings.js:3
 msgid "Per slot"
 msgstr "Per fascia oraria"
 
-#: src/Product/ProductTab.php:124
+#: src/Product/ProductTab.php:130
 msgid "Fixed (single slot)"
 msgstr "Fisso (fascia oraria singola)"
 
-#: src/Product/ProductTab.php:131
+#: src/Product/ProductTab.php:137
 #: templates/emails/mhmtemzilo-booking-details.php:35
 #: templates/emails/plain/mhmtemzilo-booking-details.php:23
 #: templates/front/appointment-card.php:37
@@ -726,40 +729,40 @@ msgstr "Fisso (fascia oraria singola)"
 msgid "Location"
 msgstr "Località"
 
-#: src/Product/ProductTab.php:137
+#: src/Product/ProductTab.php:143
 msgid "Earliest booking (hours ahead)"
 msgstr "Prenotazione più vicina (ore di anticipo)"
 
-#: src/Product/ProductTab.php:145
+#: src/Product/ProductTab.php:151
 msgid "Latest booking (days ahead)"
 msgstr "Prenotazione più lontana (giorni di anticipo)"
 
-#: src/Product/ProductTab.php:157
+#: src/Product/ProductTab.php:163
 #: build/admin/settings.js:3
 msgid "Cancellation and change policy"
 msgstr "Politica di annullamento e modifica"
 
-#: src/Product/ProductTab.php:158
+#: src/Product/ProductTab.php:164
 msgid "Leave empty to use the general policy."
 msgstr "Lascia vuoto per usare la politica generale."
 
-#: src/Product/ProductTab.php:350
+#: src/Product/ProductTab.php:404
 msgid "Temzilo: the slot length must be a multiple of 15 minutes (15 to 480)."
 msgstr "Temzilo: la durata della fascia oraria deve essere un multiplo di 15 minuti (da 15 a 480)."
 
-#: src/Product/ProductTab.php:355
+#: src/Product/ProductTab.php:409
 msgid "Temzilo: the slot counts must be 1 ≤ minimum ≤ maximum ≤ 10."
 msgstr "Temzilo: il numero di fasce orarie deve rispettare 1 ≤ minimo ≤ massimo ≤ 10."
 
-#: src/Product/ProductTab.php:358
+#: src/Product/ProductTab.php:412
 msgid "Temzilo: the earliest booking time cannot be negative."
 msgstr "Temzilo: l'anticipo minimo di prenotazione non può essere negativo."
 
-#: src/Product/ProductTab.php:361
+#: src/Product/ProductTab.php:415
 msgid "Temzilo: the latest booking day must be between 1 and 62 days ahead."
 msgstr "Temzilo: il giorno di prenotazione più lontano deve essere compreso tra 1 e 62 giorni di anticipo."
 
-#: src/Product/ProductTab.php:365
+#: src/Product/ProductTab.php:419
 msgid "Temzilo: the capacity must be a whole number from 1 to 50."
 msgstr "Temzilo: la capacità deve essere un numero intero da 1 a 50."
 
@@ -823,23 +826,23 @@ msgstr "Il blocco provvisorio per il pagamento con carta deve durare almeno 15 m
 msgid "Hour and month values are out of range (data retention: 1 to 120 months)."
 msgstr "I valori di ore e mesi sono fuori intervallo (conservazione dei dati: da 1 a 120 mesi)."
 
-#: src/Schedule/WeeklySchedule.php:59
+#: src/Schedule/WeeklySchedule.php:78
 msgid "The day must be 0 (Monday) to 6 (Sunday)."
 msgstr "Il giorno deve essere compreso tra 0 (lunedì) e 6 (domenica)."
 
-#: src/Schedule/WeeklySchedule.php:62
+#: src/Schedule/WeeklySchedule.php:81
 msgid "Ranges must be a list."
 msgstr "Gli intervalli devono essere un elenco."
 
-#: src/Schedule/WeeklySchedule.php:69
+#: src/Schedule/WeeklySchedule.php:90
 msgid "Times must be HH:MM on a 15-minute step."
 msgstr "Gli orari devono essere nel formato HH:MM a intervalli di 15 minuti."
 
-#: src/Schedule/WeeklySchedule.php:72
+#: src/Schedule/WeeklySchedule.php:93
 msgid "A range must start before it ends."
 msgstr "Un intervallo deve iniziare prima di finire."
 
-#: src/Schedule/WeeklySchedule.php:86
+#: src/Schedule/WeeklySchedule.php:107
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
 #: build/admin/schedule.js:1
@@ -867,51 +870,52 @@ msgstr "Alcuni campi non sono validi."
 msgid "The product could not be saved. Please try again."
 msgstr "Impossibile salvare il prodotto. Riprova."
 
-#: src/Setup/SetupStatus.php:118
+#: src/Setup/SetupStatus.php:120
+#: src/Setup/SetupStatus.php:128
 msgid "Working hours are set."
 msgstr "Gli orari di lavoro sono impostati."
 
-#: src/Setup/SetupStatus.php:124
+#: src/Setup/SetupStatus.php:135
 msgid "No working hours yet."
 msgstr "Ancora nessun orario di lavoro."
 
-#: src/Setup/SetupStatus.php:137
+#: src/Setup/SetupStatus.php:148
 msgid "The checkout page uses the Checkout block."
 msgstr "La pagina di pagamento usa il blocco Pagamento."
 
-#: src/Setup/SetupStatus.php:142
+#: src/Setup/SetupStatus.php:153
 msgid "The checkout page does not use the Checkout block."
 msgstr "La pagina di pagamento non usa il blocco Pagamento."
 
-#: src/Setup/SetupStatus.php:171
+#: src/Setup/SetupStatus.php:182
 msgid "A bookable product is published."
 msgstr "È pubblicato un prodotto prenotabile."
 
-#: src/Setup/SetupStatus.php:176
+#: src/Setup/SetupStatus.php:187
 msgid "No published bookable product yet."
 msgstr "Ancora nessun prodotto prenotabile pubblicato."
 
 #. translators: 1: time zone name, e.g. Europe/Istanbul; 2: current UTC offset, e.g. +03:00.
-#: src/Setup/SetupStatus.php:192
+#: src/Setup/SetupStatus.php:203
 #, php-format
 msgid "%1$s (UTC%2$s) — customers see the hours in this time zone."
 msgstr "%1$s (UTC%2$s) — i clienti vedono gli orari in questo fuso orario."
 
 #. translators: %s: fixed UTC offset, e.g. +03:00.
-#: src/Setup/SetupStatus.php:198
+#: src/Setup/SetupStatus.php:209
 #, php-format
 msgid "The site uses a fixed UTC offset (%s), which does not follow daylight saving changes."
 msgstr "Il sito usa uno scostamento UTC fisso (%s), che non segue i cambi dell'ora legale."
 
 #. translators: 1: number of enabled payment methods; 2: their names, comma separated.
-#: src/Setup/SetupStatus.php:226
+#: src/Setup/SetupStatus.php:237
 #, php-format
 msgid "%1$d method enabled: %2$s."
 msgid_plural "%1$d methods enabled: %2$s."
 msgstr[0] "%1$d metodo abilitato: %2$s."
 msgstr[1] "%1$d metodi abilitati: %2$s."
 
-#: src/Setup/SetupStatus.php:234
+#: src/Setup/SetupStatus.php:245
 msgid "Turn one on in WooCommerce → Settings → Payments."
 msgstr "Attivane uno in WooCommerce → Impostazioni → Pagamenti."
 
@@ -1021,6 +1025,7 @@ msgid "Google Calendar"
 msgstr "Google Calendar"
 
 #: templates/front/appointment-card.php:56
+#: build/admin/product-hours.js:1
 #: build/admin/settings.js:3
 #: build/admin/setup.js:1
 msgid "(opens in a new tab)"
@@ -1206,6 +1211,7 @@ msgstr "(fatto)"
 
 #. translators: %s: day or day range, e.g. "Sun".
 #: build/admin/appointments.js:5
+#: build/admin/product-hours.js:11
 #: build/admin/setup.js:4
 #, js-format
 msgid "%s closed"
@@ -1291,7 +1297,7 @@ msgstr "+ Aggiungi appuntamento"
 
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:16
-#: build/admin/schedule.js:4
+#: build/admin/schedule.js:8
 #: build/admin/settings.js:3
 msgid "Dismiss this notice."
 msgstr "Ignora questo avviso."
@@ -1660,69 +1666,77 @@ msgid "Cancel this appointment? It holds no time, so no time becomes free; the o
 msgstr "Annullare questo appuntamento? Non blocca alcuna fascia oraria, quindi nessuna fascia viene liberata; l'ordine non viene modificato."
 
 #. translators: %d: number of appointments.
-#: build/admin/schedule.js:2
+#: build/admin/schedule.js:6
 #, js-format
 msgid "%d booked appointment (confirmed or awaiting payment) is now outside the new schedule. The appointment is kept; contact the customer if it should move."
 msgid_plural "%d booked appointments (confirmed or awaiting payment) are now outside the new schedule. The appointments are kept; contact the customers if they should move."
 msgstr[0] "%d appuntamento prenotato (confermato o in attesa di pagamento) ora è fuori dai nuovi orari. L'appuntamento viene mantenuto; contatta il cliente se deve essere spostato."
 msgstr[1] "%d appuntamenti prenotati (confermati o in attesa di pagamento) ora sono fuori dai nuovi orari. Gli appuntamenti vengono mantenuti; contatta i clienti se devono essere spostati."
 
-#: build/admin/schedule.js:2
+#: build/admin/schedule.js:6
 msgid "Review upcoming appointments"
 msgstr "Controlla i prossimi appuntamenti"
 
 #. translators: 1: date, 2: start time, 3: end time.
-#: build/admin/schedule.js:3
+#: build/admin/schedule.js:7
 #, js-format
 msgid "%1$s · %2$s–%3$s"
 msgstr "%1$s · %2$s–%3$s"
 
 #. translators: %s: date.
-#: build/admin/schedule.js:4
+#: build/admin/schedule.js:8
 #, js-format
 msgid "%s · all day"
 msgstr "%s · tutto il giorno"
 
-#: build/admin/schedule.js:4
+#: build/admin/schedule.js:8
 msgid "Weekly schedule"
 msgstr "Orario settimanale"
 
-#: build/admin/schedule.js:4
+#: build/admin/schedule.js:8
 msgid "One or more ranges per day. A gap between ranges is a break."
 msgstr "Uno o più intervalli al giorno. Lo spazio tra due intervalli è una pausa."
 
 #. translators: 1: day name, 2: range number.
-#: build/admin/schedule.js:5
+#: build/admin/product-hours.js:5
+#: build/admin/schedule.js:2
 #, js-format
 msgid "%1$s range %2$d start"
 msgstr "Inizio intervallo %2$d di %1$s"
 
-#: build/admin/schedule.js:5
+#: build/admin/product-hours.js:5
+#: build/admin/schedule.js:2
 msgid "Midnight (end of day)"
 msgstr "Mezzanotte (fine giornata)"
 
 #. translators: 1: day name, 2: range number.
-#: build/admin/schedule.js:6
+#: build/admin/product-hours.js:6
+#: build/admin/schedule.js:3
 #, js-format
 msgid "%1$s range %2$d end"
 msgstr "Fine intervallo %2$d di %1$s"
 
 #. translators: 1: day name, 2: range number.
-#: build/admin/schedule.js:7
+#: build/admin/product-hours.js:7
+#: build/admin/schedule.js:4
 #, js-format
 msgid "Remove %1$s range %2$d"
 msgstr "Rimuovi intervallo %2$d di %1$s"
 
 #. translators: %s: day name.
-#: build/admin/schedule.js:8
+#: build/admin/product-hours.js:8
+#: build/admin/schedule.js:5
 #, js-format
 msgid "Add a range to %s"
 msgstr "Aggiungi un intervallo a %s"
 
-#: build/admin/schedule.js:8
+#: build/admin/product-hours.js:8
+#: build/admin/schedule.js:5
 msgid "+ range"
 msgstr "+ intervallo"
 
+#: build/admin/product-hours.js:8
+#: build/admin/schedule.js:5
 #: build/admin/schedule.js:8
 #: build/admin/schedule.js:9
 #: build/admin/setup.js:12
@@ -1892,6 +1906,7 @@ msgid "hours before"
 msgstr "ore prima"
 
 #. translators: %s: day name.
+#: build/admin/product-hours.js:2
 #: build/admin/schedule.js:11
 #: build/admin/setup.js:22
 #, js-format
@@ -1899,6 +1914,7 @@ msgid "%s: times must be on a 15-minute step (for example 09:00, 09:15, 09:30)."
 msgstr "%s: gli orari devono essere a intervalli di 15 minuti (ad esempio 09:00, 09:15, 09:30)."
 
 #. translators: 1: day name, 2: range start, 3: range end.
+#: build/admin/product-hours.js:3
 #: build/admin/schedule.js:12
 #: build/admin/setup.js:23
 #, js-format
@@ -1906,6 +1922,7 @@ msgid "%1$s: %2$s–%3$s must end after it starts."
 msgstr "%1$s: %2$s–%3$s deve terminare dopo l’inizio."
 
 #. translators: 1: day name, 2: first range, 3: second range.
+#: build/admin/product-hours.js:4
 #: build/admin/schedule.js:13
 #: build/admin/setup.js:24
 #, js-format
@@ -2671,7 +2688,7 @@ msgstr "Temzilo → Impostazioni → Configurazione guidata"
 msgid "First-time setup guide"
 msgstr "Guida alla prima configurazione"
 
-#: src/Support/Options.php:35
+#: src/Support/Options.php:39
 #: build/admin/setup.js:24
 msgid "Saving failed. Please try again."
 msgstr "Salvataggio non riuscito. Riprova."
@@ -2938,7 +2955,7 @@ msgstr "Risposte alle domande del servizio, indicizzate per ID della domanda."
 msgid "Database update pending. Booking questions are switched off until the update finishes; bookings keep working."
 msgstr "Aggiornamento del database in sospeso. Le domande sull'appuntamento sono disattivate fino al termine dell'aggiornamento; gli appuntamenti continuano a funzionare."
 
-#: src/Lifecycle/PaymentListener.php:656
+#: src/Lifecycle/PaymentListener.php:661
 msgid "MHM Temzilo: payment arrived for a booking that was cancelled before the payment arrived. The time slot was not booked again. Refund the order or set a new time manually."
 msgstr "MHM Temzilo: è arrivato il pagamento per un appuntamento annullato prima dell'arrivo del pagamento. L'orario non è stato prenotato di nuovo. Rimborsa l'ordine o imposta manualmente un nuovo orario."
 
@@ -3008,63 +3025,63 @@ msgstr "Non è stato possibile rimuovere alcune risposte dell'appuntamento dall'
 msgid "Appointment answers (order without booking)"
 msgstr "Risposte dell'appuntamento (ordine senza appuntamento)"
 
-#: src/Product/ProductTab.php:173
+#: src/Product/ProductTab.php:201
 msgid "Questions for the customer"
 msgstr "Domande per il cliente"
 
-#: src/Product/ProductTab.php:175
+#: src/Product/ProductTab.php:203
 msgid "Questions are available after the database update finishes. Open any WordPress admin screen to let it run."
 msgstr "Le domande saranno disponibili al termine dell'aggiornamento del database. Apri una qualsiasi schermata di amministrazione di WordPress per avviarlo."
 
-#: src/Product/ProductTab.php:216
+#: src/Product/ProductTab.php:274
 #: build/admin/settings.js:3
 msgid "Customer changes"
 msgstr "Modifiche del cliente"
 
-#: src/Product/ProductTab.php:220
+#: src/Product/ProductTab.php:278
 msgid "Online changes"
 msgstr "Modifiche online"
 
-#: src/Product/ProductTab.php:223
+#: src/Product/ProductTab.php:281
 msgid "Use the general setting (on)"
 msgstr "Usa l'impostazione generale (attiva)"
 
-#: src/Product/ProductTab.php:224
+#: src/Product/ProductTab.php:282
 msgid "Use the general setting (off)"
 msgstr "Usa l'impostazione generale (disattiva)"
 
-#: src/Product/ProductTab.php:225
+#: src/Product/ProductTab.php:283
 msgid "Allowed for this service"
 msgstr "Consentito per questo servizio"
 
-#: src/Product/ProductTab.php:226
+#: src/Product/ProductTab.php:284
 msgid "Not allowed for this service"
 msgstr "Non consentito per questo servizio"
 
-#: src/Product/ProductTab.php:233
+#: src/Product/ProductTab.php:291
 msgid "Cancel up to (hours)"
 msgstr "Annullamento fino a (ore)"
 
 #. translators: %d: the general setting in hours.
-#: src/Product/ProductTab.php:241
-#: src/Product/ProductTab.php:257
+#: src/Product/ProductTab.php:299
+#: src/Product/ProductTab.php:315
 #, php-format
 msgid "%d (general setting)"
 msgstr "%d (impostazione generale)"
 
-#: src/Product/ProductTab.php:249
+#: src/Product/ProductTab.php:307
 msgid "Change time up to (hours)"
 msgstr "Cambio d'orario fino a (ore)"
 
-#: src/Product/ProductTab.php:262
+#: src/Product/ProductTab.php:320
 msgid "Leave empty to use the general setting."
 msgstr "Lascia vuoto per usare l'impostazione generale."
 
-#: src/Product/ProductTab.php:370
+#: src/Product/ProductTab.php:424
 msgid "Temzilo: the cancel and reschedule deadlines must be between 0 and 720 hours."
 msgstr "Temzilo: i termini per annullare e spostare devono essere compresi tra 0 e 720 ore."
 
-#: src/Product/ProductTab.php:379
+#: src/Product/ProductTab.php:433
 msgid "Temzilo: the questions could not be read. Nothing was saved."
 msgstr "Temzilo: non è stato possibile leggere le domande. Non è stato salvato nulla."
 
@@ -3462,7 +3479,7 @@ msgid "Off by default: deleting the plugin keeps appointments, working hours and
 msgstr "Disattivato per impostazione predefinita: eliminando il plugin vengono mantenuti appuntamenti, orari di lavoro e impostazioni. Se attivo, eliminando il plugin vengono rimossi definitivamente. Gli ordini WooCommerce restano; vengono rimosse solo le risposte di prenotazione memorizzate al loro interno."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name, 4: sentence about the payment.
-#: src/Admin/RestController.php:683
+#: src/Admin/RestController.php:704
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. %4$s"
 msgstr "MHM Temzilo: la prenotazione #%1$d (%2$s) è stata annullata da %3$s. La fascia oraria è di nuovo libera. %4$s"
@@ -3503,11 +3520,11 @@ msgstr "MHM Temzilo: L'appuntamento #%1$d (%2$s) è stato annullato dal cliente.
 msgid "Open the order"
 msgstr "Apri l'ordine"
 
-#: src/Lifecycle/PaymentListener.php:553
+#: src/Lifecycle/PaymentListener.php:558
 msgid "MHM Temzilo: the order became active again after its booking had been released. The time slot was still free and has been booked again."
 msgstr "MHM Temzilo: l'ordine è tornato attivo dopo che la sua prenotazione era stata liberata. La fascia oraria era ancora libera ed è stata prenotata di nuovo."
 
-#: src/Lifecycle/PaymentListener.php:696
+#: src/Lifecycle/PaymentListener.php:701
 msgid "MHM Temzilo: the order became active again after its booking had been released, but the time slot is no longer available. Refund or reschedule manually."
 msgstr "MHM Temzilo: l'ordine è tornato attivo dopo che la sua prenotazione era stata liberata, ma la fascia oraria non è più disponibile. Rimborsa o riprogramma manualmente."
 
@@ -3515,7 +3532,7 @@ msgstr "MHM Temzilo: l'ordine è tornato attivo dopo che la sua prenotazione era
 msgid "The order became active again after its booking had been released, but the time slot is no longer available."
 msgstr "L'ordine è tornato attivo dopo che la sua prenotazione era stata liberata, ma la fascia oraria non è più disponibile."
 
-#: src/Admin/RestController.php:898
+#: src/Admin/RestController.php:935
 msgid "The calendar subscription is switched off."
 msgstr "L'abbonamento al calendario è disattivato."
 
@@ -3531,11 +3548,11 @@ msgstr "Cliente: %s"
 msgid "Order #%s"
 msgstr "Ordine n. %s"
 
-#: src/Lifecycle/PaymentListener.php:694
+#: src/Lifecycle/PaymentListener.php:699
 msgid "MHM Temzilo: this order had been fully refunded and is active again. Its booking was not booked again. If the customer has paid again, set a time for the booking; otherwise cancel it."
 msgstr "MHM Temzilo: questo ordine era stato rimborsato per intero ed è di nuovo attivo. La sua prenotazione non è stata effettuata di nuovo. Se il cliente ha pagato di nuovo, imposta un orario per la prenotazione; altrimenti annullala."
 
-#: src/Lifecycle/PaymentListener.php:695
+#: src/Lifecycle/PaymentListener.php:700
 msgid "MHM Temzilo: part of this order had been refunded before it became active again, so it is not clear which times the customer keeps. None of them was booked again. Set a time for the ones that stay and cancel the others."
 msgstr "MHM Temzilo: una parte di questo ordine era stata rimborsata prima che tornasse attivo, quindi non è chiaro quali orari mantiene il cliente. Nessuno è stato prenotato di nuovo. Imposta un orario per le prenotazioni che restano e annulla le altre."
 
@@ -3633,3 +3650,92 @@ msgstr "Creazione in corso…"
 #: build/admin/settings.js:4
 msgid "The new address is ready. The old address no longer works."
 msgstr "Il nuovo indirizzo è pronto. Il vecchio indirizzo non funziona più."
+
+#: src/Checkout/CheckoutFlow.php:245
+#: build/checkout/index.js:9
+msgid "These times cannot be booked together. Please choose other times."
+msgstr "Questi orari non possono essere prenotati insieme. Scegli altri orari."
+
+#. translators: 1: number of bookings; 2: name of the service.
+#: src/Product/HoursNotice.php:93
+#, php-format
+msgid "%1$d booking for %2$s is outside the new hours."
+msgid_plural "%1$d bookings for %2$s are outside the new hours."
+msgstr[0] "%1$d prenotazione per %2$s è fuori dai nuovi orari."
+msgstr[1] "%1$d prenotazioni per %2$s sono fuori dai nuovi orari."
+
+#: src/Product/HoursNotice.php:98
+msgid "Bookings were not cancelled."
+msgstr "Le prenotazioni non sono state annullate."
+
+#: src/Product/HoursNotice.php:101
+msgid "Open appointments"
+msgstr "Apri gli appuntamenti"
+
+#. translators: 1: day of the week, or "Working hours"; 2: what is wrong, a full sentence.
+#: src/Product/ProductTab.php:519
+#, php-format
+msgid "%1$s: %2$s The Temzilo settings were not saved."
+msgstr "%1$s: %2$s Le impostazioni di Temzilo non sono state salvate."
+
+#: src/Schedule/OwnHours.php:78
+msgid "The hours could not be read."
+msgstr "Non è stato possibile leggere gli orari."
+
+#: src/Schedule/OwnHours.php:82
+#: build/admin/product-hours.js:11
+msgid "At least one day must be open."
+msgstr "Almeno un giorno deve essere aperto."
+
+#: build/admin/appointments.js:4
+#: build/admin/setup.js:10
+msgid "Set per service"
+msgstr "Impostati per servizio"
+
+#. translators: %s: hours, e.g. "09:00–12:00, 13:00–18:00".
+#: build/admin/product-hours.js:9
+#, js-format
+msgid "Now: every day %s."
+msgstr "Ora: tutti i giorni %s."
+
+#. translators: %s: the general working hours, e.g. "Mon–Fri 09:00–17:00 · Sat–Sun closed".
+#: build/admin/product-hours.js:10
+#, js-format
+msgid "Now: %s."
+msgstr "Ora: %s."
+
+#: build/admin/product-hours.js:11
+msgid "General working hours"
+msgstr "Orari di lavoro generali"
+
+#: build/admin/product-hours.js:11
+msgid "Own hours for this service"
+msgstr "Orari specifici per questo servizio"
+
+#: build/admin/product-hours.js:11
+msgid "The stored hours of this service could not be read, so the general working hours apply. Choose own hours to set them again."
+msgstr "Non è stato possibile leggere gli orari salvati di questo servizio, quindi valgono gli orari di lavoro generali. Scegli gli orari specifici per impostarli di nuovo."
+
+#: build/admin/product-hours.js:11
+msgid "This service can only be booked at the times below. Closed days apply here too; extra hours do not."
+msgstr "Questo servizio si può prenotare solo negli orari qui sotto. I giorni di chiusura valgono anche qui; le ore extra no."
+
+#: build/admin/product-hours.js:11
+msgid "Open working hours"
+msgstr "Apri gli orari di lavoro"
+
+#: build/admin/product-hours.js:11
+msgid "The working hours could not be shown. Reload the page. Saving the product now does not change them."
+msgstr "Impossibile mostrare gli orari di lavoro. Ricarica la pagina. Salvando ora il prodotto, gli orari non cambiano."
+
+#: build/admin/schedule.js:8
+msgid "Services with their own hours"
+msgstr "Servizi con orari specifici"
+
+#: build/admin/schedule.js:8
+msgid "The weekly schedule above does not affect these services. Change their hours on the product's Temzilo tab."
+msgstr "L'orario settimanale qui sopra non riguarda questi servizi. Modifica i loro orari nella scheda Temzilo del prodotto."
+
+#: build/admin/schedule.js:8
+msgid "Closed days apply to every service; extra hours do not apply to services with their own hours."
+msgstr "I giorni di chiusura valgono per tutti i servizi; le ore extra non valgono per i servizi con orari specifici."
