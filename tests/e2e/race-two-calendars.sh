@@ -4,7 +4,8 @@
 #
 # Eklenti (tests/fixtures/two-calendars) docker/mu-plugins altına kopyalanır ve betik nasıl biterse bitsin (hata, Ctrl+C) kaldırılır.
 # Üç koşul sağlanmadan sonuç sayılmaz: eklenti HTTP isteğinde etkin (iki takvimin saatleri farklı), alıcıların adresleri
-# gerçekten ayrı (docker/mu-plugins/temzilo-dev-ip.php; yoksa IP kilidi onları sıraya dizer), istekler zamanda çakışıyor.
+# gerçekten ayrı (docker/mu-plugins/temzilo-dev-ip.php; yoksa IP kilidi onları sıraya dizer), istekler istemciden bakınca
+# aynı anda yolda (hepsi, ilk yanıt dönmeden gönderilmiş). Sunucuda aynı anda işlendikleri ayrıca kanıtlanmaz.
 #
 # Gerçek HTTP: yerel Docker yığını (docker/docker-compose.yml, http://localhost:8110). Betik kendi ürününü kurar; sonunda ürünü,
 # siparişlerini ve rezervasyonlarını siler, çalışma saatleri ile havale ayarını geri yükler.
