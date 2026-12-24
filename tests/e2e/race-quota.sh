@@ -141,7 +141,7 @@ HELD_B=$(held_orders "$IP_B")
 echo "B · tutulan sipariş (aynı oturum): $HELD_B"
 codes=$(printf '%s\n%s\n' "$B1" "$B2" | sort | tr '\n' ' ')
 case "$codes" in "200 409 "|"200 429 ") okb=1 ;; *) okb=0 ;; esac
-if [ "$okb" = 1 ] && [ "$HELD_B" -le 2 ]; then
+if [ "$okb" = 1 ] && [ "$HELD_B" -ge 1 ] && [ "$HELD_B" -le 2 ]; then
 	echo "B GEÇTİ: kodlar [$codes]; oturumda $HELD_B tutulan sipariş (kota aşılmadı)."
 else
 	echo "B KALDI: kodlar [$codes], tutulan $HELD_B" >&2

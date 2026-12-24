@@ -1,10 +1,10 @@
 <?php
 /**
- * Plugin Name: Temzilo dev — yaris testleri icin istemci IP'si
+ * Plugin Name: Temzilo dev — yarış testleri için istemci IP'si
  *
- * Yalniz yerel yigin; docker/ ZIP'e girmez. Yaris betiklerinin (tests/e2e) butun alicilari ayni makineden gelir;
- * X-Temzilo-Test-IP basligindaki gecerli IP, REMOTE_ADDR'in yerine gecer. Ortam local/development degilse ya da
- * baslik gecerli bir IP degilse hicbir sey yapmaz.
+ * Yalnız yerel yığın; docker/ ZIP'e girmez. Yarış betiklerinin (tests/e2e) bütün alıcıları aynı makineden gelir;
+ * X-Temzilo-Test-IP başlığındaki geçerli IP, REMOTE_ADDR'ın yerine geçer. Ortam local/development değilse ya da
+ * başlık geçerli bir IP değilse hiçbir şey yapmaz.
  */
 
 defined( 'ABSPATH' ) || exit;

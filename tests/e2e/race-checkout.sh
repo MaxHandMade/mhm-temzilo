@@ -86,6 +86,13 @@ echo "Oturum 1: $C1 $(head -c 160 "$TMP/out1")"
 echo "Oturum 2: $C2 $(head -c 160 "$TMP/out2")"
 ACTIVE=$(wp eval "global \$wpdb; echo (int) \$wpdb->get_var( \$wpdb->prepare( 'SELECT COUNT(*) FROM ' . MhmTemzilo\Db\Schema::table( 'reservations' ) . \" WHERE product_id = %d AND status IN ('held','confirmed')\", $PID ) );")
 echo "Etkin rezervasyon: $ACTIVE"
+# Kazanan satırın IP özeti iki alıcı adresinden biri olmalı; değilse başlık işlememiştir ve IP kilidi alıcıları sıraya
+# dizmiştir: sonuç yine 200 + 409 çıkar ama takvim kilidi sınanmamış olur.
+IPOK=$(wp eval "global \$wpdb; echo (int) \$wpdb->get_var( \$wpdb->prepare( 'SELECT COUNT(*) FROM ' . MhmTemzilo\Db\Schema::table( 'reservations' ) . \" WHERE product_id = %d AND status IN ('held','confirmed') AND ip_hash IN (%s, %s)\", $PID, md5( '203.0.113.1' ), md5( '203.0.113.2' ) ) );")
+if [ "$ACTIVE" != "0" ] && [ "$IPOK" != "$ACTIVE" ]; then
+	echo "KALDI: rezervasyonun ip_hash değeri alıcı adreslerinden biri değil; docker/mu-plugins/temzilo-dev-ip.php işlemiyor (bağlı mı, ortam local mi, başlık adı doğru mu)." >&2
+	exit 1
+fi
 
 codes=$(printf '%s\n%s\n' "$C1" "$C2" | sort | tr '\n' ' ')
 if [ "$codes" = "200 409 " ] && [ "$ACTIVE" = "1" ] && grep -q mhmtemzilo_slot_taken "$TMP/out1" "$TMP/out2"; then
