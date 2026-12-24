@@ -52,10 +52,9 @@ export default function Done( { wiz, status, goTo, listUrl } ) {
 	const days = status.schedule?.days || [];
 	// Nothing is bookable without an open day: the screen must not say "ready" (e.g. hours closed later, or skipped).
 	// The service's own hours open it too, but only once it is published: the checklist counts no draft either.
-	const general = days.some( ( d ) => d.length > 0 );
-	const ownOnly =
-		! general && product?.status === 'publish' && !! product.own_hours;
-	const open = general || ownOnly;
+	// The row stands next to the service, so the general week is not shown for one that has hours of its own.
+	const ownHours = product?.status === 'publish' && !! product.own_hours;
+	const open = ownHours || days.some( ( d ) => d.length > 0 );
 	// Saved value first (a reload on this step has no wizard edits); the type is shown only when chosen this visit.
 	// An existing bookable product keeps its own length, which may differ from the store default.
 	const own =
@@ -181,7 +180,7 @@ export default function Done( { wiz, status, goTo, listUrl } ) {
 				<Row
 					label={ __( 'Working hours', 'mhm-temzilo' ) }
 					value={
-						ownOnly
+						ownHours
 							? __( 'Set per service', 'mhm-temzilo' )
 							: hoursSummary( days, dayNames( 'short' ) ) ||
 								__( 'Not set', 'mhm-temzilo' )

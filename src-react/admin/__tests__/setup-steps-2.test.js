@@ -474,9 +474,17 @@ test( 'done_step_with_own_hours_only', async () => {
 	expect( hoursRow() ).toHaveTextContent( /closed/ );
 	draft.unmount();
 
-	// General hours are shown when there are any.
+	// General hours are not the hours of a service that has its own, so they are not shown next to it.
 	setup.products[ 0 ].status = 'publish';
 	setup.schedule = { days: WEEK };
+	const both = openStep( 5 );
+	await screen.findByRole( 'heading', { name: /ready to take bookings/ } );
+	expect( hoursRow() ).toHaveTextContent( 'Set per service' );
+	expect( hoursRow() ).not.toHaveTextContent( 'Mon–Sat' );
+	both.unmount();
+
+	// Without own hours the general week is shown.
+	setup.products[ 0 ].own_hours = false;
 	openStep( 5 );
 	await screen.findByRole( 'heading', { name: /ready to take bookings/ } );
 	expect( hoursRow() ).toHaveTextContent( 'Mon–Sat 16:00–22:00' );
