@@ -188,6 +188,8 @@ To build the plugin from source, from a clean checkout run:
 * Fixed: on the day the clocks go forward, times in the skipped hour are no longer offered as later times, so no time appears twice in the booking calendar or in the admin time list.
 * Fixed: in time zones where the clock change skips midnight (for example Chile), the last day of the booking calendar was missing when the shown dates included that day.
 * Fixed: typing an end time that starts with 0, such as 09:00, no longer turns into 09:59 in the working hours.
+* Fixed: when the next free day is further ahead, the row of days at checkout and in "Change time" moves to it. Before, only closed days could be in view.
+* Fixed: a cart with a quantity above 1 of a fixed-price service could not be ordered. The quantity goes back to 1 when a time is chosen, and "Sold individually" is kept when the product is saved.
 * Changed: PHP 8.2 or newer is required. Sites on PHP 8.1 see the update but cannot install it, and stay on 1.5.2 until PHP is updated.
 * Developers: new filters `mhmtemzilo_calendars`, `mhmtemzilo_weekly_hours`, `mhmtemzilo_date_exceptions` and `mhmtemzilo_busy_times`, the action `mhmtemzilo_reminder_due`, the window event `mhmtemzilo-refresh-times` and the functions `mhmtemzilo_get_appointment()` and `mhmtemzilo_get_appointments()`. See [docs/hooks.md](https://github.com/MaxHandMade/mhm-temzilo/blob/main/docs/hooks.md).
 

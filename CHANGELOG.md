@@ -20,6 +20,10 @@ were released under an earlier name; their entries describe them as they shipped
 - In time zones where the clock change skips midnight (for example Chile), the last day of the booking calendar was
   missing when the shown dates included that day.
 - Typing an end time that starts with 0, such as 09:00, no longer turns into 09:59 in the working hours.
+- When the next free day is further ahead, the row of days at checkout and in "Change time" moves to it. Before, only
+  closed days could be in view.
+- A cart with a quantity above 1 of a fixed-price service could not be ordered. The quantity goes back to 1 when a time is
+  chosen, and "Sold individually" is kept when the product is saved.
 
 ### Developers
 - New filters `mhmtemzilo_calendars`, `mhmtemzilo_weekly_hours`, `mhmtemzilo_date_exceptions` and
