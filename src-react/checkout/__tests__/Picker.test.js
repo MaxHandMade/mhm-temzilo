@@ -501,6 +501,52 @@ test( 'not_together_keeps_the_selection', async () => {
 	expect( apiFetch.mock.calls ).toHaveLength( requests );
 } );
 
+const refresh = () =>
+	act( () => {
+		window.dispatchEvent( new window.Event( 'mhmtemzilo-refresh-times' ) );
+	} );
+
+test( 'refresh_event_clears_and_reloads', async () => {
+	const { setExtensionData } = setup();
+	await waitFor( () => timeButton( '10:00' ) );
+	fireEvent.click( timeButton( '10:00' ) );
+	const before = apiFetch.mock.calls.length;
+	refresh();
+	// Quiet: the times stay on screen while the new ones are fetched.
+	expect( timeGroup() ).toBeInTheDocument();
+	expect( lastSlots( setExtensionData ) ).toEqual( [] );
+	await waitFor( () =>
+		expect( apiFetch.mock.calls ).toHaveLength( before + 2 )
+	);
+	expect(
+		apiFetch.mock.calls.slice( before ).map( ( c ) => c[ 0 ].path )
+	).toEqual( [
+		'/mhmtemzilo/v1/availability?product=42',
+		'/mhmtemzilo/v1/availability?product=42&day=2026-11-16',
+	] );
+	expect( timeButton( '10:00' ) ).toHaveAttribute( 'aria-pressed', 'false' );
+	expect( screen.queryByRole( 'alert' ) ).toBeNull();
+} );
+
+test( 'refresh_event_listener_is_removed_on_unmount', async () => {
+	const added = jest.spyOn( window, 'addEventListener' );
+	const removed = jest.spyOn( window, 'removeEventListener' );
+	const { unmount } = setup();
+	await waitFor( () => timeButton( '10:00' ) );
+	const ours = ( spy ) =>
+		spy.mock.calls
+			.filter( ( c ) => 'mhmtemzilo-refresh-times' === c[ 0 ] )
+			.map( ( c ) => c[ 1 ] );
+	expect( ours( added ) ).toHaveLength( 1 );
+	unmount();
+	expect( ours( removed ) ).toEqual( ours( added ) );
+	const before = apiFetch.mock.calls.length;
+	refresh();
+	expect( apiFetch.mock.calls ).toHaveLength( before );
+	added.mockRestore();
+	removed.mockRestore();
+} );
+
 test( 'empty_horizon_shows_contact_state', async () => {
 	setup( {}, [
 		{ date: '2026-11-16', open: true, free: 0 },

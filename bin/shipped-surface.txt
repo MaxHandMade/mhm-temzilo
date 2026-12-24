@@ -34,6 +34,7 @@ build/front/manage.js
 build/front/style-manage-rtl.css
 build/front/style-manage.css
 composer.json
+includes/functions.php
 languages/mhm-temzilo-de_DE-08496eb1ca594c9da81c72dcf59bf547.json
 languages/mhm-temzilo-de_DE-088b67b9fe97090572b82cbe50e3ef3c.json
 languages/mhm-temzilo-de_DE-11e9232471e39e67e4add93625ae1d3f.json
@@ -174,6 +175,7 @@ src/Product/CapacityNotice.php
 src/Product/HoursNotice.php
 src/Product/ProductTab.php
 src/Product/Questions.php
+src/Reservation/Appointments.php
 src/Reservation/Breaks.php
 src/Reservation/Capacity.php
 src/Reservation/ChangesUsedException.php

@@ -25,6 +25,8 @@ defined( 'ABSPATH' ) || exit;
  * olayı, veri `{sequence}`) aynı işlemde yazar; uymazsa ya da işaret varsa hiçbir şey yapmaz. Randevuya N saatten az kala
  * onaylanan satıra iş kurulmaz.
  *
+ * İşaret yazılıp e-posta verildikten sonra `mhmtemzilo_reminder_due` eylemi tetiklenir: randevu ve saat başına bir kez.
+ *
  * Ayar değişince (1.5.0) `mhmappt_reminders_sync` zinciri yaklaşan randevulara yeni andaki işi EKLER; eskiler silinmez:
  * erken koşan iş hiçbir şey göndermez, geç kalan iş güvenlik ağıdır, işaret ikinci e-postayı engeller.
  */
@@ -165,14 +167,34 @@ final class Reminders {
 					'expect_sequence' => (int) $sequence,
 				)
 			);
-			if ( null === $locked ) {
-				return;
-			}
+		} catch ( \Throwable $e ) {
+			self::log( $id, $e );
+			return;
+		}
+		if ( null === $locked ) {
+			return;
+		}
+		try {
 			Emails::send( 'Temzilo_Customer_Reminder', array( $locked ), null === $locked->orderId ? null : Fresh::order( $locked->orderId ) );
 		} catch ( \Throwable $e ) {
-			if ( function_exists( 'wc_get_logger' ) ) {
-				wc_get_logger()->warning( sprintf( 'temzilo reminder #%d: %s', $id, $e->getMessage() ), array( 'source' => 'mhm-temzilo' ) );
-			}
+			self::log( $id, $e ); // E-postanın hatası eylemi durdurmaz.
+		}
+		try {
+			do_action( 'mhmtemzilo_reminder_due', $id );
+		} catch ( \Throwable $e ) {
+			self::log( $id, $e ); // İşaret kalır: e-posta yeniden gitmez, aynı süreçteki sonraki iş etkilenmez.
+		}
+	}
+
+	/**
+	 * İşleyicinin yuttuğu hata günlüğe yazılır.
+	 *
+	 * @param int        $id Rezervasyon.
+	 * @param \Throwable $e  Hata.
+	 */
+	private static function log( int $id, \Throwable $e ): void {
+		if ( function_exists( 'wc_get_logger' ) ) {
+			wc_get_logger()->warning( sprintf( 'temzilo reminder #%d: %s', $id, $e->getMessage() ), array( 'source' => 'mhm-temzilo' ) );
 		}
 	}
 

@@ -49,6 +49,7 @@ src/Product/CapacityNotice.php
 src/Product/HoursNotice.php
 src/Product/ProductTab.php
 src/Product/Questions.php
+src/Reservation/Appointments.php
 src/Reservation/Breaks.php
 src/Reservation/Capacity.php
 src/Reservation/ChangesUsedException.php

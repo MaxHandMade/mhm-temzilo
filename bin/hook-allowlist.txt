@@ -22,3 +22,4 @@ customer_changed	action	nötr:COMMIT sonrası bilgi olayı, yetenek açmaz
 product_questions	filter	nötr:soru listesini değiştirir, yetenek açmaz
 validate_answers	filter	nötr:yalnız ek doğrulama hatası döndürür
 csv_columns	filter	nötr:CSV'ye sütun ekler, yetenek açmaz
+reminder_due	action	nötr:hatırlatma anını bildirir; eklentinin kendi e-postası ve işareti bundan bağımsızdır, arkasında kapalı ya da gizli işlev yoktur

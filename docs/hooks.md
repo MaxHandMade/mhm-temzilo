@@ -30,6 +30,7 @@ One row per hook. `Since` is the first plugin version that fires the hook. Names
 | `mhmtemzilo_product_questions` | filter | `array $questions`, `int $productId` | `array` | The list of questions a service asks the customer (up to 10; the parent product's list for variations). The returned list is sanitized again: invalid entries, duplicate ids and everything past the tenth are dropped. It cannot add questions the validation would reject. | 1.3.0 |
 | `mhmtemzilo_validate_answers` | filter | `?\WP_Error $error`, `array $snapshot`, `\MhmTemzilo\Product\BookableProduct $product` | `?\WP_Error` | At checkout, after the built-in checks of the customer's answers passed. `$snapshot` is the list that will be stored (`id`, `label`, `type`, `value`). Return a `WP_Error` to stop the order with a 400 error (its code and message are shown to the customer); return `null` to accept. It can only add an error: it cannot change the answers. | 1.3.0 |
 | `mhmtemzilo_csv_columns` | filter | `array $columns` | `array` | The appointment CSV export. `$columns` starts empty; add entries of the form `'Column header' => callable( \MhmTemzilo\Reservation\Reservation $reservation ): string`. They are appended after the built-in columns (the last built-in one is "Answers"). A return value that is not an array is ignored, entries whose value is not callable are dropped, and every cell goes through the same spreadsheet-formula protection as the built-in cells. | 1.3.0 |
+| `mhmtemzilo_reminder_due` | action | `int $reservation_id` | none | In the background task that sends the reminder, when the reminder moment of a booking has come: once per booking and time, after the booking was recorded as reminded and the plugin's own reminder email was handed over. A moved booking fires again for its new time. It follows the conditions of that email: the booking is confirmed, reminders are switched on, the customer is to be notified and the start is still ahead; a booking confirmed after its reminder moment gets none. It fires also when that email is switched off in WooCommerce or fails to send. It runs after the database transaction has committed, with no booking locks held. An exception thrown by a callback is written to the WooCommerce log; the booking stays recorded as reminded and nothing is sent or fired again. | 1.6.0 |
 
 ### Rules for hours and busy times
 
@@ -112,3 +113,64 @@ wp.hooks.addFilter( 'mhmtemzilo.admin.listColumns', 'my-plugin/columns', ( colum
 	{ id: 'my-plugin-ref', label: 'Reference', render: ( appointment ) => `R-${ appointment.id }` },
 ] );
 ```
+
+## Window events
+
+The slot picker (checkout block) listens to one event on `window`. Temzilo never sends it itself.
+
+| Event | Effect | Since |
+| --- | --- | --- |
+| `mhmtemzilo-refresh-times` | The chosen times are cleared and the free times are loaded again, without the loading state. Send it when something your own code added to the page changes which times are free, for example a choice that your `mhmtemzilo_calendars` callback reads. | 1.6.0 |
+
+```js
+window.dispatchEvent( new Event( 'mhmtemzilo-refresh-times' ) );
+```
+
+## Reading appointments
+
+Two PHP functions, available since 1.6.0. Call them on the `init` action or later. There is no REST route for them.
+
+**They return personal data and do not check who is asking.** Check the permissions of the current user before you show or send any of it.
+
+- `mhmtemzilo_get_appointment( int $id ): ?array` returns one appointment, or null when there is none with this id.
+- `mhmtemzilo_get_appointments( array $args = array() ): array` returns a list of appointments, ordered by start and then by id.
+
+An appointment is an array with these keys, in this order:
+
+| Key | Value |
+| --- | --- |
+| `id` | `int`, the reservation id. |
+| `status` | `string`: `held`, `confirmed`, `completed`, `no_show`, `cancelled`, `expired`, `conflict` or `superseded`. |
+| `payment_state` | `string`: `pending`, `paid`, `free`, `on_site`, `awaiting_transfer`, `refunded` or `manual`. |
+| `product_id` | `int`, the service. |
+| `variation_id` | `int`, `0` for none. |
+| `product_name` | `string`, the name at the time of booking. |
+| `order_id` | `int`, or null for a booking without an order. |
+| `calendar` | `int`, the calendar number. |
+| `starts_at` | `string`, ISO 8601 in UTC, for example `2031-07-14T08:00:00Z`. |
+| `ends_at` | `string`, the same form; the break after the appointment is not included. |
+| `created_at` | `string`, the same form. |
+| `updated_at` | `string`, the same form. |
+| `sequence` | `int`, the version of the booking: it grows when the booking is moved, among other changes. |
+| `capacity` | `int`, the seats the time had when it was booked. |
+| `location` | `string`. |
+| `customer_name` | `string`. |
+| `customer_email` | `string`. |
+| `customer_phone` | `string`. |
+
+The three customer fields are the current ones (a correction made on the order counts). They are empty once the personal data of the booking was erased. The token of the customer's calendar file, the session and IP hashes and the answers to booking questions are never returned.
+
+Arguments of `mhmtemzilo_get_appointments()`, all optional:
+
+| Argument | Meaning |
+| --- | --- |
+| `status` | List of statuses (one string also works). Default: `array( 'confirmed' )`. An empty list matches nothing. A `held` booking is listed as stored, also after its hold has run out. |
+| `product_id` | `int`, the service. |
+| `calendar` | `int`, the calendar number. |
+| `order_id` | `int`, the order. |
+| `from` | `DateTimeInterface`: appointments that start at this moment or later. |
+| `to` | `DateTimeInterface`: appointments that start before this moment (not included). |
+| `limit` | `int`, `1` to `200`; other numbers are brought into this range. Default `50`. |
+| `page` | `int`, from `1`. Default `1`. |
+
+Unknown arguments are ignored. A value of the wrong kind for `product_id`, `calendar`, `order_id`, `from` or `to` (for example an id of `0`, or a date given as text) matches nothing: it is never treated as "no filter".

@@ -205,6 +205,18 @@ function PickerBody( { item, ext, setExtensionData } ) {
 		};
 	}, [ product, variation, reload ] );
 
+	// Another script changed what the times depend on: the chosen times are dropped and the times are loaded again,
+	// without the loading state, as after a refused time.
+	useEffect( () => {
+		const refresh = () => {
+			setPicks( [] );
+			setReload( ( r ) => ( { n: r.n + 1, quiet: true } ) );
+		};
+		window.addEventListener( 'mhmtemzilo-refresh-times', refresh );
+		return () =>
+			window.removeEventListener( 'mhmtemzilo-refresh-times', refresh );
+	}, [] );
+
 	// Free slots of the active day.
 	useEffect( () => {
 		if (

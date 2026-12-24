@@ -39,6 +39,7 @@ if ( ! is_readable( __DIR__ . '/vendor/autoload.php' ) ) {
 }
 
 require __DIR__ . '/vendor/autoload.php';
+require __DIR__ . '/includes/functions.php';
 
 // ui-core (yönetim kiti + React sayfa yükleyicisi): sürüm farkındalıklı kayıt; plugins_loaded/0'da en yüksek kopya açılır.
 // Sayı vendor/mhm/ui-core/bootstrap.php MHMUICORE_VERSION ile aynı olmalı (eksik bildirmek eski kopyayı kazandırır).

@@ -1,6 +1,6 @@
 <?php
 /**
- * Rubric-driven control-class sweep over the shipped PHP (src/, templates/, mhm-temzilo.php, uninstall.php).
+ * Rubric-driven control-class sweep over the shipped PHP (includes/, src/, templates/, mhm-temzilo.php, uninstall.php).
  *
  * Adapted from mhm-rentiva bin/audit-control-classes.php (Lite 1.1.0 Task 17). WordPress.org's review reports a
  * SAMPLE; this script enumerates the classes PHPCS cannot see because the defect is an ABSENCE, not a flagged line:
@@ -34,7 +34,7 @@ declare( strict_types=1 );
 
 $root  = dirname( __DIR__ );
 $files = array();
-foreach ( array( 'src', 'templates' ) as $dir ) {
+foreach ( array( 'includes', 'src', 'templates' ) as $dir ) {
 	if ( ! is_dir( "{$root}/{$dir}" ) ) {
 		continue; // A missing directory is an empty one, not a fatal error.
 	}

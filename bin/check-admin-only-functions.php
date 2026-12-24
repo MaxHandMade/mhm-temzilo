@@ -17,7 +17,7 @@
  * Temzilo adaptation (Lite 1.1.0 Task 17, from mhm-rentiva bin/): Temzilo's
  * code runs from REST (admin + public availability + Store API checkout),
  * Action Scheduler/cron (holds, reminders, retention) and front-end WooCommerce
- * hooks, so EVERY src/ file plus mhm-temzilo.php and uninstall.php is treated
+ * hooks, so EVERY src/ file plus includes/functions.php, mhm-temzilo.php and uninstall.php is treated
  * as admin-free; only methods wired to a hook that fires inside wp-admin alone
  * (list below) are exempt. Stricter than Rentiva's three path signals.
  *
@@ -232,7 +232,7 @@ $calls    = 0;
 
 $src  = $plugin_dir . '/src';
 $list = iterator_to_array( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $src, FilesystemIterator::SKIP_DOTS ) ), false );
-foreach ( array( 'mhm-temzilo.php', 'uninstall.php' ) as $root_file ) {
+foreach ( array( 'mhm-temzilo.php', 'uninstall.php', 'includes/functions.php' ) as $root_file ) {
 	$list[] = new SplFileInfo( $plugin_dir . '/' . $root_file );
 }
 

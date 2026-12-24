@@ -4,7 +4,7 @@
  *
  *   php bin/check-external-http.php   0 = temiz, 1 = çağrı/ana makine bulundu, 2 = kapı kurulamadı
  *
- * Tarama kümesi: src/ templates/ mhm-temzilo.php uninstall.php, YALNIZ kod belirteçleri (yorum ve docblock atlanır:
+ * Tarama kümesi: includes/ src/ templates/ mhm-temzilo.php uninstall.php, YALNIZ kod belirteçleri (yorum ve docblock atlanır:
  * yorumda adı geçen işlev istek atmaz). Yasak: wp_remote_* / wp_safe_remote_*, curl_*, fsockopen/pfsockopen,
  * stream_socket_client, download_url, WP_Http, ve ilk bağımsız değişkeni http(s):// düz metni olan
  * file_get_contents/fopen.
@@ -38,7 +38,7 @@ $denied_hosts = array(
 );
 
 $files = array();
-foreach ( array( 'src', 'templates' ) as $dir ) {
+foreach ( array( 'includes', 'src', 'templates' ) as $dir ) {
 	if ( ! is_dir( $base . '/' . $dir ) ) {
 		continue;
 	}
