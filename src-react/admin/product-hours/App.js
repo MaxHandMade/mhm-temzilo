@@ -78,7 +78,7 @@ export default function App( {
 	const [ general ] = useState(
 		() => parseWeek( rawGeneral ) || Array( 7 ).fill( [] )
 	);
-	// null = stored hours that could not be read: general is shown, but nothing is sent until the shop owner chooses.
+	// null = stored hours that could not be read (ProductTab prints "unreadable"): general is shown, but nothing is sent until the shop owner chooses.
 	const [ own, setOwn ] = useState( () =>
 		hours && ! stored ? null : !! stored
 	);
@@ -115,13 +115,16 @@ export default function App( {
 		setWeek( ( prev ) => prev || startWeek( general ) );
 	};
 
-	const choice = ( key, label, checked, onChange ) => (
+	const unreadable = own === null;
+
+	const choice = ( key, label, checked, onChange, describedBy ) => (
 		<label className="mhmtemzilo-hours__choice" htmlFor={ ID + key }>
 			<input
 				id={ ID + key }
 				type="radio"
 				name="mhmtemzilo_hours_choice"
 				checked={ checked }
+				aria-describedby={ describedBy }
 				onChange={ onChange }
 			/>
 			{ label }
@@ -132,7 +135,7 @@ export default function App( {
 
 	return (
 		<fieldset ref={ box } className="mhmtemzilo-hours">
-			{ own !== null && (
+			{ ! unreadable && (
 				<input
 					type="hidden"
 					name="_mhmappt_hours_json"
@@ -144,13 +147,25 @@ export default function App( {
 				'-general',
 				__( 'General working hours', 'mhm-temzilo' ),
 				! own,
-				() => setOwn( false )
+				() => setOwn( false ),
+				unreadable ? `${ ID }-unreadable` : undefined
 			) }
 			{ choice(
 				'-own',
 				__( 'Own hours for this service', 'mhm-temzilo' ),
 				!! own,
 				pickOwn
+			) }
+			{ unreadable && (
+				<p
+					id={ `${ ID }-unreadable` }
+					className="mhmtemzilo-hours__unreadable"
+				>
+					{ __(
+						'The stored hours of this service could not be read, so the general working hours apply. Choose own hours to set them again.',
+						'mhm-temzilo'
+					) }
+				</p>
 			) }
 			{ own ? (
 				<div className="mhmtemzilo-hours__own">

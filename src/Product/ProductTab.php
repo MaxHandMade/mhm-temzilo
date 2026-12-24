@@ -171,16 +171,22 @@ final class ProductTab {
 	}
 
 	/**
-	 * "Working hours" (1.6.0): düzenleyicinin bağlama düğümü. Veri: `data-hours` hizmetin kendi haftası ('' = genel saatler),
+	 * "Working hours" (1.6.0): düzenleyicinin bağlama düğümü. Veri: `data-hours` hizmetin kendi haftası ('' = genel saatler,
+	 * `unreadable` = kayıtlı değer okunamadı: düzenleyici, seçim yapılana kadar alanı göndermez ve değer silinmez),
 	 * `data-general` genel hafta, `data-schedule-url` Çalışma saatleri ekranı. Gizli `_mhmappt_hours_json` alanını düzenleyici
 	 * yazar: betik çalışmazsa alan gönderilmez ve kayıtlı saatler yerinde kalır. Başlık düğümün içindedir; düzenleyici yerine
 	 * grubun kendi başlığını koyar.
 	 */
 	private static function render_hours(): void {
 		global $post;
-		$own = $post instanceof \WP_Post ? OwnHours::of( $post->ID ) : null;
+		$id    = $post instanceof \WP_Post ? $post->ID : 0;
+		$own   = OwnHours::of( $id );
+		$hours = null === $own ? '' : OwnHours::encode( $own );
+		if ( OwnHours::isUnreadable( $id ) ) {
+			$hours = 'unreadable';
+		}
 		echo '<div class="options_group">';
-		echo '<div id="mhmtemzilo-hours-root" data-hours="' . esc_attr( null === $own ? '' : OwnHours::encode( $own ) ) . '" data-general="' . esc_attr( OwnHours::encode( WeeklySchedule::load() ) ) . '" data-schedule-url="' . esc_url( Menu::scheduleUrl() ) . '">';
+		echo '<div id="mhmtemzilo-hours-root" data-hours="' . esc_attr( $hours ) . '" data-general="' . esc_attr( OwnHours::encode( WeeklySchedule::load() ) ) . '" data-schedule-url="' . esc_url( Menu::scheduleUrl() ) . '">';
 		echo '<p class="form-field"><strong>' . esc_html__( 'Working hours', 'mhm-temzilo' ) . '</strong></p></div>';
 		echo '</div>';
 	}

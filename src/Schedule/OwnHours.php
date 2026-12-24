@@ -53,6 +53,16 @@ final class OwnHours {
 	}
 
 	/**
+	 * Kayıtlı bir değer var ama okunamıyor mu: `of()` bunu da genel saatler sayar, ürün ekranı ise ayırt eder.
+	 *
+	 * @param int $productId Ebeveyn ürün.
+	 */
+	public static function isUnreadable( int $productId ): bool {
+		$raw = $productId > 0 ? get_metadata( 'post', $productId, self::META, true ) : '';
+		return ! empty( $raw ) && null === self::parse( $raw );
+	}
+
+	/**
 	 * Ürün ekranının gizli alanı → hafta. `parse()`'tan farkı: bozuk değer sessizce genel saatlere dönmez, hata olur; hiç açık
 	 * günü olmayan hafta da kaydedilmez.
 	 *

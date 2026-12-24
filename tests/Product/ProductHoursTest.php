@@ -449,8 +449,29 @@ class ProductHoursTest extends TemziloTestCase {
 		$week = array( 1 => array( '14:00-18:00' ) );
 		update_post_meta( $this->product, OwnHours::META, self::json( $week ) );
 		$this->assertSame( DefaultsSeed::week( $week ), json_decode( $read()[1], true ) );
-		update_post_meta( $this->product, OwnHours::META, '{"bozuk' );
-		$this->assertSame( '', $read()[1], 'okunamayan değer = genel' );
+		foreach ( array( '{"bozuk', self::json( array( array( '10:10-12:00' ) ) ), array( 'dizi' ) ) as $raw ) {
+			update_post_meta( $this->product, OwnHours::META, $raw );
+			$this->assertSame( 'unreadable', $read()[1], 'okunamayan değer genel saatlerden ayırt edilir' );
+		}
+		update_post_meta( $this->product, OwnHours::META, '' );
+		$this->assertSame( '', $read()[1], 'boş değer = genel' );
+	}
+
+	/** Okunamayan kayıtlı saatlerde düzenleyici, seçim yapılana kadar alanı göndermez: dokunulmamış kayıt metayı silmez. */
+	public function test_untouched_save_keeps_unreadable_hours(): void {
+		$this->save( array() ); // Ekranın yazdığı diğer alanlar bir kez yerleşsin.
+		$raw = self::json( array( array( '10:10-12:00' ) ) );
+		update_post_meta( $this->product, OwnHours::META, $raw );
+		$this->assertNull( OwnHours::of( $this->product ), 'ön koşul: 15 dakikalık adımda değil' );
+		$this->announced = 0;
+
+		$this->save( array() );
+		$this->assertSame( array(), \WC_Admin_Meta_Boxes::$meta_box_errors );
+		$this->assertSame( $raw, $this->stored() );
+		$this->assertSame( 0, $this->announced );
+
+		$this->save( array( self::FIELD => '' ) );
+		$this->assertSame( '', $this->stored(), 'genel saatleri seçmek siler' );
 	}
 
 	/** Başlık düğümün içindedir: düzenleyici kendi başlığını (grubun `legend`i) yerine koyar, JavaScript yoksa bu kalır. */

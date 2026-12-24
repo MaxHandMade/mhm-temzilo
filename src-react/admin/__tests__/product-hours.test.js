@@ -16,6 +16,8 @@ const URL = 'http://x.test/wp-admin/admin.php?page=mhmtemzilo-schedule';
 
 const GENERAL_LABEL = 'General working hours';
 const OWN_LABEL = 'Own hours for this service';
+const UNREADABLE =
+	'The stored hours of this service could not be read, so the general working hours apply. Choose own hours to set them again.';
 
 beforeEach( () => {
 	// Day names come from Intl in the page language; pin it so the test does not follow the machine locale.
@@ -164,6 +166,27 @@ test( 'hours_all_closed', () => {
 	fireEvent.click( dayBox( 'Tuesday' ) );
 	expect( screen.queryByRole( 'alert' ) ).toBeNull();
 	expect( saved() ).toEqual( OWN );
+} );
+
+// What ProductTab prints when the stored value is no valid week (ProductHoursTest pins the same word).
+test( 'hours_unreadable_wait_for_a_choice', () => {
+	boot( 'unreadable' );
+	const general = screen.getByLabelText( GENERAL_LABEL );
+	expect( general ).toBeChecked();
+	expect( general ).toHaveAccessibleDescription( UNREADABLE );
+	expect( screen.getByText( /^Now: Mon–Fri/ ) ).toBeInTheDocument();
+	expect( field() ).toBeNull();
+	pick( OWN_LABEL );
+	expect( screen.queryByText( UNREADABLE ) ).toBeNull();
+	expect( saved() ).toEqual( GENERAL );
+	pick( GENERAL_LABEL );
+	expect( screen.queryByText( UNREADABLE ) ).toBeNull();
+	expect( field() ).toHaveValue( '' );
+} );
+
+test( 'hours_general_has_no_unreadable_message', () => {
+	boot( '' );
+	expect( screen.queryByText( UNREADABLE ) ).toBeNull();
 } );
 
 test.each( [
