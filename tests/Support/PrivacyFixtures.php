@@ -31,6 +31,7 @@ trait PrivacyFixtures {
 				array(
 					'product_id'    => $pid,
 					'product_name'  => 'Danışmanlık',
+					'calendars'     => array( 1 ),
 					'slots'         => array( $slot ),
 					'duration'      => 30,
 					'status'        => 'confirmed',

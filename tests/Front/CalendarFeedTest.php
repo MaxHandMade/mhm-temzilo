@@ -63,6 +63,7 @@ class CalendarFeedTest extends TemziloTestCase {
 			$more + array(
 				'product_id'    => $this->pid,
 				'product_name'  => 'Danışmanlık',
+				'calendars'     => array( 1 ),
 				'slots'         => array( new \DateTimeImmutable( $start ) ),
 				'duration'      => 30,
 				'status'        => 'confirmed',

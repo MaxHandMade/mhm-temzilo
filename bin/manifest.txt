@@ -53,6 +53,7 @@ src/Reservation/ChangesUsedException.php
 src/Reservation/EventLog.php
 src/Reservation/HoldQuotaException.php
 src/Reservation/LockBusyException.php
+src/Reservation/NotTogetherException.php
 src/Reservation/OrderCancelledException.php
 src/Reservation/OrderSupersededException.php
 src/Reservation/RefundHint.php

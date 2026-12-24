@@ -72,6 +72,7 @@ class ReservationConcurrencyTest extends TemziloTestCase {
 				'product_name'    => 'Danışmanlık 30 dk',
 				'order_id'        => 501,
 				'order_item_id'   => 7,
+				'calendars'       => array( 1 ),
 				'slots'           => array( self::utc( '2026-11-17 07:00:00' ) ),
 				'duration'        => 30,
 				'buffer'          => 0,
@@ -812,6 +813,7 @@ class ReservationConcurrencyTest extends TemziloTestCase {
 						'duration'     => 60,
 						'session_hash' => self::h( 's-long' ),
 						'ip_hash'      => self::h( 'ip-long' ),
+						'calendars'    => array( 1 ),
 						'slots'        => array( self::utc( '2026-11-17 07:00:00' ) ),
 					)
 				);
@@ -987,6 +989,7 @@ class ReservationConcurrencyTest extends TemziloTestCase {
 			array(
 				'product_id'      => $pid,
 				'order_id'        => 91000 + $n,
+				'calendars'       => array( 1 ),
 				'slots'           => array( ( new \DateTimeImmutable( '2026-11-18T00:00:00Z' ) )->modify( '+' . ( 30 * $n ) . ' minutes' ) ),
 				'duration'        => 30,
 				'status'          => 'held',

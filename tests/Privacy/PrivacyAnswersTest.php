@@ -184,6 +184,7 @@ class PrivacyAnswersTest extends TemziloTestCase {
 				'product_id'    => $this->bookable(),
 				'product_name'  => 'Danışmanlık',
 				'order_id'      => $order > 0 ? $order : null,
+				'calendars'     => array( 1 ),
 				'slots'         => array( ( new \DateTimeImmutable( $start ) )->modify( '+' . ( 30 * $nth ) . ' minutes' ) ),
 				'duration'      => 30,
 				'status'        => 'confirmed',

@@ -112,6 +112,7 @@ final class AvailabilityFixtureSeed {
 				'product_name'    => 'Fixture Danışmanlık',
 				'order_id'        => $order,
 				'order_item_id'   => $order,
+				'calendars'       => array( 1 ),
 				'slots'           => array( new \DateTimeImmutable( $start_utc, $utc ) ),
 				'duration'        => 45,
 				'buffer'          => 15,

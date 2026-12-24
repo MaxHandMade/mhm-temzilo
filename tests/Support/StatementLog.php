@@ -21,7 +21,22 @@ final class StatementLog {
 	 *
 	 * @var array<string,list<array{0:string,1:int}>>
 	 */
-	public const ALLOWED_READS = array();
+	public const ALLOWED_READS = array(
+		// Saat değiştirme: satırın takvimi ve siparişi kilitlerden önce; siparişin etkin satırlarının takvimleri kilitlerden önce
+		// (hangileri kilitlenecek) ve kilitlerin altında (hepsi kilitli mi).
+		'admin_move'                 => array( array( self::READS_CALENDAR, 1 ), array( self::READS_ORDER_CALENDARS, 2 ) ),
+		'customer_move'              => array( array( self::READS_CALENDAR, 1 ), array( self::READS_ORDER_CALENDARS, 2 ) ),
+		// Mola ayarlıyken tek satır bırakma: hangi takvimin kilitleneceği, bırakılan satır başına bir kez.
+		'admin_cancels_one_break_15' => array( array( self::READS_CALENDAR, 1 ) ),
+		'hold_expires'               => array( array( self::READS_CALENDAR, 2 ) ),
+		'late_payment_time_taken'    => array( array( self::READS_CALENDAR, 2 ) ),
+	);
+
+	/** Tek satırın takvimi, birincil anahtarla. */
+	private const READS_CALENDAR = '/^SELECT resource_id, order_id FROM `\{prefix\}mhmappt_reservations` WHERE id = <reservation\d+>$/';
+
+	/** Siparişin etkin satırlarının takvimleri. */
+	private const READS_ORDER_CALENDARS = "/^SELECT DISTINCT resource_id FROM `\{prefix\}mhmappt_reservations` WHERE order_id = <order\d+> AND FIND_IN_SET\(status, 'held,confirmed'\) ORDER BY resource_id$/";
 
 	/**
 	 * Metni değişebilen kayıtlı okumalar: akış → [ kayıttaki satır, yeni satır ], ikisi de tam metin. Yeni satır kayıttakinin

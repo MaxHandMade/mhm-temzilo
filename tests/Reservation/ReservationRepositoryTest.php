@@ -83,6 +83,7 @@ class ReservationRepositoryTest extends TemziloTestCase {
 				'variation_id'    => 0,
 				'order_id'        => 501,
 				'order_item_id'   => 7,
+				'calendars'       => array( 1 ),
 				'slots'           => array( self::utc( '2026-11-17 07:00:00' ) ),
 				'duration'        => 30,
 				'buffer'          => 0,
@@ -937,7 +938,7 @@ class ReservationRepositoryTest extends TemziloTestCase {
 	/**
 	 * Hiç çağrılmaması gereken doğrulama (yeniden kullanım yolu).
 	 *
-	 * @return callable():list<\DateTimeImmutable>
+	 * @return callable():array<string,mixed>
 	 */
 	private function no_validate(): callable {
 		return function (): array {
@@ -981,7 +982,7 @@ class ReservationRepositoryTest extends TemziloTestCase {
 		$ids = ReservationRepository::claim( $req );
 		$this->assertTrue( ReservationRepository::release( $ids[0], 'cancelled', array( 'reason' => 'admin' ) ) );
 		try {
-			ReservationRepository::claimForOrderPay( 501, $req, static fn(): array => $req['slots'] );
+			ReservationRepository::claimForOrderPay( 501, $req, static fn(): array => self::offered( $req['slots'] ) );
 			$this->fail( 'OrderCancelledException bekleniyordu' );
 		} catch ( OrderCancelledException $e ) {
 			$this->assertSame( 501, $e->orderId );
@@ -1001,7 +1002,7 @@ class ReservationRepositoryTest extends TemziloTestCase {
 		$this->assertTrue( ReservationRepository::release( $old[0], 'cancelled', array( 'reason' => 'admin' ) ) );
 		Clock::freeze( self::utc( '2026-11-16 06:05:00' ) );
 		$req = $this->req( array( 'hold_expires_at' => self::utc( '2026-11-16 06:50:00' ) ) );
-		$new = ReservationRepository::claimForCheckoutDraft( 501, $req, static fn(): array => $req['slots'] );
+		$new = ReservationRepository::claimForCheckoutDraft( 501, $req, static fn(): array => self::offered( $req['slots'] ) );
 		$this->assertFalse( $new['reused'] );
 		$pay = ReservationRepository::claimForOrderPay( 501, $req, $this->no_validate() );
 		$this->assertTrue( $pay['reused'] );

@@ -55,6 +55,7 @@ class AdmissionTest extends TemziloTestCase {
 		return array_merge(
 			array(
 				'product_id'      => $pid,
+				'calendars'       => array( 1 ),
 				'slots'           => array( self::utc( '2026-11-17 07:00:00' ) ),
 				'duration'        => 30,
 				'status'          => 'held',
@@ -172,7 +173,7 @@ class AdmissionTest extends TemziloTestCase {
 		$this->set_capacity( $pid, 1 );
 
 		// Ödeme durumu değişti (yeniden kullanılamaz) → satırlar yeniden yazılır; K5: kendi koltuğu, "dolu" yok.
-		$out = ReservationRepository::claimForOrderPay( 951, $this->req( $pid, array( 'status' => 'confirmed', 'payment_state' => 'on_site' ) ), static fn( array $s ): array => $s ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa test girdisi.
+		$out = ReservationRepository::claimForOrderPay( 951, $this->req( $pid, array( 'status' => 'confirmed', 'payment_state' => 'on_site' ) ), static fn( array $s ): array => self::offered( $s ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa test girdisi.
 		$this->assertFalse( $out['reused'] );
 		$new = $out['ids'][0];
 		$this->assertNotSame( $mine, $new );
@@ -191,7 +192,7 @@ class AdmissionTest extends TemziloTestCase {
 		ReservationRepository::claim( $this->req( $other, array( 'status' => 'confirmed', 'slots' => array( self::utc( '2026-11-17 07:30:00' ) ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa test girdisi.
 
 		// K5 muafiyeti yalnız kendi tuttuğu birimler içindir: yeni birim K3'ten geçer → ret (tek birimde iki sahip olmaz).
-		$this->assertSlotTaken( fn() => ReservationRepository::claimForOrderPay( 981, $this->req( $pid, array( 'status' => 'confirmed', 'payment_state' => 'on_site', 'buffer' => 15 ) ), static fn( array $s ): array => $s ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa test girdisi.
+		$this->assertSlotTaken( fn() => ReservationRepository::claimForOrderPay( 981, $this->req( $pid, array( 'status' => 'confirmed', 'payment_state' => 'on_site', 'buffer' => 15 ) ), static fn( array $s ): array => self::offered( $s ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa test girdisi.
 		$this->assertSame( 'held', ReservationRepository::find( $mine )?->status, 'eski satır yerinde' );
 		$this->assertSame( 1, $this->seat_of( $mine ) );
 	}
@@ -203,7 +204,7 @@ class AdmissionTest extends TemziloTestCase {
 		$mine = ReservationRepository::claim( $this->req( $pid, array( 'order_id' => 982 ) ) )[0];
 		$this->assertSame( 2, $this->seat_of( $mine ) );
 
-		$out = ReservationRepository::claimForOrderPay( 982, $this->req( $pid, array( 'status' => 'confirmed', 'payment_state' => 'on_site', 'buffer' => 15 ) ), static fn( array $s ): array => $s ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa test girdisi.
+		$out = ReservationRepository::claimForOrderPay( 982, $this->req( $pid, array( 'status' => 'confirmed', 'payment_state' => 'on_site', 'buffer' => 15 ) ), static fn( array $s ): array => self::offered( $s ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa test girdisi.
 		$this->assertSame( 2, $this->seat_of( $out['ids'][0] ), 'boş yeni birimde de kendi koltuğu' );
 	}
 

@@ -319,6 +319,40 @@ class CalendarsTest extends TemziloTestCase {
 		}
 	}
 
+	/** Varyasyon seçiliyse iki yol da onun kimliğini verir. */
+	public function test_both_pickers_name_the_variation(): void {
+		$variable  = new \WC_Product_Variable();
+		$attribute = new \WC_Product_Attribute();
+		$attribute->set_name( 'Tür' );
+		$attribute->set_options( array( 'Yüz yüze' ) );
+		$attribute->set_variation( true );
+		$variable->set_name( 'Danışmanlık' );
+		$variable->set_attributes( array( $attribute ) );
+		$variable->set_status( 'publish' );
+		$variable->update_meta_data( '_mhmappt_enabled', 'yes' );
+		$variable->update_meta_data( '_mhmappt_duration', '30' );
+		$variable->update_meta_data( '_mhmappt_horizon_days', '30' );
+		$variable->save();
+		$variation = new \WC_Product_Variation();
+		$variation->set_parent_id( $variable->get_id() );
+		$variation->set_attributes( array( 'tur' => 'Yüz yüze' ) );
+		$variation->set_regular_price( '50' );
+		$variation->save();
+
+		$this->answer( array( 1 ) );
+		$query = array(
+			'product'   => $variable->get_id(),
+			'variation' => $variation->get_id(),
+			'day'       => self::DAY,
+		);
+		$this->log_in_admin();
+		foreach ( array( '/availability', '/admin/availability' ) as $route ) {
+			$this->asked = array();
+			$this->get( $route, $query );
+			$this->assertSame( array( array( $variable->get_id(), $variation->get_id() ) ), array_map( static fn( array $c ): array => array( $c['product_id'], $c['variation_id'] ), $this->asked ), $route );
+		}
+	}
+
 	// ------------------------------------------------------------------------------------------------ birleşen saatler
 
 	/** Saat, takvimlerden en az birinde yer varsa sunulur. */

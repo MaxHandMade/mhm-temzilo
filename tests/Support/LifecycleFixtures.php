@@ -106,6 +106,7 @@ trait LifecycleFixtures {
 			array(
 				'product_id'      => $pid,
 				'order_id'        => $order->get_id(),
+				'calendars'       => array( 1 ),
 				'slots'           => array_map( static fn( string $s ): \DateTimeImmutable => new \DateTimeImmutable( $s ), $slots ),
 				'duration'        => 30,
 				'buffer'          => 0,
@@ -128,6 +129,7 @@ trait LifecycleFixtures {
 		return ReservationRepository::claim(
 			array(
 				'product_id'    => $pid,
+				'calendars'     => array( 1 ),
 				'slots'         => array( new \DateTimeImmutable( $slot ) ),
 				'duration'      => 30,
 				'status'        => 'confirmed',

@@ -62,28 +62,28 @@ class SlotValidatorTest extends TemziloTestCase {
 	}
 
 	public function test_valid_slot_returns_utc_datetimes(): void {
-		$out = SlotValidator::validate( $this->bp(), array( '2026-11-17T10:00:00+03:00' ), 1 );
+		$out = SlotValidator::validate( $this->bp(), array( '2026-11-17T10:00:00+03:00' ), 1, array( 1 ) )['slots'];
 		$this->assertCount( 1, $out );
 		$this->assertSame( '2026-11-17T07:00:00Z', SlotValidator::iso( $out[0] ) );
 	}
 
 	public function test_empty_is_no_slots(): void {
-		$this->assert_route_error( 'mhmtemzilo_no_slots', fn() => SlotValidator::validate( $this->bp(), array(), 1 ) );
+		$this->assert_route_error( 'mhmtemzilo_no_slots', fn() => SlotValidator::validate( $this->bp(), array(), 1, array( 1 ) ) );
 	}
 
 	public function test_bad_format_rejected(): void {
 		$bp = $this->bp();
 		foreach ( array( 'yarın 10:00', '2026-11-17 07:00:00', '2026-02-30T07:00:00Z', 1763362800, array( 'x' ) ) as $bad ) {
-			$this->assert_route_error( 'mhmtemzilo_bad_format', fn() => SlotValidator::validate( $bp, array( $bad ), 1 ) );
+			$this->assert_route_error( 'mhmtemzilo_bad_format', fn() => SlotValidator::validate( $bp, array( $bad ), 1, array( 1 ) ) );
 		}
 	}
 
 	public function test_fixed_qty_is_one(): void {
 		$bp = $this->bp();
-		$this->assertCount( 1, SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z' ), 1 ) );
-		$e = $this->assert_route_error( 'mhmtemzilo_qty_mismatch', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z' ), 2 ) );
+		$this->assertCount( 1, SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z' ), 1, array( 1 ) )['slots'] );
+		$e = $this->assert_route_error( 'mhmtemzilo_qty_mismatch', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z' ), 2, array( 1 ) ) );
 		$this->assertSame( 1, $e->getAdditionalData()['expected'] );
-		$this->assert_route_error( 'mhmtemzilo_count_range', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ), 1 ) );
+		$this->assert_route_error( 'mhmtemzilo_count_range', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ), 1, array( 1 ) ) );
 	}
 
 	public function test_per_slot_count_range(): void {
@@ -94,9 +94,9 @@ class SlotValidatorTest extends TemziloTestCase {
 				'_mhmappt_max_slots' => '3',
 			)
 		);
-		$this->assert_route_error( 'mhmtemzilo_count_range', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z' ), 1 ) );
-		$this->assertCount( 2, SlotValidator::validate( $bp, array( '2026-11-17T07:30:00Z', '2026-11-17T07:00:00Z' ), 2 ) );
-		$this->assert_route_error( 'mhmtemzilo_count_range', fn() => SlotValidator::validate( $bp, array_fill( 0, 11, '2026-11-17T07:00:00Z' ), 11 ) );
+		$this->assert_route_error( 'mhmtemzilo_count_range', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z' ), 1, array( 1 ) ) );
+		$this->assertCount( 2, SlotValidator::validate( $bp, array( '2026-11-17T07:30:00Z', '2026-11-17T07:00:00Z' ), 2, array( 1 ) )['slots'] );
+		$this->assert_route_error( 'mhmtemzilo_count_range', fn() => SlotValidator::validate( $bp, array_fill( 0, 11, '2026-11-17T07:00:00Z' ), 11, array( 1 ) ) );
 	}
 
 	public function test_duplicate_slots_rejected(): void {
@@ -107,7 +107,7 @@ class SlotValidatorTest extends TemziloTestCase {
 			)
 		);
 		// Aynı an, farklı yazım.
-		$this->assert_route_error( 'mhmtemzilo_duplicate', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T10:00:00+03:00' ), 2 ) );
+		$this->assert_route_error( 'mhmtemzilo_duplicate', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T10:00:00+03:00' ), 2, array( 1 ) ) );
 	}
 
 	public function test_overlapping_slots_rejected(): void {
@@ -119,20 +119,20 @@ class SlotValidatorTest extends TemziloTestCase {
 			)
 		);
 		// Arka arkaya saatlerin arasına mola girmez (K-015).
-		$this->assertCount( 2, SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ), 2 ) );
+		$this->assertCount( 2, SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ), 2, array( 1 ) )['slots'] );
 		// Boşluk moladan kısaysa ayrı randevudur ve sığmaz (aksi hâlde kendi 1062'si → yanlış 409).
 		Rules::save( array( 'bufferMin' => 45 ) );
-		$this->assert_route_error( 'mhmtemzilo_overlap', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T08:00:00Z' ), 2 ) );
+		$this->assert_route_error( 'mhmtemzilo_overlap', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T08:00:00Z' ), 2, array( 1 ) ) );
 		Rules::save( array( 'bufferMin' => 15 ) );
-		$this->assertCount( 2, SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T08:00:00Z' ), 2 ) );
+		$this->assertCount( 2, SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z', '2026-11-17T08:00:00Z' ), 2, array( 1 ) )['slots'] );
 	}
 
 	public function test_offgrid_and_outside_schedule_rejected(): void {
 		$bp = $this->bp();
-		$this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:10:00Z' ), 1 ) ); // 10:10.
-		$this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, array( '2026-11-17T06:00:00Z' ), 1 ) ); // 09:00 kapalı.
-		$this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, array( '2026-11-16T07:00:00Z' ), 1 ) ); // Ön süre içinde.
-		$this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, array( '2026-12-15T07:00:00Z' ), 1 ) ); // Ufuk dışı.
+		$this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, array( '2026-11-17T07:10:00Z' ), 1, array( 1 ) ) ); // 10:10.
+		$this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, array( '2026-11-17T06:00:00Z' ), 1, array( 1 ) ) ); // 09:00 kapalı.
+		$this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, array( '2026-11-16T07:00:00Z' ), 1, array( 1 ) ) ); // Ön süre içinde.
+		$this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, array( '2026-12-15T07:00:00Z' ), 1, array( 1 ) ) ); // Ufuk dışı.
 	}
 
 	/** Yerel gece yarısından hemen sonraki saat UTC'de önceki gündedir: açık saatler yerel günlere göre okunur. */
@@ -161,8 +161,8 @@ class SlotValidatorTest extends TemziloTestCase {
 		);
 		$first = array( '2026-11-17T21:00:00Z', '2026-11-17T21:30:00Z' ); // Çarşamba gece yarısı ve yarım saat sonrası.
 		$last  = array( '2026-11-17T07:00:00Z', '2026-11-17T21:00:00Z' ); // Salı sabahı ve çarşamba gece yarısı.
-		$this->assertCount( 2, SlotValidator::validate( $bp, $first, 2 ) );
-		$this->assertCount( 2, SlotValidator::validate( $bp, $last, 2 ) );
+		$this->assertCount( 2, SlotValidator::validate( $bp, $first, 2, array( 1 ) )['slots'] );
+		$this->assertCount( 2, SlotValidator::validate( $bp, $last, 2, array( 1 ) )['slots'] );
 
 		$closed = ExceptionRepository::add(
 			array(
@@ -171,7 +171,7 @@ class SlotValidatorTest extends TemziloTestCase {
 			)
 		);
 		$this->assertIsInt( $closed );
-		$this->assertCount( 2, SlotValidator::validate( $bp, $first, 2 ), 'UTC günü kapalı, yerel gün açık' );
+		$this->assertCount( 2, SlotValidator::validate( $bp, $first, 2, array( 1 ) )['slots'], 'UTC günü kapalı, yerel gün açık' );
 		ExceptionRepository::delete( $closed );
 		ExceptionRepository::add(
 			array(
@@ -180,7 +180,7 @@ class SlotValidatorTest extends TemziloTestCase {
 			)
 		);
 		foreach ( array( $first, $last ) as $slots ) {
-			$e = $this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, $slots, 2 ) );
+			$e = $this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, $slots, 2, array( 1 ) ) );
 			$this->assertSame( '2026-11-17T21:00:00Z', $e->getAdditionalData()['slot'], 'yerel gün kapalı' );
 		}
 	}
@@ -190,11 +190,58 @@ class SlotValidatorTest extends TemziloTestCase {
 		ReservationRepository::claim(
 			array(
 				'product_id' => $bp->productId,
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ),
 				'duration'   => 30,
 				'status'     => 'confirmed',
 			)
 		);
-		$this->assertCount( 1, SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z' ), 1 ) );
+		$this->assertCount( 1, SlotValidator::validate( $bp, array( '2026-11-17T07:00:00Z' ), 1, array( 1 ) )['slots'] );
+	}
+
+	/** Hangi adayın hangi dilimleri sunduğu, `slots` sırasıyla döner; boş listede hiçbir saat alınamaz. */
+	public function test_offers_name_the_calendars(): void {
+		$bp  = $this->bp(
+			array(
+				'_mhmappt_pricing'   => 'per_slot',
+				'_mhmappt_max_slots' => '3',
+			)
+		);
+		$two = array( '2026-11-17T07:30:00Z', '2026-11-17T07:00:00Z' );
+		$out = SlotValidator::validate( $bp, $two, 2, array( 3, 1 ) );
+		$this->assertSame(
+			array(
+				3 => array( 0, 1 ),
+				1 => array( 0, 1 ),
+			),
+			$out['offers']
+		);
+		$this->assertSame( array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z' ), array_map( array( SlotValidator::class, 'iso' ), $out['slots'] ) );
+		$this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, $two, 2, array() ) );
+	}
+
+	/** Takvimi belli dilimler yalnız kendi takvimlerinde denetlenir; tekrar, örtüşme ve mola da takvim başınadır. */
+	public function test_assigned_times_are_checked_per_calendar(): void {
+		Rules::save( array( 'bufferMin' => 45 ) );
+		$bp   = $this->bp(
+			array(
+				'_mhmappt_pricing'   => 'per_slot',
+				'_mhmappt_max_slots' => '3',
+			)
+		);
+		$same = array( '2026-11-17T07:00:00Z', '2026-11-17T07:00:00Z' );
+		$near = array( '2026-11-17T08:00:00Z', '2026-11-17T07:00:00Z' );
+
+		$this->assertCount( 2, SlotValidator::validate( $bp, $same, 2, array(), array( 1, 2 ) )['slots'] );
+		$this->assert_route_error( 'mhmtemzilo_duplicate', fn() => SlotValidator::validate( $bp, $same, 2, array( 1, 2 ), array( 2, 2 ) ) );
+		$this->assert_route_error( 'mhmtemzilo_overlap', fn() => SlotValidator::validate( $bp, $near, 2, array( 1, 2 ), array( 2, 2 ) ) );
+		$this->assertSame(
+			array(
+				2 => array( 0 ),
+				5 => array( 1 ),
+			),
+			SlotValidator::validate( $bp, $near, 2, array( 1 ), array( 5, 2 ) )['offers'],
+			'takvim, dilimiyle birlikte sıralanır'
+		);
 	}
 }

@@ -120,6 +120,7 @@ class SchemaColumnsReadyTest extends TemziloTestCase {
 	private static function claim_req( string $iso, $answers ): array {
 		return array(
 			'product_id' => 1,
+			'calendars'  => array( 1 ),
 			'slots'      => array( new \DateTimeImmutable( $iso ) ),
 			'duration'   => 30,
 			'status'     => 'confirmed',
@@ -158,6 +159,7 @@ class SchemaColumnsReadyTest extends TemziloTestCase {
 			ReservationRepository::claim(
 				array(
 					'product_id' => 1,
+					'calendars'  => array( 1 ),
 					'slots'      => array( new \DateTimeImmutable( $case[0] ) ),
 					'duration'   => 30,
 					'status'     => 'confirmed',

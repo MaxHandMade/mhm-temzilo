@@ -35,6 +35,7 @@ class AccessResolveTest extends TemziloTestCase {
 				'product_id'    => 9300,
 				'order_id'      => $order_id,
 				'order_item_id' => 1,
+				'calendars'     => array( 1 ),
 				'slots'         => array( new \DateTimeImmutable( sprintf( '2027-01-%02d 10:00:00', $n ), new \DateTimeZone( 'UTC' ) ) ),
 				'duration'      => 60,
 				'buffer'        => 0,

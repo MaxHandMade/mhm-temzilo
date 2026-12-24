@@ -552,7 +552,16 @@ final class RestController {
 		}
 		[ $wc, $bp ] = $resolved;
 		$start       = self::utc( (string) $request['slot'] );
-		if ( ! SlotCalculator::isAdminBookable( $bp->durationMin, $start, $bp->productId, Calendars::DEFAULT_ID ) ) {
+		$asked       = Calendars::candidates(
+			array(
+				'product_id'   => $bp->productId,
+				'variation_id' => $bp->variationId,
+				'purpose'      => 'admin',
+				'request'      => $request,
+			)
+		);
+		$calendars   = array_values( array_filter( $asked, static fn( int $c ): bool => SlotCalculator::isAdminBookable( $bp->durationMin, $start, $bp->productId, $c ) ) );
+		if ( ! $calendars ) {
 			return self::invalid_slot();
 		}
 		$customer = (array) $request['customer'];
@@ -563,6 +572,7 @@ final class RestController {
 		try {
 			$ids = ReservationRepository::claim(
 				array(
+					'calendars'     => $calendars,
 					'product_id'    => $bp->productId,
 					'product_name'  => $wc->get_name(),
 					'variation_id'  => $bp->variationId,

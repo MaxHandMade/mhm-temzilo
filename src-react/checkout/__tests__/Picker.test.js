@@ -480,6 +480,27 @@ test( 'busy_and_quota_show_message_and_keep_selection', async () => {
 	] );
 } );
 
+test( 'not_together_keeps_the_selection', async () => {
+	const { setExtensionData } = setup();
+	await waitFor( () => timeButton( '10:00' ) );
+	fireEvent.click( timeButton( '10:00' ) );
+	const requests = apiFetch.mock.calls.length;
+	act( () =>
+		notifyLikeWooCommerce( {
+			code: 'mhmtemzilo_not_together',
+			message: 'x',
+			data: { status: 409 },
+		} )
+	);
+	expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+		'These times cannot be booked together. Please choose other times.'
+	);
+	expect( lastSlots( setExtensionData ) ).toEqual( [
+		'2026-11-16T07:00:00Z',
+	] );
+	expect( apiFetch.mock.calls ).toHaveLength( requests );
+} );
+
 test( 'empty_horizon_shows_contact_state', async () => {
 	setup( {}, [
 		{ date: '2026-11-16', open: true, free: 0 },

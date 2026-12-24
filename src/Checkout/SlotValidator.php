@@ -8,7 +8,6 @@
 namespace MhmTemzilo\Checkout;
 
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
-use MhmTemzilo\Availability\Calendars;
 use MhmTemzilo\Availability\HoursSource;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Availability\Units;
@@ -30,18 +29,25 @@ final class SlotValidator {
 	public const MAX_SLOTS = 10;
 
 	/**
-	 * Dilimleri doğrular ve artan, UTC `DateTimeImmutable` listesi döner.
+	 * Dilimleri doğrular; artan, UTC `DateTimeImmutable` listesini ve hangi takvimin hangilerini sunduğunu döner.
 	 *
 	 * Sıra: boş → biçim → tekrar → sayı aralığı → adet → örtüşme → takvim (ızgara/düzen/istisna/ön süre/ufuk).
 	 *
-	 * @param BookableProduct $p        Sepetteki/siparişteki randevulu satırın ürünü.
-	 * @param array<mixed>    $isoSlots İstemciden gelen ISO-8601 dizgiler.
-	 * @param int             $lineQty  Satır adedi.
-	 * @return list<\DateTimeImmutable>
+	 * Adaylardan hiçbirinin sunmadığı dilim reddedilir. Dilimlerin hepsini birden sunan aday bulunmaması burada ret değildir:
+	 * kararı doluluğu da gören alma verir (`ReservationRepository::planClaim`). Siparişin satırları yerinde kalıyorsa
+	 * (`$assigned`) her dilim yalnız kendi takviminde denetlenir, adaylara bakılmaz; tekrar, örtüşme ve mola da takvim başınadır.
+	 *
+	 * @param BookableProduct $p         Sepetteki/siparişteki randevulu satırın ürünü.
+	 * @param array<mixed>    $isoSlots  İstemciden gelen ISO-8601 dizgiler.
+	 * @param int             $lineQty   Satır adedi.
+	 * @param list<int>       $calendars Aday takvimler, tercih sırasıyla.
+	 * @param list<int>|null  $assigned  Dilim başına takvim, `$isoSlots` sırasıyla (null = adaylardan biri).
+	 * @return array{slots:list<\DateTimeImmutable>,offers:array<int,list<int>>} `offers`: takvim → sunduğu dilimlerin `slots`
+	 *                                                                           içindeki sıra numaraları.
 	 * @throws RouteException 400: mhmtemzilo_no_slots | mhmtemzilo_bad_format | mhmtemzilo_duplicate | mhmtemzilo_count_range |
 	 *                        mhmtemzilo_qty_mismatch | mhmtemzilo_overlap | mhmtemzilo_not_bookable.
 	 */
-	public static function validate( BookableProduct $p, array $isoSlots, int $lineQty ): array {
+	public static function validate( BookableProduct $p, array $isoSlots, int $lineQty, array $calendars, ?array $assigned = null ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$isoSlots = array_values( $isoSlots );
 		if ( ! $isoSlots ) {
 			throw self::fail( 'mhmtemzilo_no_slots', esc_html__( 'Please choose a time for your appointment.', 'mhm-temzilo' ) );
@@ -50,21 +56,24 @@ final class SlotValidator {
 			throw self::count_range( (int) $p->minSlots, (int) $p->maxSlots );
 		}
 
-		$slots = array();
-		$seen  = array();
-		foreach ( $isoSlots as $iso ) {
+		$places = array(); // Dilim + takvimi (0 = henüz belli değil).
+		$seen   = array();
+		foreach ( $isoSlots as $i => $iso ) {
 			$dt = self::parse( $iso );
 			if ( ! $dt ) {
 				throw self::fail( 'mhmtemzilo_bad_format', esc_html__( 'The chosen time could not be read. Please choose the time again.', 'mhm-temzilo' ) );
 			}
+			$on = $assigned[ $i ] ?? 0;
 			$ts = $dt->getTimestamp();
-			if ( isset( $seen[ $ts ] ) ) {
+			if ( isset( $seen[ $on ][ $ts ] ) ) {
 				throw self::fail( 'mhmtemzilo_duplicate', esc_html__( 'The same time was chosen more than once.', 'mhm-temzilo' ) );
 			}
-			$seen[ $ts ] = true;
-			$slots[]     = $dt;
+			$seen[ $on ][ $ts ] = true;
+			$places[]           = array( $dt, $on );
 		}
-		usort( $slots, static fn( \DateTimeImmutable $a, \DateTimeImmutable $b ): int => $a <=> $b );
+		usort( $places, static fn( array $a, array $b ): int => $a[0] <=> $b[0] );
+		$slots = array_column( $places, 0 );
+		$on    = array_column( $places, 1 );
 
 		$count = count( $slots );
 		if ( $count < $p->minSlots || $count > $p->maxSlots ) {
@@ -73,20 +82,28 @@ final class SlotValidator {
 		self::assertQuantity( $p, $count, $lineQty );
 
 		$units = array();
-		foreach ( Units::runs( $slots, $p->durationMin, Rules::load()->bufferMin ) as $span ) {
+		foreach ( Units::runs( $slots, $p->durationMin, Rules::load()->bufferMin, $on ) as $i => $span ) {
 			foreach ( $span as $unit ) {
 				$key = $unit->format( Units::FORMAT );
-				if ( isset( $units[ $key ] ) ) {
+				if ( isset( $units[ $on[ $i ] ][ $key ] ) ) {
 					throw self::fail( 'mhmtemzilo_overlap', esc_html__( 'The chosen times overlap each other.', 'mhm-temzilo' ) );
 				}
-				$units[ $key ] = true;
+				$units[ $on[ $i ] ][ $key ] = true;
 			}
 		}
 
-		$tz    = wp_timezone();
-		$hours = new HoursSource( $slots[0]->setTimezone( $tz )->format( 'Y-m-d' ), $slots[ $count - 1 ]->setTimezone( $tz )->format( 'Y-m-d' ) );
-		foreach ( $slots as $slot ) {
-			if ( ! SlotCalculator::isBookable( $p, Calendars::DEFAULT_ID, $slot, $hours ) ) {
+		$tz     = wp_timezone();
+		$hours  = new HoursSource( $slots[0]->setTimezone( $tz )->format( 'Y-m-d' ), $slots[ $count - 1 ]->setTimezone( $tz )->format( 'Y-m-d' ) );
+		$offers = array();
+		foreach ( $slots as $i => $slot ) {
+			$offered = false;
+			foreach ( null === $assigned ? $calendars : array( $on[ $i ] ) as $calendar ) {
+				if ( SlotCalculator::isBookable( $p, $calendar, $slot, $hours ) ) {
+					$offers[ $calendar ][] = $i;
+					$offered               = true;
+				}
+			}
+			if ( ! $offered ) {
 				throw self::fail(
 					'mhmtemzilo_not_bookable',
 					esc_html__( 'The chosen time is no longer offered. Please choose another time.', 'mhm-temzilo' ),
@@ -94,7 +111,10 @@ final class SlotValidator {
 				);
 			}
 		}
-		return $slots;
+		return array(
+			'slots'  => $slots,
+			'offers' => $offers,
+		);
 	}
 
 	/**

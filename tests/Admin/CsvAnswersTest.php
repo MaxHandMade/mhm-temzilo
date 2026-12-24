@@ -42,6 +42,7 @@ class CsvAnswersTest extends TemziloTestCase {
 			array(
 				'product_id'    => $this->bookable(),
 				'product_name'  => 'Deep clean',
+				'calendars'     => array( 1 ),
 				'slots'         => array( new \DateTimeImmutable( $slot ) ),
 				'duration'      => 30,
 				'status'        => 'confirmed',

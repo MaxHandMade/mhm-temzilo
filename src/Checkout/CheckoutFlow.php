@@ -8,10 +8,12 @@
 namespace MhmTemzilo\Checkout;
 
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
+use MhmTemzilo\Availability\Calendars;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\HoldQuotaException;
 use MhmTemzilo\Reservation\LockBusyException;
+use MhmTemzilo\Reservation\NotTogetherException;
 use MhmTemzilo\Reservation\OrderCancelledException;
 use MhmTemzilo\Reservation\OrderSupersededException;
 use MhmTemzilo\Reservation\Reservation;
@@ -106,9 +108,29 @@ final class CheckoutFlow {
 			}
 			$sent = array();
 		}
-		$slots = SlotValidator::validate( $bp, $sent, (int) $item->get_quantity() );
+		$slots = SlotValidator::validate( $bp, $sent, (int) $item->get_quantity(), self::calendars( $bp, $order, $request ) )['slots'];
 		$order->update_meta_data( self::META_REQUESTED, array_map( array( SlotValidator::class, 'iso' ), $slots ) );
 		self::captureAnswers( $order, $request, $bp, $orderPay );
+	}
+
+	/**
+	 * Bu siparişe hizmet edebilecek takvimler. Bir ödeme isteğinde iki kez sorulur: yakalama isteği ve siparişi, alma yalnız
+	 * siparişi verir.
+	 *
+	 * @param BookableProduct       $bp      Ürün.
+	 * @param \WC_Order             $order   Sipariş.
+	 * @param \WP_REST_Request|null $request İstek (alma: yok).
+	 * @return list<int>
+	 */
+	private static function calendars( BookableProduct $bp, \WC_Order $order, ?\WP_REST_Request $request ): array {
+		return Calendars::candidates(
+			array(
+				'product_id'   => $bp->productId,
+				'variation_id' => $bp->variationId,
+				'request'      => $request,
+				'order'        => $order,
+			)
+		);
 	}
 
 	/**
@@ -150,7 +172,7 @@ final class CheckoutFlow {
 	 * order-pay sayılır ve reddeder (`claimForOrderPay`).
 	 *
 	 * @param \WC_Order $order Sipariş (ödemeden önce, `pending`).
-	 * @throws RouteException 400 seçim yok/geçersiz/adet uyuşmuyor; 409 mhmtemzilo_slot_taken | mhmtemzilo_busy |
+	 * @throws RouteException 400 seçim yok/geçersiz/adet uyuşmuyor; 409 mhmtemzilo_slot_taken | mhmtemzilo_not_together | mhmtemzilo_busy |
 	 *                        mhmtemzilo_superseded | mhmtemzilo_cancelled; 429 mhmtemzilo_hold_quota; 503 mhmtemzilo_busy (eşlenmemiş
 	 *                        depo/veritabanı hatası, ayrıntı yalnız günlükte).
 	 */
@@ -172,10 +194,13 @@ final class CheckoutFlow {
 		$state = self::targetState( $order );
 
 		try {
-			$claimer = $orderPay ? array( ReservationRepository::class, 'claimForOrderPay' ) : array( ReservationRepository::class, 'claimForCheckoutDraft' );
+			// Kilitlerden ÖNCE sorulur: süzgeç hiçbir zaman kilit altında çalışmaz.
+			$calendars = self::calendars( $bp, $order, null );
+			$claimer   = $orderPay ? array( ReservationRepository::class, 'claimForOrderPay' ) : array( ReservationRepository::class, 'claimForCheckoutDraft' );
 			$claimer(
 				$order->get_id(),
 				array(
+					'calendars'       => $calendars,
 					'product_id'      => $bp->productId,
 					'variation_id'    => $bp->variationId,
 					'product_name'    => $product->get_name(),
@@ -195,9 +220,9 @@ final class CheckoutFlow {
 					// Depo yalnız `columnsReady()` iken yazar; yeniden kullanımda farklıysa satırı günceller (#7).
 					'answers'         => self::storedAnswers( $order ),
 				),
-				// Yalnız yeni almada (kilit altında): takvim kuralları alma anında yeniden doğrulanır (ufuk/ön süre kaymış olabilir).
-				// Order-pay'de depo canlı satırların dilimlerini verebilir (yönetici saat değişimi, final review F1).
-				static fn( array $slots ): array => SlotValidator::validate( $bp, array_map( array( SlotValidator::class, 'iso' ), $slots ), $qty )
+				// Yalnız yeni almada (kilit altında): çalışma saatleri alma anında yeniden doğrulanır (ufuk/ön süre kaymış olabilir).
+				// Order-pay'de depo canlı satırların dilimlerini ve takvimlerini verebilir (yönetici saat değişimi, final review F1).
+				static fn( array $slots, ?array $assigned ): array => SlotValidator::validate( $bp, array_map( array( SlotValidator::class, 'iso' ), $slots ), $qty, $calendars, $assigned )
 			);
 		} catch ( SlotTakenException $e ) {
 			throw new RouteException(
@@ -206,6 +231,8 @@ final class CheckoutFlow {
 				409,
 				array( 'taken' => array_map( 'esc_html', array_map( array( SlotValidator::class, 'iso' ), $e->taken ) ) )
 			);
+		} catch ( NotTogetherException $e ) {
+			throw new RouteException( 'mhmtemzilo_not_together', esc_html__( 'These times cannot be booked together. Please choose other times.', 'mhm-temzilo' ), 409 );
 		} catch ( LockBusyException $e ) {
 			throw new RouteException( 'mhmtemzilo_busy', esc_html__( 'Your order is being processed. Please try again in a few seconds.', 'mhm-temzilo' ), 409 );
 		} catch ( HoldQuotaException $e ) {

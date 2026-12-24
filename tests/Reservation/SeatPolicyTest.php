@@ -53,6 +53,7 @@ class SeatPolicyTest extends TemziloTestCase {
 			array_merge(
 				array(
 					'product_id'    => $pid,
+					'calendars'     => array( 1 ),
 					'slots'         => array( self::utc( $slot ) ),
 					'duration'      => 30,
 					'status'        => 'confirmed',

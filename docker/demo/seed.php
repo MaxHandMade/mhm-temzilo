@@ -322,6 +322,7 @@ foreach ( $data['bookings'] as $i => $b ) {
 				'product_name'  => $prod->get_name(),
 				'variation_id'  => 0,
 				'order_id'      => null,
+				'calendars'     => array( Calendars::DEFAULT_ID ),
 				'slots'         => array( $utc ),
 				'duration'      => $svc['duration'],
 				'buffer'        => Rules::load()->bufferMin,

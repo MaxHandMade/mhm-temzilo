@@ -69,6 +69,7 @@ class SelfServiceRaceTest extends TemziloTestCase {
 			'product_name'  => 'Ürün ' . $product,
 			'order_id'      => $order,
 			'order_item_id' => $order * 10,
+			'calendars'     => array( 1 ),
 			'slots'         => array_map( array( self::class, 'utc' ), $starts ),
 			'duration'      => $dur,
 			'buffer'        => 0,

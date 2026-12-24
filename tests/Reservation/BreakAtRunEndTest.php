@@ -59,6 +59,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 			array(
 				'product_id'      => self::P,
 				'order_id'        => $order,
+				'calendars'       => array( 1 ),
 				'slots'           => array_map( array( self::class, 'hour' ), $times ),
 				'duration'        => 30,
 				'buffer'          => Rules::load()->bufferMin,

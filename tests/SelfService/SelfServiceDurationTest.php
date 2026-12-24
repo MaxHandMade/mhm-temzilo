@@ -76,6 +76,7 @@ class SelfServiceDurationTest extends TemziloTestCase {
 		$claim = static fn( string $start, int $buffer ): int => ReservationRepository::claim(
 			array(
 				'product_id' => $pid,
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( $start ) ),
 				'duration'   => 30,
 				'buffer'     => $buffer,

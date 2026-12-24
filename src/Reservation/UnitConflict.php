@@ -32,14 +32,23 @@ final class UnitConflict extends \RuntimeException {
 	public readonly string $unit;
 
 	/**
+	 * Çakışan birimin takvimi (0 = bilinmiyor).
+	 *
+	 * @var int
+	 */
+	public readonly int $calendar;
+
+	/**
 	 * Kurar.
 	 *
-	 * @param int    $errno MySQL hata kodu.
-	 * @param string $unit  Çakışan birim.
+	 * @param int    $errno    MySQL hata kodu.
+	 * @param string $unit     Çakışan birim.
+	 * @param int    $calendar Takvimi.
 	 */
-	public function __construct( int $errno, string $unit ) {
+	public function __construct( int $errno, string $unit, int $calendar ) {
 		parent::__construct( 'mhmtemzilo_unit_conflict' );
-		$this->errno = $errno;
-		$this->unit  = $unit;
+		$this->errno    = $errno;
+		$this->unit     = $unit;
+		$this->calendar = $calendar;
 	}
 }

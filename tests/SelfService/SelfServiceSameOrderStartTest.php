@@ -43,6 +43,7 @@ class SelfServiceSameOrderStartTest extends TemziloTestCase {
 			array(
 				'product_id' => self::P,
 				'order_id'   => 9101,
+				'calendars'  => array( 1 ),
 				'slots'      => array( self::utc( '2026-11-17 10:00:00' ), self::utc( '2026-11-17 12:00:00' ) ),
 				'duration'   => 60,
 				'buffer'     => 0,
@@ -109,6 +110,7 @@ class SelfServiceSameOrderStartTest extends TemziloTestCase {
 			array(
 				'product_id'      => self::P,
 				'order_id'        => 9102,
+				'calendars'       => array( 1 ),
 				'slots'           => array( self::utc( '2026-11-17 10:00:00' ) ),
 				'duration'        => 60,
 				'buffer'          => 0,

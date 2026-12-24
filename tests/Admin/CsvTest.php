@@ -39,6 +39,7 @@ class CsvTest extends TemziloTestCase {
 			array(
 				'product_id'    => $pid,
 				'product_name'  => $name,
+				'calendars'     => array( 1 ),
 				'slots'         => array( new \DateTimeImmutable( $slot ) ),
 				'duration'      => 30,
 				'status'        => 'confirmed',
@@ -169,6 +170,7 @@ class CsvTest extends TemziloTestCase {
 				'product_id'    => $pid,
 				'product_name'  => 'Danışmanlık',
 				'order_id'      => $order->get_id(),
+				'calendars'     => array( 1 ),
 				'slots'         => array( new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ),
 				'duration'      => 30,
 				'status'        => 'confirmed',

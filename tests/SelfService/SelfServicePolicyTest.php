@@ -65,6 +65,7 @@ class SelfServicePolicyTest extends TemziloTestCase {
 					'variation_id'    => 0,
 					'order_id'        => $seq,
 					'order_item_id'   => 1,
+					'calendars'       => array( 1 ),
 					'slots'           => array( self::utc( self::START ) ),
 					'duration'        => 60,
 					'buffer'          => 0,

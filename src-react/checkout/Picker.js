@@ -50,6 +50,11 @@ function messageFor( code ) {
 				'Your order is being processed. Please try again in a few seconds.',
 				'mhm-temzilo'
 			);
+		case 'mhmtemzilo_not_together':
+			return __(
+				'These times cannot be booked together. Please choose other times.',
+				'mhm-temzilo'
+			);
 		case 'mhmtemzilo_hold_quota':
 			return __(
 				'You have too many bookings awaiting payment. Please complete them first or try again later.',

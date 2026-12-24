@@ -68,6 +68,7 @@ class HookContractTest extends TemziloTestCase {
 				'variation_id'    => 0,
 				'order_id'        => 801,
 				'order_item_id'   => 7,
+				'calendars'       => array( 1 ),
 				'slots'           => array( self::utc( '2026-11-17 07:00:00' ) ),
 				'duration'        => 30,
 				'buffer'          => 0,

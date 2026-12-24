@@ -184,6 +184,7 @@ class CheckoutFlowTest extends TemziloTestCase {
 		ReservationRepository::claim(
 			array(
 				'product_id' => $pid,
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( self::T10 ) ),
 				'duration'   => 30,
 				'status'     => 'confirmed',
@@ -213,6 +214,7 @@ class CheckoutFlowTest extends TemziloTestCase {
 			array(
 				'product_id'      => $pid,
 				'order_id'        => 999001,
+				'calendars'       => array( 1 ),
 				'slots'           => array( new \DateTimeImmutable( self::T10 ) ),
 				'duration'        => 30,
 				'status'          => 'held',
@@ -503,6 +505,7 @@ class CheckoutFlowTest extends TemziloTestCase {
 		$hash = md5( 'oturum-x' );
 		$base = array(
 			'product_id'   => $this->bookable(),
+			'calendars'    => array( 1 ),
 			'duration'     => 30,
 			'session_hash' => $hash,
 		);
@@ -545,6 +548,7 @@ class CheckoutFlowTest extends TemziloTestCase {
 		ReservationRepository::claim(
 			array(
 				'product_id' => $this->bookable(),
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( self::T11 ) ),
 				'duration'   => 30,
 				'status'     => 'confirmed',
@@ -584,6 +588,7 @@ class CheckoutFlowTest extends TemziloTestCase {
 		ReservationRepository::claim(
 			array(
 				'product_id' => $pid,
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( self::T10 ) ),
 				'duration'   => 30,
 				'status'     => 'confirmed',
@@ -636,6 +641,7 @@ class CheckoutFlowTest extends TemziloTestCase {
 		ReservationRepository::claim(
 			array(
 				'product_id' => $pid,
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( self::T10 ) ),
 				'duration'   => 30,
 				'status'     => 'confirmed',
@@ -692,6 +698,7 @@ class CheckoutFlowTest extends TemziloTestCase {
 		ReservationRepository::claim(
 			array(
 				'product_id' => $first->productId,
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( self::T10 ) ),
 				'duration'   => 30,
 				'status'     => 'confirmed',
@@ -740,6 +747,7 @@ class CheckoutFlowTest extends TemziloTestCase {
 				array(
 					'product_id'      => $pid,
 					'order_id'        => $other,
+					'calendars'       => array( 1 ),
 					'slots'           => array( new \DateTimeImmutable( '2026-11-18T0' . ( 7 + $i ) . ':00:00Z' ) ),
 					'duration'        => 30,
 					'status'          => 'held',

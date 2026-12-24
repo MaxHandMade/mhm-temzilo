@@ -143,6 +143,7 @@ class SeatsAvailabilityTest extends TemziloTestCase {
 		return ReservationRepository::claim(
 			array(
 				'product_id' => $pid,
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( $start ) ),
 				'duration'   => $duration,
 				'buffer'     => $buffer,

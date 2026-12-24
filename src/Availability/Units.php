@@ -43,21 +43,23 @@ final class Units {
 	/**
 	 * Bir siparişte birlikte alınan dilimlerin birimleri (K-015): bitişinde aynı siparişin sıradaki dilimi başlayan dilim mola
 	 * taşımaz; mola arka arkaya saatlerin sonuna konur. Aralarında boşluk olan dilimler ayrı randevudur, her biri molalıdır.
-	 * Ödeme doğrulaması ve yazma aynı sonucu kullanır.
+	 * Mola tek takvime aittir: sıradaki dilim başka takvimdeyse mola kalır. Ödeme doğrulaması ve yazma aynı sonucu kullanır.
 	 *
 	 * @param list<\DateTimeImmutable> $starts      Dilim başlangıçları.
 	 * @param int                      $durationMin Süre (dk).
 	 * @param int                      $bufferMin   Ara (dk).
+	 * @param list<int>                $calendars   Dilim başına takvim (hepsi aynı yere gidecekse aynı sayı yeter).
 	 * @return list<list<\DateTimeImmutable>> `$starts` sırasıyla birimler.
 	 */
-	public static function runs( array $starts, int $durationMin, int $bufferMin ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+	public static function runs( array $starts, int $durationMin, int $bufferMin, array $calendars ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$at = array();
-		foreach ( $starts as $s ) {
-			$at[ $s->getTimestamp() ] = true;
+		foreach ( $starts as $i => $s ) {
+			$at[ $calendars[ $i ] ][ $s->getTimestamp() ] = true;
 		}
 		return array_map(
-			static fn( \DateTimeImmutable $s ): array => self::span( $s, $durationMin, isset( $at[ $s->getTimestamp() + $durationMin * MINUTE_IN_SECONDS ] ) ? 0 : $bufferMin ),
-			array_values( $starts )
+			static fn( \DateTimeImmutable $s, int $calendar ): array => self::span( $s, $durationMin, isset( $at[ $calendar ][ $s->getTimestamp() + $durationMin * MINUTE_IN_SECONDS ] ) ? 0 : $bufferMin ),
+			$starts,
+			$calendars
 		);
 	}
 

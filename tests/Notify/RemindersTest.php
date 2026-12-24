@@ -297,6 +297,7 @@ class RemindersTest extends TemziloTestCase {
 			ReservationRepository::claim(
 				array(
 					'product_id'    => $pid,
+					'calendars'     => array( 1 ),
 					'slots'         => array( ( new \DateTimeImmutable( '2026-11-20T00:00:00Z' ) )->modify( '+' . ( 30 * $i ) . ' minutes' ) ),
 					'duration'      => 30,
 					'buffer'        => 0,

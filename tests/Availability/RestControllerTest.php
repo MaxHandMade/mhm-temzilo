@@ -250,6 +250,7 @@ class RestControllerTest extends TemziloTestCase {
 		ReservationRepository::claim(
 			array(
 				'product_id' => $id,
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ),
 				'duration'   => 30,
 				'buffer'     => 0,

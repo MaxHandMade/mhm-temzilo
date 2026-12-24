@@ -36,6 +36,7 @@ class IcsTest extends TemziloTestCase {
 			array(
 				'product_id'    => $this->bookable(),
 				'product_name'  => 'Danışmanlık; 30 dk, ön görüşme',
+				'calendars'     => array( 1 ),
 				'slots'         => array( new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ),
 				'duration'      => 30,
 				'status'        => 'confirmed',
@@ -99,6 +100,7 @@ class IcsTest extends TemziloTestCase {
 			array(
 				'product_id'    => $this->bookable(),
 				'product_name'  => str_repeat( 'Çok uzun hizmet adı ', 10 ),
+				'calendars'     => array( 1 ),
 				'slots'         => array( new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ),
 				'duration'      => 30,
 				'status'        => 'confirmed',
@@ -130,6 +132,7 @@ class IcsTest extends TemziloTestCase {
 			array(
 				'product_id'    => $this->bookable(),
 				'product_name'  => 'Uzun süreli danışmanlık, ön görüşme; değerlendirme ve ölçüm çalışması (çevrim içi)',
+				'calendars'     => array( 1 ),
 				'slots'         => array( new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ),
 				'duration'      => 30,
 				'status'        => 'confirmed',

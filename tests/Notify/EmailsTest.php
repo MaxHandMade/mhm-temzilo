@@ -79,6 +79,7 @@ class EmailsTest extends TemziloTestCase {
 			array(
 				'product_id'    => $this->bookable(),
 				'product_name'  => 'Danışmanlık <b>özel</b>',
+				'calendars'     => array( 1 ),
 				'slots'         => array( new \DateTimeImmutable( $slot ) ),
 				'duration'      => 30,
 				'status'        => 'confirmed',
@@ -502,6 +503,7 @@ class EmailsTest extends TemziloTestCase {
 			$b_oid,
 			array(
 				'product_id' => $this->bookable(),
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( '2026-11-17T08:00:00Z' ) ),
 				'duration'   => 30,
 				'status'     => 'held',

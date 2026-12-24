@@ -87,6 +87,7 @@ class CustomerSlotsTest extends TemziloTestCase {
 		$ids = ReservationRepository::claim(
 			array(
 				'product_id' => $p->productId,
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( $start ) ),
 				'duration'   => $duration,
 				'buffer'     => $buffer,
@@ -234,6 +235,7 @@ class CustomerSlotsTest extends TemziloTestCase {
 			array(
 				'product_id' => $p->productId,
 				'order_id'   => $order,
+				'calendars'  => array( 1 ),
 				'slots'      => array_map( $at, $times ),
 				'duration'   => 30,
 				'buffer'     => $buffer,
