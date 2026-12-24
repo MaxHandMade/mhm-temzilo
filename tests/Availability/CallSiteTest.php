@@ -7,6 +7,11 @@
 
 namespace MhmTemzilo\Tests\Availability;
 
+use MhmTemzilo\Availability\SlotCalculator;
+use MhmTemzilo\Availability\Units;
+use MhmTemzilo\Reservation\Breaks;
+use MhmTemzilo\Reservation\ReservationRepository;
+use MhmTemzilo\Reservation\SeatPolicy;
 use WP_UnitTestCase;
 
 class CallSiteTest extends WP_UnitTestCase {
@@ -44,6 +49,27 @@ class CallSiteTest extends WP_UnitTestCase {
 			);
 			$this->assertSame( array(), array_values( $others ), $call );
 		}
+	}
+
+	/** Takvim her çağrıda verilir: unutulan bir çağrı sessizce 1. takvime bakmasın. */
+	public function test_no_fixed_calendar(): void {
+		foreach ( self::sources() as $file => $code ) {
+			$this->assertStringNotContainsString( 'RESOURCE_ID', $code, $file );
+		}
+		$seen = array();
+		foreach ( array( Units::class, SeatPolicy::class, Breaks::class, SlotCalculator::class, ReservationRepository::class ) as $class ) {
+			foreach ( ( new \ReflectionClass( $class ) )->getMethods() as $method ) {
+				foreach ( $method->getParameters() as $parameter ) {
+					if ( in_array( $parameter->getName(), array( 'resourceId', 'calendar', 'calendars' ), true ) ) {
+						$name          = $class . '::' . $method->getName();
+						$seen[ $name ] = true;
+						$this->assertFalse( $parameter->isDefaultValueAvailable(), $name );
+					}
+				}
+			}
+		}
+		$this->assertArrayHasKey( Units::class . '::occupancy', $seen );
+		$this->assertArrayHasKey( Units::class . '::occupants', $seen );
 	}
 
 	/** Tarayıcının kendisi: her yazım biçimi görülür, yorum ve metin sayılmaz. */

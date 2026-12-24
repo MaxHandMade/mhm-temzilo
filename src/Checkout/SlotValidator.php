@@ -8,6 +8,7 @@
 namespace MhmTemzilo\Checkout;
 
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
+use MhmTemzilo\Availability\Calendars;
 use MhmTemzilo\Availability\HoursSource;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Availability\Units;
@@ -85,7 +86,7 @@ final class SlotValidator {
 		$tz    = wp_timezone();
 		$hours = new HoursSource( $slots[0]->setTimezone( $tz )->format( 'Y-m-d' ), $slots[ $count - 1 ]->setTimezone( $tz )->format( 'Y-m-d' ) );
 		foreach ( $slots as $slot ) {
-			if ( ! SlotCalculator::isBookable( $p, Units::RESOURCE_ID, $slot, $hours ) ) {
+			if ( ! SlotCalculator::isBookable( $p, Calendars::DEFAULT_ID, $slot, $hours ) ) {
 				throw self::fail(
 					'mhmtemzilo_not_bookable',
 					esc_html__( 'The chosen time is no longer offered. Please choose another time.', 'mhm-temzilo' ),

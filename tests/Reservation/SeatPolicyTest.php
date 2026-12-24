@@ -9,6 +9,7 @@
 
 namespace MhmTemzilo\Tests\Reservation;
 
+use MhmTemzilo\Availability\Calendars;
 use MhmTemzilo\Availability\HoursSource;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Availability\Units;
@@ -222,7 +223,7 @@ class SeatPolicyTest extends TemziloTestCase {
 	 */
 	private static function grid( int $duration, string $date ): array {
 		$day = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date, wp_timezone() );
-		return array_map( static fn( \DateTimeImmutable $d ): string => $d->format( 'Y-m-d H:i:s' ), $day ? ( new HoursSource( $date, $date ) )->for( 0, Units::RESOURCE_ID )->starts( $duration, $day ) : array() );
+		return array_map( static fn( \DateTimeImmutable $d ): string => $d->format( 'Y-m-d H:i:s' ), $day ? ( new HoursSource( $date, $date ) )->for( 0, Calendars::DEFAULT_ID )->starts( $duration, $day ) : array() );
 	}
 
 	public function test_off_grid_group_gets_no_joiners(): void {
@@ -239,7 +240,7 @@ class SeatPolicyTest extends TemziloTestCase {
 		// Beklenti elle yazılmaz: tek ızgara kaynağı (OpenHours::starts) müşteri adaylarıyla aynı olmalı ve 10:30'u içermemeli.
 		$bp = BookableProduct::from( $product );
 		$this->assertNotNull( $bp );
-		$this->assertSame( self::grid( 45, '2026-11-18' ), array_map( static fn( array $s ): string => ( new \DateTimeImmutable( $s['start'] ) )->format( 'Y-m-d H:i:s' ), SlotCalculator::seatSlots( $bp, array( Units::RESOURCE_ID ), '2026-11-18' ) ), 'ızgara = müşteri adayları (ön süre dışındaki gün)' );
+		$this->assertSame( self::grid( 45, '2026-11-18' ), array_map( static fn( array $s ): string => ( new \DateTimeImmutable( $s['start'] ) )->format( 'Y-m-d H:i:s' ), SlotCalculator::seatSlots( $bp, array( Calendars::DEFAULT_ID ), '2026-11-18' ) ), 'ızgara = müşteri adayları (ön süre dışındaki gün)' );
 		$this->assertNotContains( '2026-11-17 07:30:00', self::grid( 45, '2026-11-17' ) );
 		$this->assertContains( '2026-11-18 07:45:00', self::grid( 45, '2026-11-18' ) );
 		$this->assertRefused( fn() => SeatPolicy::admit( 1, $pid, self::utc( '2026-11-17 07:30:00' ), self::units( '2026-11-17 07:30:00' ), 3 ), '2026-11-17 07:30:00' );

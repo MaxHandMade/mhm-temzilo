@@ -20,7 +20,7 @@ final class Reservation {
 	 * Yalnız `fromRow()` kurar.
 	 *
 	 * @param int                         $id              Kimlik.
-	 * @param int                         $resourceId      Kaynak (v1 hep 1).
+	 * @param int                         $resourceId      Takvim.
 	 * @param int                         $productId       Ürün.
 	 * @param int                         $variationId     Varyasyon (0 = yok).
 	 * @param int|null                    $orderId         Sipariş (null = elle eklenen).

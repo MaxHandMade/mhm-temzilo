@@ -29,7 +29,33 @@ final class StatementLog {
 	 *
 	 * @var array<string,list<array{0:string,1:string}>>
 	 */
-	public const ALLOWED_CHANGES = array();
+	public const ALLOWED_CHANGES = array(
+		// Yönetici yanıtındaki dolu koltuk sayısı takvim başına gruplanır (`ReservationRepository::seatsBooked()`).
+		'admin_add'                  => array(
+			array(
+				"SELECT product_id, starts_at, COUNT(*) AS n, MIN(capacity) AS cap FROM `{prefix}mhmappt_reservations` WHERE FIND_IN_SET(status, 'held,confirmed,completed,no_show') AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= '<time1>' ) AND starts_at BETWEEN '2031-07-14 08:00:00' AND '2031-07-14 08:00:00' AND FIND_IN_SET(product_id, '<product1>') AND FIND_IN_SET(starts_at, '2031-07-14 08:00:00') GROUP BY product_id, starts_at",
+				"SELECT product_id, starts_at, resource_id, COUNT(*) AS n, MIN(capacity) AS cap FROM `{prefix}mhmappt_reservations` WHERE FIND_IN_SET(status, 'held,confirmed,completed,no_show') AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= '<time1>' ) AND starts_at BETWEEN '2031-07-14 08:00:00' AND '2031-07-14 08:00:00' AND FIND_IN_SET(product_id, '<product1>') AND FIND_IN_SET(starts_at, '2031-07-14 08:00:00') GROUP BY product_id, starts_at, resource_id",
+			),
+		),
+		'admin_move'                 => array(
+			array(
+				"SELECT product_id, starts_at, COUNT(*) AS n, MIN(capacity) AS cap FROM `{prefix}mhmappt_reservations` WHERE FIND_IN_SET(status, 'held,confirmed,completed,no_show') AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= '<time1>' ) AND starts_at BETWEEN '2031-07-15 07:00:00' AND '2031-07-15 07:00:00' AND FIND_IN_SET(product_id, '<product1>') AND FIND_IN_SET(starts_at, '2031-07-15 07:00:00') GROUP BY product_id, starts_at",
+				"SELECT product_id, starts_at, resource_id, COUNT(*) AS n, MIN(capacity) AS cap FROM `{prefix}mhmappt_reservations` WHERE FIND_IN_SET(status, 'held,confirmed,completed,no_show') AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= '<time1>' ) AND starts_at BETWEEN '2031-07-15 07:00:00' AND '2031-07-15 07:00:00' AND FIND_IN_SET(product_id, '<product1>') AND FIND_IN_SET(starts_at, '2031-07-15 07:00:00') GROUP BY product_id, starts_at, resource_id",
+			),
+		),
+		'admin_cancels_one_break_0'  => array(
+			array(
+				"SELECT product_id, starts_at, COUNT(*) AS n, MIN(capacity) AS cap FROM `{prefix}mhmappt_reservations` WHERE FIND_IN_SET(status, 'held,confirmed,completed,no_show') AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= '<time1>' ) AND starts_at BETWEEN '2031-07-14 08:30:00' AND '2031-07-14 08:30:00' AND FIND_IN_SET(product_id, '<product1>') AND FIND_IN_SET(starts_at, '2031-07-14 08:30:00') GROUP BY product_id, starts_at",
+				"SELECT product_id, starts_at, resource_id, COUNT(*) AS n, MIN(capacity) AS cap FROM `{prefix}mhmappt_reservations` WHERE FIND_IN_SET(status, 'held,confirmed,completed,no_show') AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= '<time1>' ) AND starts_at BETWEEN '2031-07-14 08:30:00' AND '2031-07-14 08:30:00' AND FIND_IN_SET(product_id, '<product1>') AND FIND_IN_SET(starts_at, '2031-07-14 08:30:00') GROUP BY product_id, starts_at, resource_id",
+			),
+		),
+		'admin_cancels_one_break_15' => array(
+			array(
+				"SELECT product_id, starts_at, COUNT(*) AS n, MIN(capacity) AS cap FROM `{prefix}mhmappt_reservations` WHERE FIND_IN_SET(status, 'held,confirmed,completed,no_show') AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= '<time1>' ) AND starts_at BETWEEN '2031-07-14 08:30:00' AND '2031-07-14 08:30:00' AND FIND_IN_SET(product_id, '<product1>') AND FIND_IN_SET(starts_at, '2031-07-14 08:30:00') GROUP BY product_id, starts_at",
+				"SELECT product_id, starts_at, resource_id, COUNT(*) AS n, MIN(capacity) AS cap FROM `{prefix}mhmappt_reservations` WHERE FIND_IN_SET(status, 'held,confirmed,completed,no_show') AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= '<time1>' ) AND starts_at BETWEEN '2031-07-14 08:30:00' AND '2031-07-14 08:30:00' AND FIND_IN_SET(product_id, '<product1>') AND FIND_IN_SET(starts_at, '2031-07-14 08:30:00') GROUP BY product_id, starts_at, resource_id",
+			),
+		),
+	);
 
 	/** Kimlik sütunu → yer tutucu adı. `id` satırın tablosuna göre adlandırılır. */
 	private const ID_COLUMNS = array(

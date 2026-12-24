@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Yazma (`ReservationRepository`) ve gösterim (`SlotCalculator`) kararı buradan alır; ikisi ayrışırsa seçici, kabulün
- * reddedeceği saati sunar. Hiçbir şey yazmaz.
+ * reddedeceği saati sunar. Hiçbir şey yazmaz. Mola tek takvime aittir: başka takvimdeki kardeşler hiçbir kararda sayılmaz.
  */
 final class Breaks {
 
@@ -38,7 +38,7 @@ final class Breaks {
 		$before   = null;
 		$next     = false;
 		foreach ( $siblings as $s ) {
-			if ( $s->id === $r->id ) {
+			if ( $s->id === $r->id || $s->resourceId !== $r->resourceId ) {
 				continue;
 			}
 			$next   = $next || $s->startsAt->getTimestamp() === $from + $duration * MINUTE_IN_SECONDS;
@@ -82,7 +82,7 @@ final class Breaks {
 	public static function handover( Reservation $freed, array $siblings, int $buffer ): ?array {
 		$previous = null;
 		foreach ( $siblings as $s ) {
-			if ( $s->id !== $freed->id && $s->endsAt <= $freed->startsAt && ( null === $previous || $s->endsAt > $previous->endsAt ) ) {
+			if ( $s->id !== $freed->id && $s->resourceId === $freed->resourceId && $s->endsAt <= $freed->startsAt && ( null === $previous || $s->endsAt > $previous->endsAt ) ) {
 				$previous = $s;
 			}
 		}
@@ -91,7 +91,7 @@ final class Breaks {
 		}
 		$window = self::keys( Units::span( $previous->endsAt, 0, $buffer ) );
 		$owners = array();
-		foreach ( Units::occupants( $window ) as $row ) {
+		foreach ( Units::occupants( $window, $freed->resourceId ) as $row ) {
 			$owners[ $row['unit_start'] ][] = $row['reservation_id'];
 		}
 		$units = array();
@@ -138,7 +138,7 @@ final class Breaks {
 	public static function gapAfter( Reservation $r, array $siblings ): ?int {
 		$gap = null;
 		foreach ( $siblings as $s ) {
-			if ( $s->id !== $r->id && $s->startsAt >= $r->endsAt ) {
+			if ( $s->id !== $r->id && $s->resourceId === $r->resourceId && $s->startsAt >= $r->endsAt ) {
 				$minutes = intdiv( $s->startsAt->getTimestamp() - $r->endsAt->getTimestamp(), MINUTE_IN_SECONDS );
 				$gap     = null === $gap ? $minutes : min( $gap, $minutes );
 			}

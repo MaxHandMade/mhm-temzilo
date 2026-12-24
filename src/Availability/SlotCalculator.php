@@ -37,20 +37,19 @@ final class SlotCalculator {
 	 *
 	 * `open` = takvim (haftalık düzen + istisnalar + ön süre/ufuk) sonrası aday dilim var; doluluktan BAĞIMSIZ.
 	 * `free` = en az 1 yeri kalan aday dilim sayısı (kural 8; kapasite 1'de dolu birime değmeyenler). Tam dolu açık gün:
-	 * open=true, free=0.
+	 * open=true, free=0. Birden çok takvimde `open` = en az birinde aday var, `free` = birleşen saatler (`unite()`).
 	 *
 	 * @param BookableProduct $p         Ürün.
-	 * @param list<int>       $calendars Takvimler (`only()`).
+	 * @param list<int>       $calendars Takvimler; boş liste = hiç saat yok.
 	 * @param string          $fromDate  Y-m-d (yerel, dahil).
 	 * @param string          $toDate    Y-m-d (yerel, dahil).
 	 * @param int|null        $capacity  Ürünün şimdiki kapasitesi (istek başına bir kez okunur; null = burada okunur).
 	 * @return list<array{date:string,open:bool,free:int}>
 	 */
 	public static function days( BookableProduct $p, array $calendars, string $fromDate, string $toDate, ?int $capacity = null ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		$calendar = self::only( $calendars );
-		$tz       = wp_timezone();
-		$from     = \DateTimeImmutable::createFromFormat( '!Y-m-d', $fromDate, $tz );
-		$to       = \DateTimeImmutable::createFromFormat( '!Y-m-d', $toDate, $tz );
+		$tz   = wp_timezone();
+		$from = \DateTimeImmutable::createFromFormat( '!Y-m-d', $fromDate, $tz );
+		$to   = \DateTimeImmutable::createFromFormat( '!Y-m-d', $toDate, $tz );
 		if ( ! $from || ! $to ) {
 			return array();
 		}
@@ -61,17 +60,29 @@ final class SlotCalculator {
 			return array();
 		}
 		$rules     = Rules::load();
-		$hours     = ( new HoursSource( $from->format( 'Y-m-d' ), $to->format( 'Y-m-d' ) ) )->for( $p->productId, $calendar );
-		$occupancy = Units::occupancy( $from, $to->modify( '+1 day' )->modify( '+' . ( $p->durationMin + $rules->bufferMin ) . ' minutes' ), $calendar );
-		$capacity  = $capacity ?? Capacity::forProduct( $p->productId );
+		$source    = new HoursSource( $from->format( 'Y-m-d' ), $to->format( 'Y-m-d' ) );
+		$until     = $to->modify( '+1 day' )->modify( '+' . ( $p->durationMin + $rules->bufferMin ) . ' minutes' );
+		$hours     = array();
+		$occupancy = array();
+		foreach ( $calendars as $calendar ) {
+			$hours[ $calendar ]     = $source->for( $p->productId, $calendar );
+			$occupancy[ $calendar ] = Units::occupancy( $from, $until, $calendar );
+		}
+		$capacity = $capacity ?? Capacity::forProduct( $p->productId );
 
 		$out = array();
 		foreach ( self::each_day( $from, $to ) as $d ) {
-			$candidates = self::candidates( $p, $d, $hours );
-			$out[]      = array(
+			$open  = false;
+			$slots = array();
+			foreach ( $calendars as $calendar ) {
+				$candidates = self::candidates( $p, $d, $hours[ $calendar ] );
+				$open       = $open || count( $candidates ) > 0;
+				$slots[]    = self::with_seats( $p, $calendar, $rules, $candidates, $occupancy[ $calendar ], $capacity );
+			}
+			$out[] = array(
 				'date' => $d->format( 'Y-m-d' ),
-				'open' => count( $candidates ) > 0,
-				'free' => count( self::with_seats( $p, $calendar, $rules, $candidates, $occupancy, $capacity ) ),
+				'open' => $open,
+				'free' => count( self::unite( $slots ) ),
 			);
 		}
 		return $out;
@@ -80,27 +91,31 @@ final class SlotCalculator {
 	/**
 	 * Bir yerel günün sunulan dilimleri ve her birinin kalan yeri (K2: birimlerdeki kalanın en küçüğü). Yalnız en az 1 yeri
 	 * kalanlar döner; karar `SeatPolicy::seatsLeft` (kabulle aynı fonksiyon, R18). `seatsLeft` REST yanıtına yalnız ürün
-	 * kapasitesi 1'den büyükse girer (K8).
+	 * kapasitesi 1'den büyükse girer (K8). Birden çok takvimde saatler birleşir (`unite()`).
 	 *
 	 * @param BookableProduct $p         Ürün.
-	 * @param list<int>       $calendars Takvimler (`only()`).
+	 * @param list<int>       $calendars Takvimler; boş liste = hiç saat yok.
 	 * @param string          $localDate Y-m-d (yerel).
 	 * @param int|null        $capacity  Ürünün şimdiki kapasitesi (null = burada okunur).
 	 * @return list<array{start:string,label:string,seatsLeft:int}>
 	 */
 	public static function seatSlots( BookableProduct $p, array $calendars, string $localDate, ?int $capacity = null ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		$calendar = self::only( $calendars );
-		$day      = \DateTimeImmutable::createFromFormat( '!Y-m-d', $localDate, wp_timezone() );
+		$day = \DateTimeImmutable::createFromFormat( '!Y-m-d', $localDate, wp_timezone() );
 		if ( ! $day ) {
 			return array();
 		}
-		$rules     = Rules::load();
-		$occupancy = Units::occupancy( $day, $day->modify( '+1 day' )->modify( '+' . ( $p->durationMin + $rules->bufferMin ) . ' minutes' ), $calendar );
-		$capacity  = $capacity ?? Capacity::forProduct( $p->productId );
-		$hours     = self::day_source( $day )->for( $p->productId, $calendar );
-		$utc       = new \DateTimeZone( 'UTC' );
-		$out       = array();
-		foreach ( self::with_seats( $p, $calendar, $rules, self::candidates( $p, $day, $hours ), $occupancy, $capacity ) as $c ) {
+		$rules    = Rules::load();
+		$capacity = $capacity ?? Capacity::forProduct( $p->productId );
+		$source   = self::day_source( $day );
+		$until    = $day->modify( '+1 day' )->modify( '+' . ( $p->durationMin + $rules->bufferMin ) . ' minutes' );
+		$slots    = array();
+		foreach ( $calendars as $calendar ) {
+			$candidates = self::candidates( $p, $day, $source->for( $p->productId, $calendar ) );
+			$slots[]    = self::with_seats( $p, $calendar, $rules, $candidates, Units::occupancy( $day, $until, $calendar ), $capacity );
+		}
+		$utc = new \DateTimeZone( 'UTC' );
+		$out = array();
+		foreach ( self::unite( $slots ) as $c ) {
 			$out[] = array(
 				'start'     => $c[0]->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
 				'label'     => self::timeLabel( $c[0] ),
@@ -228,51 +243,60 @@ final class SlotCalculator {
 	 * ufuk UYGULANMAZ (yönetici bugün için de ekler), yalnız şimdiden önceki başlangıçlar çıkar. Kalan yeri olmayan dilim
 	 * çıkmaz (`SeatPolicy::seatsLeft`, kabulle aynı karar — R18): kapasite 1'de süre + ara birimlerinden biri doluysa; grup
 	 * ürününde aynı ürün + aynı başlangıç olmayan doluluğa değerse (kural 4) ya da katılım ürünün şimdiki ızgarasında
-	 * değilse (K6). `$excludeReservation` birimleri dolu sayılmaz (o randevunun saatini değiştirirken; K4 taşıma kabulü).
+	 * değilse (K6). Birden çok takvimde saatler birleşir (`unite()`). `$excludeReservation` birimleri dolu sayılmaz (o randevunun saatini değiştirirken; K4 taşıma kabulü).
 	 *
 	 * @param int       $durationMin        Süre (dk).
 	 * @param int       $bufferMin          Ara (dk); saat değişiminde kullanılmaz, satırın taşıyacağı mola hesaplanır.
 	 * @param string    $localDate          Y-m-d (yerel).
 	 * @param int       $productId          Ebeveyn ürün (açık saatler ve K3 sahipliği; 0 = bilinmiyor → her doluluk yabancı).
-	 * @param list<int> $calendars          Takvimler (`only()`).
+	 * @param list<int> $calendars          Takvimler (boş = hiç saat yok); saat değişiminde randevunun kendi takvimi geçerlidir.
 	 * @param int       $excludeReservation Birimleri yok sayılacak rezervasyon (0 = yok).
 	 * @param int|null  $capacity           Gelenin kapasitesi: ekleme = ürünün şimdiki, saat değişimi = rezervasyonun `capacity`'si (null = şimdiki).
 	 * @param int|null  $current            Ürünün şimdiki kapasitesi (istek başına bir kez; null = burada okunur).
 	 * @return list<array{start:string,label:string,seatsLeft:int}> `start` ISO-8601 UTC (`Z`), `label` yerel saat, site biçiminde.
 	 */
 	public static function adminSlots( int $durationMin, int $bufferMin, string $localDate, int $productId, array $calendars, int $excludeReservation = 0, ?int $capacity = null, ?int $current = null ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		$calendar = self::only( $calendars );
-		$day      = \DateTimeImmutable::createFromFormat( '!Y-m-d', $localDate, wp_timezone() );
+		$day = \DateTimeImmutable::createFromFormat( '!Y-m-d', $localDate, wp_timezone() );
 		if ( ! $day || $durationMin < Rules::STEP ) {
 			return array();
 		}
 		$moving    = $excludeReservation > 0 ? ReservationRepository::find( $excludeReservation ) : null;
 		$moves     = $moving ? self::moves( $moving, $day ) : null;
-		$occupancy = Units::occupancy( $day, $day->modify( '+1 day' )->modify( '+' . ( $durationMin + $bufferMin ) . ' minutes' ), $calendar, $excludeReservation );
+		$calendars = $moving ? array( $moving->resourceId ) : $calendars;
+		$until     = $day->modify( '+1 day' )->modify( '+' . ( $durationMin + $bufferMin ) . ' minutes' );
 		$current   = $current ?? ( $productId > 0 ? Capacity::forProduct( $productId ) : 1 );
 		$limit     = SeatPolicy::limit( $capacity ?? $current, $current );
 		$source    = self::day_source( $day );
 		$now       = Clock::now()->getTimestamp();
-		$utc       = new \DateTimeZone( 'UTC' );
-		$out       = array();
-		foreach ( $source->for( $productId, $calendar )->ranges( $day ) as $range ) {
-			for ( $m = $range[0]; $m + $durationMin <= $range[1]; $m += Rules::STEP ) {
-				$start = OpenHours::at( $day, $m );
-				if ( ! $start || $start->getTimestamp() < $now ) {
-					continue;
-				}
-				// Kendi saatinde kalırsa molası değişmez (`reschedule()` ile aynı); çakışan satırın birimi yoktur, mola da ister.
-				$stays            = null !== $moving && $moving->isActive() && $start->getTimestamp() === $moving->startsAt->getTimestamp();
-				[ $keys, $taken ] = $moves && ! $stays ? $moves( $start ) : array( self::unit_keys( $start, $durationMin, $stays ? 0 : $bufferMin ), $occupancy );
-				$left             = SeatPolicy::seatsLeft( $productId, $calendar, $start, $keys, $taken, $limit, true, $source );
-				if ( $left > 0 ) {
-					$out[] = array(
-						'start'     => $start->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
-						'label'     => self::timeLabel( $start ),
-						'seatsLeft' => $left,
-					);
+		$slots     = array();
+		foreach ( $calendars as $calendar ) {
+			$occupancy = Units::occupancy( $day, $until, $calendar, $excludeReservation );
+			$free      = array();
+			foreach ( $source->for( $productId, $calendar )->ranges( $day ) as $range ) {
+				for ( $m = $range[0]; $m + $durationMin <= $range[1]; $m += Rules::STEP ) {
+					$start = OpenHours::at( $day, $m );
+					if ( ! $start || $start->getTimestamp() < $now ) {
+						continue;
+					}
+					// Kendi saatinde kalırsa molası değişmez (`reschedule()` ile aynı); çakışan satırın birimi yoktur, mola da ister.
+					$stays            = null !== $moving && $moving->isActive() && $start->getTimestamp() === $moving->startsAt->getTimestamp();
+					[ $keys, $taken ] = $moves && ! $stays ? $moves( $start ) : array( self::unit_keys( $start, $durationMin, $stays ? 0 : $bufferMin ), $occupancy );
+					$left             = SeatPolicy::seatsLeft( $productId, $calendar, $start, $keys, $taken, $limit, true, $source );
+					if ( $left > 0 ) {
+						$free[] = array( $start, $left );
+					}
 				}
 			}
+			$slots[] = $free;
+		}
+		$utc = new \DateTimeZone( 'UTC' );
+		$out = array();
+		foreach ( self::unite( $slots ) as $c ) {
+			$out[] = array(
+				'start'     => $c[0]->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
+				'label'     => self::timeLabel( $c[0] ),
+				'seatsLeft' => $c[1],
+			);
 		}
 		return $out;
 	}
@@ -366,16 +390,22 @@ final class SlotCalculator {
 	}
 
 	/**
-	 * Listedeki tek takvim. Birden çok takvimin saatleri henüz birleştirilmiyor: fazlası sessizce atlanmaz.
+	 * Takvimlerin yeri olan saatlerini tek listede birleştirir: her saat bir kez, artan. Kalan yer en iyi TEK takvimindir,
+	 * toplam değil: bir alım iki takvime bölünmez.
 	 *
-	 * @param list<int> $calendars Takvimler.
-	 * @throws \LogicException Listede tam bir takvim yok.
+	 * @param list<list<array{0:\DateTimeImmutable,1:int}>> $slots Takvim başına [başlangıç, kalan yer].
+	 * @return list<array{0:\DateTimeImmutable,1:int}>
 	 */
-	private static function only( array $calendars ): int { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		if ( 1 !== count( $calendars ) ) {
-			throw new \LogicException( 'Exactly one calendar is supported.' );
+	private static function unite( array $slots ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$best = array();
+		foreach ( array_merge( ...$slots ) as $slot ) {
+			$ts = $slot[0]->getTimestamp();
+			if ( ! isset( $best[ $ts ] ) || $slot[1] > $best[ $ts ][1] ) {
+				$best[ $ts ] = $slot;
+			}
 		}
-		return $calendars[0];
+		ksort( $best );
+		return array_values( $best );
 	}
 
 	/**

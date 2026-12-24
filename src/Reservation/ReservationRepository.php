@@ -28,6 +28,7 @@
 
 namespace MhmTemzilo\Reservation;
 
+use MhmTemzilo\Availability\Calendars;
 use MhmTemzilo\Availability\Units;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Notify\Contact;
@@ -539,10 +540,10 @@ final class ReservationRepository {
 				}
 				$units = Units::span( $new_start, $minutes, 0 );
 				// Taşımada kabul (K4): kendi satırları sayılmaz, satırın `capacity`'si sınıra girer ve yeniden damgalanmaz.
-				$seat = SeatPolicy::admit( Units::RESOURCE_ID, $r->productId, $new_start, $units, $r->capacity, $id );
+				$seat = SeatPolicy::admit( Calendars::DEFAULT_ID, $r->productId, $new_start, $units, $r->capacity, $id );
 
 				self::deleteUnits( $id );
-				self::insertUnits( Units::RESOURCE_ID, $id, $units, $seat );
+				self::insertUnits( Calendars::DEFAULT_ID, $id, $units, $seat );
 				self::sweepStale( $units, array( $id ) );
 
 				$res = Schema::table( 'reservations' );
@@ -589,7 +590,7 @@ final class ReservationRepository {
 				return true;
 			},
 			static fn(): array => array( $new_start ),
-			array( self::resourceLock( Units::RESOURCE_ID ) )
+			array( self::resourceLock( Calendars::DEFAULT_ID ) )
 		);
 	}
 
@@ -616,7 +617,7 @@ final class ReservationRepository {
 	 * @return list<string>
 	 */
 	private static function handOverLocks(): array {
-		return Rules::load()->bufferMin > 0 ? array( self::resourceLock( Units::RESOURCE_ID ) ) : array();
+		return Rules::load()->bufferMin > 0 ? array( self::resourceLock( Calendars::DEFAULT_ID ) ) : array();
 	}
 
 	/**
@@ -642,7 +643,7 @@ final class ReservationRepository {
 			return;
 		}
 		$in = implode( ',', array_fill( 0, count( $plan['units'] ), '%s' ) );
-		self::guard( $wpdb->query( $wpdb->prepare( "UPDATE %i SET reservation_id = %d WHERE resource_id = %d AND reservation_id = %d AND unit_start IN ({$in})", array_merge( array( Schema::table( 'occupancy' ), $to->id, Units::RESOURCE_ID, $freed->id ), $plan['units'] ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- `$in` yalnız yer tutucu; kendi doluluk tablomuza yazma, WordPress API'si yok.
+		self::guard( $wpdb->query( $wpdb->prepare( "UPDATE %i SET reservation_id = %d WHERE resource_id = %d AND reservation_id = %d AND unit_start IN ({$in})", array_merge( array( Schema::table( 'occupancy' ), $to->id, Calendars::DEFAULT_ID, $freed->id ), $plan['units'] ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- `$in` yalnız yer tutucu; kendi doluluk tablomuza yazma, WordPress API'si yok.
 	}
 
 	/**
@@ -804,7 +805,7 @@ final class ReservationRepository {
 					$span                       = $spans[ $r->id ];
 					$current[ $r->productId ] ??= Capacity::forProduct( $r->productId );
 					try {
-						$seat = SeatPolicy::admit( Units::RESOURCE_ID, $r->productId, $r->startsAt, $span, $r->capacity, $r->id, null, $current[ $r->productId ] );
+						$seat = SeatPolicy::admit( Calendars::DEFAULT_ID, $r->productId, $r->startsAt, $span, $r->capacity, $r->id, null, $current[ $r->productId ] );
 					} catch ( SlotTakenException $e ) {
 						$refused = array_merge( $refused, $e->taken );
 						continue;
@@ -821,7 +822,7 @@ final class ReservationRepository {
 				}
 				usort( $units, static fn( array $a, array $b ): int => $a[0] <=> $b[0] );
 				foreach ( $units as [ $u, $r, $seat ] ) {
-					self::insertUnits( Units::RESOURCE_ID, $r->id, array( $u ), $seat );
+					self::insertUnits( Calendars::DEFAULT_ID, $r->id, array( $u ), $seat );
 				}
 				self::sweepStale( $all, array_map( static fn( Reservation $r ): int => $r->id, $targets ) );
 				$res = Schema::table( 'reservations' );
@@ -834,7 +835,7 @@ final class ReservationRepository {
 				return true;
 			},
 			static fn( string $unit ): array => self::takenFromSpans( array_map( null, array_map( static fn( Reservation $r ): \DateTimeImmutable => $r->startsAt, $for_err ), Breaks::spans( $for_err, $stayed, $buffer ) ), $unit, array_map( static fn( Reservation $r ): int => $r->id, $known ) ),
-			null === $orderId ? array( self::resourceLock( Units::RESOURCE_ID ) ) : array( self::orderLock( $orderId ), self::resourceLock( Units::RESOURCE_ID ) )
+			null === $orderId ? array( self::resourceLock( Calendars::DEFAULT_ID ) ) : array( self::orderLock( $orderId ), self::resourceLock( Calendars::DEFAULT_ID ) )
 		);
 	}
 
@@ -1037,7 +1038,7 @@ final class ReservationRepository {
 				return $n;
 			},
 			static fn(): array => array(),
-			array( self::resourceLock( Units::RESOURCE_ID ) )
+			array( self::resourceLock( Calendars::DEFAULT_ID ) )
 		);
 	}
 
@@ -1090,12 +1091,12 @@ final class ReservationRepository {
 	}
 
 	/**
-	 * Dolu koltuk sayısı: (ürün, başlangıç) grubu başına, sayılan durumdaki rezervasyonlar (`held` yalnız süresi dolmamışsa).
+	 * Dolu koltuk sayısı: (ürün, başlangıç, takvim) grubu başına, sayılan durumdaki rezervasyonlar (`held` yalnız süresi dolmamışsa).
 	 * Yönetim listesi sayfanın gruplarını TEK sorguyla sorar (N+1 yok).
 	 *
-	 * @param list<array{0:int,1:\DateTimeImmutable}> $groups   [ürün, başlangıç] çiftleri.
-	 * @param list<string>                            $statuses Sayılan durumlar.
-	 * @return array<string,array{booked:int,capacity:int}> "ürün|Y-m-d H:i:s (UTC)" → dolu koltuk ve gruptaki `capacity` anlık görüntülerinin en küçüğü (K4 etkin kapasitenin grup tarafı).
+	 * @param list<array{0:int,1:\DateTimeImmutable,2:int}> $groups   [ürün, başlangıç, takvim] üçlüleri.
+	 * @param list<string>                                  $statuses Sayılan durumlar.
+	 * @return array<string,array{booked:int,capacity:int}> "ürün|Y-m-d H:i:s (UTC)|takvim" → dolu koltuk ve gruptaki `capacity` anlık görüntülerinin en küçüğü (K4 etkin kapasitenin grup tarafı).
 	 */
 	public static function seatsBooked( array $groups, array $statuses = array( 'held', 'confirmed', 'completed', 'no_show' ) ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		global $wpdb;
@@ -1113,7 +1114,7 @@ final class ReservationRepository {
 		// (en küçük/en büyük başlangıç) dizinden daraltır, küme kesin süzgeçtir.
 		$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi tablomuz; güncel doluluk gerekir.
 			$wpdb->prepare(
-				"SELECT product_id, starts_at, COUNT(*) AS n, MIN(capacity) AS cap FROM %i WHERE FIND_IN_SET(status, %s) AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) AND starts_at BETWEEN %s AND %s AND FIND_IN_SET(product_id, %s) AND FIND_IN_SET(starts_at, %s) GROUP BY product_id, starts_at",
+				"SELECT product_id, starts_at, resource_id, COUNT(*) AS n, MIN(capacity) AS cap FROM %i WHERE FIND_IN_SET(status, %s) AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) AND starts_at BETWEEN %s AND %s AND FIND_IN_SET(product_id, %s) AND FIND_IN_SET(starts_at, %s) GROUP BY product_id, starts_at, resource_id",
 				$res,
 				implode( ',', $statuses ),
 				$now,
@@ -1126,7 +1127,7 @@ final class ReservationRepository {
 		);
 		$out  = array();
 		foreach ( (array) $rows as $r ) {
-			$out[ (int) $r['product_id'] . '|' . $r['starts_at'] ] = array(
+			$out[ (int) $r['product_id'] . '|' . $r['starts_at'] . '|' . (int) $r['resource_id'] ] = array(
 				'booked'   => (int) $r['n'],
 				'capacity' => max( 1, (int) $r['cap'] ),
 			);
@@ -1136,7 +1137,7 @@ final class ReservationRepository {
 
 	/**
 	 * Ürünün, şimdiden sonraki saatlerinden kaçının dolu koltuğu `$capacity`'yi aşıyor (kapasite düşürme uyarısı).
-	 * Yalnız etkin rezervasyonlar (`held` süresi dolmamış, `confirmed`) sayılır.
+	 * Yalnız etkin rezervasyonlar (`held` süresi dolmamış, `confirmed`) sayılır; her takvim ayrı sayılır.
 	 *
 	 * @param int $productId Ürün (ebeveyn).
 	 * @param int $capacity  Yeni kapasite.
@@ -1147,7 +1148,7 @@ final class ReservationRepository {
 		$now = Clock::now()->setTimezone( new \DateTimeZone( 'UTC' ) )->format( self::FMT );
 		return (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi tablomuz; güncel doluluk gerekir.
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM ( SELECT starts_at FROM %i WHERE product_id = %d AND FIND_IN_SET(status, %s) AND starts_at >= %s AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) GROUP BY starts_at HAVING COUNT(*) > %d ) AS over_capacity",
+				"SELECT COUNT(*) FROM ( SELECT starts_at FROM %i WHERE product_id = %d AND FIND_IN_SET(status, %s) AND starts_at >= %s AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) GROUP BY starts_at, resource_id HAVING COUNT(*) > %d ) AS over_capacity",
 				$res,
 				$productId,
 				implode( ',', self::ACTIVE ),
@@ -1376,7 +1377,7 @@ final class ReservationRepository {
 			$locks[] = self::orderLock( (int) $req['order_id'] );
 		}
 		// K1: kaynak kilidi HER ZAMAN son (oturum → IP → sipariş → kaynak); `insertClaim` aynı kaynağa yazar (R14).
-		$locks[] = self::resourceLock( Units::RESOURCE_ID );
+		$locks[] = self::resourceLock( Calendars::DEFAULT_ID );
 		return $locks;
 	}
 
@@ -1739,7 +1740,7 @@ final class ReservationRepository {
 		$spans   = Units::runs( $req['slots'], $req['duration'], $req['buffer'] );
 		foreach ( $req['slots'] as $i => $slot ) {
 			try {
-				$p = SeatPolicy::place( Units::RESOURCE_ID, $req['product_id'], $slot, $spans[ $i ], $carry ?? $current, null, $sameOrderId, $current );
+				$p = SeatPolicy::place( Calendars::DEFAULT_ID, $req['product_id'], $slot, $spans[ $i ], $carry ?? $current, null, $sameOrderId, $current );
 			} catch ( SlotTakenException $e ) {
 				$refused = array_merge( $refused, $e->taken );
 				continue;
@@ -1778,7 +1779,7 @@ final class ReservationRepository {
 		$keys  = array_values( array_unique( array_map( static fn( \DateTimeImmutable $u ): string => $u->format( self::FMT ), $units ) ) );
 		$now   = Clock::now()->getTimestamp();
 		$stale = array();
-		foreach ( Units::occupants( $keys ) as $row ) {
+		foreach ( Units::occupants( $keys, Calendars::DEFAULT_ID ) as $row ) {
 			if ( 'held' === $row['status'] && null !== $row['hold_expires_at'] && $row['hold_expires_at'] < $now && ! in_array( $row['reservation_id'], $except, true ) ) {
 				$stale[ $row['reservation_id'] ] = true;
 			}
@@ -1814,7 +1815,7 @@ final class ReservationRepository {
 				$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
 					$res,
 					array(
-						'resource_id'      => Units::RESOURCE_ID,
+						'resource_id'      => Calendars::DEFAULT_ID,
 						'product_id'       => $req['product_id'],
 						'variation_id'     => $req['variation_id'],
 						'order_id'         => $req['order_id'],
@@ -1866,7 +1867,7 @@ final class ReservationRepository {
 		// Kilitlenme önlemi: birimler dilimden bağımsız, küresel artan sırayla.
 		usort( $units, static fn( array $a, array $b ): int => $a[0] <=> $b[0] );
 		foreach ( $units as [ $u, $id, $seat ] ) {
-			self::insertUnits( Units::RESOURCE_ID, $id, array( $u ), $seat );
+			self::insertUnits( Calendars::DEFAULT_ID, $id, array( $u ), $seat );
 		}
 		self::sweepStale( $all, $ids );
 		return $ids;
@@ -2222,7 +2223,7 @@ final class ReservationRepository {
 			sort( $all );
 			$occ  = Schema::table( 'occupancy' );
 			$res  = Schema::table( 'reservations' );
-			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT o.unit_start, o.reservation_id, r.capacity FROM %i o LEFT JOIN %i r ON r.id = o.reservation_id WHERE o.resource_id = %d AND o.unit_start >= %s AND o.unit_start <= %s', $occ, $res, Units::RESOURCE_ID, $all[0], $all[ count( $all ) - 1 ] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT o.unit_start, o.reservation_id, r.capacity FROM %i o LEFT JOIN %i r ON r.id = o.reservation_id WHERE o.resource_id = %d AND o.unit_start >= %s AND o.unit_start <= %s', $occ, $res, Calendars::DEFAULT_ID, $all[0], $all[ count( $all ) - 1 ] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
 			$want = array_flip( $all );
 			// Koltuk farkındalığı (K2): birim, diğer satırların sayısı onların en küçük kapasitesine ulaştıysa doludur (sahipsiz
 			// satır kapasite 1 sayılır; kapasite 1'de tek satır yeter, 1.0.3 ile aynı).

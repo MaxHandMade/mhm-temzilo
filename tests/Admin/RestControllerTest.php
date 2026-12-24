@@ -333,7 +333,7 @@ class RestControllerTest extends TemziloTestCase {
 
 		// DTO şekli.
 		$item = $today['items'][0];
-		$this->assertSame( array( 'id', 'starts_at', 'ends_at', 'local_date', 'local_time', 'product', 'customer', 'status', 'payment_state', 'order', 'location', 'booked', 'capacity' ), array_keys( $item ) );
+		$this->assertSame( array( 'id', 'starts_at', 'ends_at', 'local_date', 'local_time', 'product', 'customer', 'status', 'payment_state', 'order', 'location', 'booked', 'capacity', 'calendar' ), array_keys( $item ) );
 		$this->assertSame( '2026-11-16T07:00:00Z', $item['starts_at'] );
 		$this->assertSame( '2026-11-16T07:30:00Z', $item['ends_at'] );
 		$this->assertSame( '2026-11-16', $item['local_date'] );

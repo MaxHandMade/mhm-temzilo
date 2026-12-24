@@ -11,10 +11,10 @@
 
 namespace MhmTemzilo\Admin;
 
+use MhmTemzilo\Availability\Calendars;
 use MhmTemzilo\Availability\HoursSource;
 use MhmTemzilo\Availability\RestController as PublicAvailability;
 use MhmTemzilo\Availability\SlotCalculator;
-use MhmTemzilo\Availability\Units;
 use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Front\CalendarFeed;
@@ -517,7 +517,7 @@ final class RestController {
 		}
 		$q     = ReservationRepository::query( $f );
 		$seats = ReservationRepository::seatsBooked(
-			array_map( static fn( Reservation $r ): array => array( $r->productId, $r->startsAt ), $q['items'] )
+			array_map( static fn( Reservation $r ): array => array( $r->productId, $r->startsAt, $r->resourceId ), $q['items'] )
 		);
 		return new \WP_REST_Response(
 			array(
@@ -552,7 +552,7 @@ final class RestController {
 		}
 		[ $wc, $bp ] = $resolved;
 		$start       = self::utc( (string) $request['slot'] );
-		if ( ! SlotCalculator::isAdminBookable( $bp->durationMin, $start, $bp->productId, Units::RESOURCE_ID ) ) {
+		if ( ! SlotCalculator::isAdminBookable( $bp->durationMin, $start, $bp->productId, Calendars::DEFAULT_ID ) ) {
 			return self::invalid_slot();
 		}
 		$customer = (array) $request['customer'];
@@ -769,10 +769,10 @@ final class RestController {
 			}
 			$duration = self::minutes( $r );
 			// K4 taşıma: gelenin kapasitesi rezervasyonun anlık görüntüsü (yeniden damgalanmaz).
-			$pid      = $r->productId;
-			$current  = Capacity::forProduct( $pid );
-			$capacity = $r->capacity;
-			$calendar = $r->resourceId;
+			$pid       = $r->productId;
+			$current   = Capacity::forProduct( $pid );
+			$capacity  = $r->capacity;
+			$calendars = array( $r->resourceId );
 		} else {
 			if ( null === $request['product'] ) {
 				return new \WP_Error(
@@ -789,11 +789,18 @@ final class RestController {
 			if ( null === $resolved ) {
 				return self::not_found();
 			}
-			$duration = $resolved[1]->durationMin;
-			$pid      = $resolved[1]->productId;
-			$current  = Capacity::forProduct( $pid );
-			$capacity = $current;
-			$calendar = Units::RESOURCE_ID;
+			$duration  = $resolved[1]->durationMin;
+			$pid       = $resolved[1]->productId;
+			$current   = Capacity::forProduct( $pid );
+			$capacity  = $current;
+			$calendars = Calendars::candidates(
+				array(
+					'product_id'   => $pid,
+					'variation_id' => $resolved[1]->variationId,
+					'purpose'      => 'admin',
+					'request'      => $request,
+				)
+			);
 		}
 		$day = (string) $request['day'];
 		return new \WP_REST_Response(
@@ -802,7 +809,7 @@ final class RestController {
 				'tz_label' => PublicAvailability::tz_label(),
 				'day'      => $day,
 				'step'     => Rules::STEP,
-				'slots'    => PublicAvailability::slot_payload( SlotCalculator::adminSlots( $duration, Rules::load()->bufferMin, $day, $pid, array( $calendar ), $exclude, $capacity, $current ), $current, $pid ),
+				'slots'    => PublicAvailability::slot_payload( SlotCalculator::adminSlots( $duration, Rules::load()->bufferMin, $day, $pid, $calendars, $exclude, $capacity, $current ), $current, $pid ),
 			)
 		);
 	}
@@ -1029,7 +1036,7 @@ final class RestController {
 	/**
 	 * AppointmentDTO.
 	 *
-	 * `booked` = aynı ürün ve saatteki dolu koltuk, `capacity` = o saatteki etkin kapasite (K4: gruptaki anlık görüntülerin ve ürünün şimdiki kapasitesinin küçüğü; `SeatPolicy::limit`).
+	 * `booked` = aynı ürün, saat ve takvimdeki dolu koltuk, `capacity` = o saatteki etkin kapasite (K4: gruptaki anlık görüntülerin ve ürünün şimdiki kapasitesinin küçüğü; `SeatPolicy::limit`).
 	 *
 	 * @param Reservation                                       $r     Rezervasyon.
 	 * @param array<string,array{booked:int,capacity:int}>|null $seats `ReservationRepository::seatsBooked()` çıktısı (null = bu satır için okunur).
@@ -1037,8 +1044,8 @@ final class RestController {
 	 */
 	public static function dto( Reservation $r, ?array $seats = null ): array {
 		$utc     = new \DateTimeZone( 'UTC' );
-		$seats ??= ReservationRepository::seatsBooked( array( array( $r->productId, $r->startsAt ) ) );
-		$key     = $r->productId . '|' . $r->startsAt->setTimezone( $utc )->format( 'Y-m-d H:i:s' );
+		$seats ??= ReservationRepository::seatsBooked( array( array( $r->productId, $r->startsAt, $r->resourceId ) ) );
+		$key     = $r->productId . '|' . $r->startsAt->setTimezone( $utc )->format( 'Y-m-d H:i:s' ) . '|' . $r->resourceId;
 		$local   = $r->startsAt->setTimezone( wp_timezone() );
 		$order   = null;
 		$who     = Contact::of( $r );
@@ -1070,6 +1077,7 @@ final class RestController {
 			'location'      => $r->locationText,
 			'booked'        => $seats[ $key ]['booked'] ?? 0,
 			'capacity'      => SeatPolicy::limit( $seats[ $key ]['capacity'] ?? Capacity::MAX, Capacity::forProduct( $r->productId ) ),
+			'calendar'      => $r->resourceId,
 		);
 	}
 

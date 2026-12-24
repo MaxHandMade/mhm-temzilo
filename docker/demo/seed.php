@@ -24,9 +24,9 @@
  * @package MhmTemzilo
  */
 
+use MhmTemzilo\Availability\Calendars;
 use MhmTemzilo\Availability\HoursSource;
 use MhmTemzilo\Availability\SlotCalculator;
-use MhmTemzilo\Availability\Units;
 use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Checkout\SlotValidator;
 use MhmTemzilo\Db\Schema;
@@ -273,7 +273,7 @@ $pick = static function ( array $b, int $duration, int $product_id ) use ( &$bus
 			continue;
 		}
 		$date = $day->format( 'Y-m-d' );
-		$grid = ( new HoursSource( $date, $date ) )->for( $product_id, Units::RESOURCE_ID )->starts( $duration, $day );
+		$grid = ( new HoursSource( $date, $date ) )->for( $product_id, Calendars::DEFAULT_ID )->starts( $duration, $day );
 		$n    = count( $grid );
 		for ( $k = 0; $k < $n; $k++ ) {
 			$s  = $grid[ ( $b['idx'] + $k ) % $n ];
@@ -313,7 +313,7 @@ foreach ( $data['bookings'] as $i => $b ) {
 
 	if ( 'manual' === $kind ) {
 		// Yonetici REST rotasiyla (create_appointment) ayni dogrulama ve ayni depo cagrisi.
-		if ( ! SlotCalculator::isAdminBookable( $svc['duration'], $utc, $prod->get_id(), Units::RESOURCE_ID ) ) {
+		if ( ! SlotCalculator::isAdminBookable( $svc['duration'], $utc, $prod->get_id(), Calendars::DEFAULT_ID ) ) {
 			WP_CLI::error( 'elle ekleme icin saat uygun degil' );
 		}
 		$ids = ReservationRepository::claim(

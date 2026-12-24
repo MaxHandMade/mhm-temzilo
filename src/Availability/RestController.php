@@ -186,8 +186,16 @@ final class RestController {
 			$day = '';
 		}
 
-		// 4) Önbellek.
-		$key    = sprintf( 'mhmappt_avail_%d_%d-%s-%s-%s_%d', $product->productId, $product->variationId, $from, $to, $day, self::version() );
+		// 4) Takvimler ve önbellek: liste anahtara girer, iki farklı liste aynı yanıtı paylaşmaz.
+		$calendars = Calendars::candidates(
+			array(
+				'product_id'   => $product->productId,
+				'variation_id' => $product->variationId,
+				'request'      => $request,
+			)
+		);
+
+		$key    = sprintf( 'mhmappt_avail_%d_%d-%s-%s-%s_%s_%d', $product->productId, $product->variationId, $from, $to, $day, substr( md5( implode( ',', $calendars ) ), 0, 12 ), self::version() );
 		$cached = get_transient( $key );
 		if ( is_array( $cached ) ) {
 			return new \WP_REST_Response( $cached );
@@ -198,8 +206,8 @@ final class RestController {
 		$body     = array(
 			'timezone' => wp_timezone_string(),
 			'tz_label' => self::tz_label(),
-			'days'     => SlotCalculator::days( $product, array( Units::RESOURCE_ID ), $from, $to, $capacity ),
-			'slots'    => '' === $day ? array() : self::slot_payload( SlotCalculator::seatSlots( $product, array( Units::RESOURCE_ID ), $day, $capacity ), $capacity, $product->productId ),
+			'days'     => SlotCalculator::days( $product, $calendars, $from, $to, $capacity ),
+			'slots'    => '' === $day ? array() : self::slot_payload( SlotCalculator::seatSlots( $product, $calendars, $day, $capacity ), $capacity, $product->productId ),
 		);
 		set_transient( $key, $body, self::CACHE_TTL );
 		return new \WP_REST_Response( $body );

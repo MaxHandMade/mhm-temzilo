@@ -124,6 +124,7 @@ readme.txt
 src/Admin/Csv.php
 src/Admin/Menu.php
 src/Admin/RestController.php
+src/Availability/Calendars.php
 src/Availability/HoursSource.php
 src/Availability/OpenHours.php
 src/Availability/RestController.php
