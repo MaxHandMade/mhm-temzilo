@@ -162,6 +162,31 @@ class ProductHoursTest extends TemziloTestCase {
 		}
 	}
 
+	/** İçe aktarma metayı dizi olarak yazabilir: kayıt uyarı vermez ve değeri olduğu gibi bırakır. */
+	public function test_hours_stored_as_an_array_survive_a_save(): void {
+		$array = array(
+			1 => array(
+				array(
+					'from' => '14:00',
+					'to'   => '18:00',
+				),
+			),
+		);
+		update_post_meta( $this->product, OwnHours::META, $array );
+		$this->save( array( '_mhmappt_duration' => '60' ) );
+		$this->assertSame( '60', (string) wc_get_product( $this->product )->get_meta( '_mhmappt_duration' ), 'kayıt yapıldı' );
+		$this->assertSame( array(), \WC_Admin_Meta_Boxes::$meta_box_errors );
+		wp_cache_flush();
+		$this->assertSame( $array, get_post_meta( $this->product, OwnHours::META, true ) );
+
+		$before = $this->announced;
+		$this->save( array( '_mhmappt_duration' => '60' ) );
+		$this->assertSame( $before, $this->announced, 'değişiklik yok' );
+		$this->save( array( self::FIELD => '' ) );
+		$this->assertFalse( metadata_exists( 'post', $this->product, OwnHours::META ) );
+		$this->assertSame( $before + 1, $this->announced, 'dizi değerin silinmesi bir değişikliktir' );
+	}
+
 	/**
 	 * Geçersiz alan: hata gösterilir, Temzilo alanlarının hiçbiri yazılmaz.
 	 *

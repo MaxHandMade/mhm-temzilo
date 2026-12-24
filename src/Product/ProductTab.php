@@ -605,7 +605,8 @@ final class ProductTab {
 	private static function snapshot( \WC_Product $product ): array {
 		$out = array( 'sold_individually' => $product->get_sold_individually() ? '1' : '0' );
 		foreach ( array( 'enabled', 'duration', 'capacity', 'min_slots', 'max_slots', 'pricing', 'location', 'lead_hours', 'horizon_days', 'policy', 'self_service', 'cancel_cutoff_hours', 'reschedule_cutoff_hours', 'questions', 'hours' ) as $k ) {
-			$out[ $k ] = (string) $product->get_meta( '_mhmappt_' . $k );
+			$value     = $product->get_meta( '_mhmappt_' . $k );
+			$out[ $k ] = is_array( $value ) ? (string) wp_json_encode( $value ) : (string) $value; // İçe aktarma meta'yı dizi yazabilir.
 		}
 		return $out;
 	}
