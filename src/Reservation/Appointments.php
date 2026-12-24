@@ -84,7 +84,7 @@ final class Appointments {
 		$values[] = $limit;
 		$values[] = ( min( $page, intdiv( PHP_INT_MAX, self::MAX_LIMIT ) ) - 1 ) * $limit;
 
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE {$where} ORDER BY starts_at ASC, id ASC LIMIT %d OFFSET %d", $values ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- kendi rezervasyon tablomuz; $where yalnız yukarıdaki sabit parçalardan kurulur, değerlerin hepsi yer tutucuyla geçer.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE {$where} ORDER BY starts_at ASC, id ASC LIMIT %d OFFSET %d", $values ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- kendi rezervasyon tablomuz; $where yalnız yukarıdaki sabit parçalardan kurulur, değerlerin hepsi yer tutucuyla geçer.
 
 		return array_map( static fn( array $row ): array => self::item( Reservation::fromRow( $row ) ), array_values( (array) $rows ) );
 	}
