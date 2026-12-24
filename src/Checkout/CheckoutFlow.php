@@ -7,6 +7,7 @@
 
 namespace MhmTemzilo\Checkout;
 
+use Automattic\WooCommerce\StoreApi\Exceptions\InvalidCartException;
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 use MhmTemzilo\Availability\Calendars;
 use MhmTemzilo\Db\Schema;
@@ -79,7 +80,8 @@ final class CheckoutFlow {
 	 *
 	 * @param \WC_Order                              $order   Sipariş.
 	 * @param \WP_REST_Request<array<string, mixed>> $request İstek.
-	 * @throws RouteException 400 (doğrulama, ikinci randevulu satır).
+	 * @throws RouteException 400 (doğrulama, ikinci randevulu satır); 503 mhmtemzilo_busy (beklenmeyen hata).
+	 * @throws InvalidCartException Süzgeçten geldiyse olduğu gibi.
 	 */
 	public static function capture( \WC_Order $order, \WP_REST_Request $request ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- jenerik sözdizimi.
 		// Seçim yalnız sipariş verilirken (POST) doğrulanır. Ödeme bloğu yöntem/not değişince taslağa PUT gönderir
@@ -108,7 +110,15 @@ final class CheckoutFlow {
 			}
 			$sent = array();
 		}
-		$slots = SlotValidator::validate( $bp, $sent, (int) $item->get_quantity(), self::calendars( $bp, $order, $request ) )['slots'];
+		try {
+			$slots = SlotValidator::validate( $bp, $sent, (int) $item->get_quantity(), self::calendars( $bp, $order, $request ) )['slots'];
+		} catch ( RouteException | InvalidCartException $e ) {
+			throw $e;
+		} catch ( \Throwable $e ) {
+			// Süzgeç hatası: `claim()` ile aynı yanıt; hatanın metni müşteriye gitmez.
+			self::logError( $order->get_id(), $e );
+			throw new RouteException( 'mhmtemzilo_busy', esc_html( self::unavailableMessage() ), 503 );
+		}
 		$order->update_meta_data( self::META_REQUESTED, array_map( array( SlotValidator::class, 'iso' ), $slots ) );
 		self::captureAnswers( $order, $request, $bp, $orderPay );
 	}

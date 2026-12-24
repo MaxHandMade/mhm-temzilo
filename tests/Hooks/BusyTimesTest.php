@@ -374,6 +374,12 @@ class BusyTimesTest extends TemziloTestCase {
 		$this->assertSame( array( 'product_id', 'calendar', 'from', 'to', 'purpose', 'exclude_reservations' ), array_keys( $this->asked[0] ) );
 		$this->assertSame( array( 5, 7 ), $this->asked[0]['exclude_reservations'] );
 
+		$this->answer( static fn(): array => array( self::period( '08:00', '09:00' ), self::period( '12:00', '13:00' ), self::period( '08:50', '09:05' ) ) );
+		$busy = $load();
+		$this->assertFalse( $busy->hits( self::moment( '08:00' ), self::moment( '08:30' ) ), 'sorulan aralığın dışı' );
+		$this->assertFalse( $busy->hits( self::moment( '12:00' ), self::moment( '12:30' ) ), 'sorulan aralığın dışı' );
+		$this->assertTrue( $busy->hits( self::moment( '09:00' ), self::moment( '09:30' ) ), 'aralığa taşan' );
+
 		$good = self::period( '11:00', '11:10' );
 		$this->answer(
 			static fn(): array => array(

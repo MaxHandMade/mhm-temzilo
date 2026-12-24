@@ -9,6 +9,8 @@
 
 namespace MhmTemzilo\Tests\Hooks;
 
+use Automattic\WooCommerce\StoreApi\Exceptions\InvalidCartException;
+use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 use MhmTemzilo\Availability\HoursSource;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Db\Schema;
@@ -20,12 +22,14 @@ use MhmTemzilo\Tests\Support\CheckoutFixtures;
 use MhmTemzilo\Tests\Support\DefaultsSeed;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
 use MhmTemzilo\Tests\Support\TestCardGateway;
+use MhmTemzilo\Tests\Support\WcLogCapture;
 
 // phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Reservation alanları sözleşmeyle camelCase.
 
 class HoursFiltersTest extends TemziloTestCase {
 
 	use CheckoutFixtures;
+	use WcLogCapture;
 
 	/** Pazartesi ve Salı. */
 	private const MON = DefaultsSeed::MONDAY;
@@ -420,6 +424,49 @@ class HoursFiltersTest extends TemziloTestCase {
 			'LogicException'           => array( new \LogicException( 'uzak hizmet' ) ),
 			'InvalidArgumentException' => array( new \InvalidArgumentException( 'uzak hizmet' ) ),
 		);
+	}
+
+	/**
+	 * Seçim doğrulanırken süzgeç hata verir: alma ile aynı yanıt, hatanın metni müşteriye gitmez.
+	 *
+	 * @dataProvider errors
+	 * @param \Throwable $error Hata.
+	 */
+	public function test_checkout_answers_busy_when_a_callback_throws( \Throwable $error ): void {
+		foreach ( array( 'weekly_hours', 'calendars' ) as $hook ) {
+			$log = self::capture_wc_log();
+			$this->answer(
+				$hook,
+				static function () use ( $error ): void {
+					throw $error;
+				}
+			);
+			$res = $this->buy( array( '08:00' ) );
+			remove_all_filters( 'mhmtemzilo_' . $hook );
+			self::release_wc_log();
+			$this->assertSame( array( 503, 'mhmtemzilo_busy' ), array( $res->get_status(), self::code( $res ) ), $hook );
+			$this->assertStringNotContainsString( 'uzak hizmet', (string) wp_json_encode( $res->get_data() ) );
+			$this->assertStringContainsString( 'uzak hizmet', (string) wp_json_encode( $log->lines ), 'ayrıntı günlükte' );
+			$this->assertSame( array(), DefaultsSeed::rows() );
+		}
+	}
+
+	/** WooCommerce'in beklediği istisnalar olduğu gibi geçer. */
+	public function test_route_exceptions_of_a_callback_pass_through(): void {
+		foreach ( array(
+			'my_rule' => new RouteException( 'my_rule', 'Kendi iletim', 418 ),
+			'my_cart' => new InvalidCartException( 'my_cart', new \WP_Error( 'my_cart', 'Sepet iletim' ) ),
+		) as $code => $error ) {
+			$this->answer(
+				'weekly_hours',
+				static function () use ( $error ): void {
+					throw $error;
+				}
+			);
+			$res = $this->buy( array( '08:00' ) );
+			$this->assertSame( $code, self::code( $res ) );
+			$this->assertNotSame( 503, $res->get_status() );
+		}
 	}
 
 	/** Geçmiş saatte elle ekleme: saatlere bakmadan ret. */

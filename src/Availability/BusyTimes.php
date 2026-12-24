@@ -60,7 +60,10 @@ final class BusyTimes {
 		foreach ( is_array( $answer ) ? $answer : array() as $entry ) {
 			$start = is_array( $entry ) ? ( $entry['from'] ?? null ) : null;
 			$end   = is_array( $entry ) ? ( $entry['to'] ?? null ) : null;
-			if ( $start instanceof \DateTimeImmutable && $end instanceof \DateTimeImmutable && $start->getTimestamp() < $end->getTimestamp() ) {
+			if ( ! $start instanceof \DateTimeImmutable || ! $end instanceof \DateTimeImmutable || $start->getTimestamp() >= $end->getTimestamp() ) {
+				continue;
+			}
+			if ( $start->getTimestamp() < $to->getTimestamp() && $end->getTimestamp() > $from->getTimestamp() ) { // Sorulan aralığın dışı atılır.
 				$periods[] = array( $start->getTimestamp(), $end->getTimestamp() );
 			}
 		}
