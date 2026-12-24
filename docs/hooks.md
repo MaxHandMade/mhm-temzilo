@@ -144,7 +144,7 @@ An appointment is an array with these keys, in this order:
 | `payment_state` | `string`: `pending`, `paid`, `free`, `on_site`, `awaiting_transfer`, `refunded` or `manual`. |
 | `product_id` | `int`, the service. |
 | `variation_id` | `int`, `0` for none. |
-| `product_name` | `string`, the name at the time of booking. |
+| `product_name` | `string`, the name at the time of booking; for a booking without a stored name, the product's current name, else "Product #id". |
 | `order_id` | `int`, or null for a booking without an order. |
 | `calendar` | `int`, the calendar number. |
 | `starts_at` | `string`, ISO 8601 in UTC, for example `2031-07-14T08:00:00Z`. |
@@ -173,4 +173,4 @@ Arguments of `mhmtemzilo_get_appointments()`, all optional:
 | `limit` | `int`, `1` to `200`; other numbers are brought into this range. Default `50`. |
 | `page` | `int`, from `1`. Default `1`. |
 
-Unknown arguments are ignored. A value of the wrong kind for `product_id`, `calendar`, `order_id`, `from` or `to` (for example an id of `0`, or a date given as text) matches nothing: it is never treated as "no filter".
+Unknown arguments are ignored. A value of the wrong kind for `status`, `product_id`, `calendar`, `order_id`, `from` or `to` (for example `null`, such as the `order_id` of a booking without an order, an id of `0`, or a date given as text) matches nothing: it is never treated as "no filter".

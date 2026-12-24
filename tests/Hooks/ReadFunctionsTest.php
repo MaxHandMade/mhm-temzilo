@@ -188,6 +188,15 @@ class ReadFunctionsTest extends TemziloTestCase {
 		$this->assertSame( array(), self::ids( array( 'order_id' => 0 ) ) );
 		$this->assertSame( array(), self::ids( array( 'product_id' => array( 11 ) ) ) );
 		$this->assertSame( array(), self::ids( array( 'from' => '2026-11-17' ) ) );
+		// Anahtar verilmiş, değeri null: siparişsiz randevunun `order_id`'si gibi. "Süzgeç yok" sayılmaz.
+		foreach ( array( 'status', 'product_id', 'calendar', 'order_id', 'from', 'to' ) as $filter ) {
+			$this->assertSame( array(), self::ids( array( $filter => null ) ), $filter );
+		}
+		$defaults = array(
+			'limit' => null,
+			'page'  => null,
+		);
+		$this->assertSame( array( $early, $other, $late ), self::ids( $defaults ) );
 	}
 
 	public function test_limit_and_page(): void {

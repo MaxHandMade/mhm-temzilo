@@ -39,24 +39,28 @@ final class Appointments {
 	}
 
 	/**
-	 * Randevu listesi: başlangıca, sonra kimliğe göre. Bilinmeyen argüman yok sayılır. Verilmiş ama türü tutmayan bir
-	 * süzgeç hiçbir şeyle eşleşmez: yok saymak çağıranın istemediği randevuları (ve kişileri) döndürürdü.
+	 * Randevu listesi: başlangıca, sonra kimliğe göre. Bilinmeyen argüman yok sayılır. Verilmiş ama türü tutmayan (null
+	 * dahil) bir süzgeç hiçbir şeyle eşleşmez: yok saymak çağıranın istemediği randevuları (ve kişileri) döndürürdü.
 	 *
 	 * @param array<string,mixed> $args status (vars. confirmed), product_id, calendar, order_id, from, to (hariç), limit, page.
 	 * @return list<array<string,mixed>>
 	 */
 	public static function find( array $args ): array {
 		global $wpdb;
-		$statuses = array_filter( (array) ( $args['status'] ?? 'confirmed' ), static fn( $s ): bool => is_string( $s ) && ctype_alpha( str_replace( '_', '', $s ) ) );
-		$values   = array( Schema::table( 'reservations' ), implode( ',', $statuses ) );
-		$where    = 'FIND_IN_SET(status, %s)';
-		$columns  = array(
+		$statuses = array_key_exists( 'status', $args ) ? (array) $args['status'] : array( 'confirmed' );
+		$statuses = array_values( array_filter( $statuses, 'is_string' ) );
+		if ( array() === $statuses ) {
+			return array(); // `IN ()` geçerli SQL değildir.
+		}
+		$values  = array_merge( array( Schema::table( 'reservations' ) ), $statuses );
+		$where   = 'status IN (' . implode( ',', array_fill( 0, count( $statuses ), '%s' ) ) . ')';
+		$columns = array(
 			'product_id' => 'product_id',
 			'calendar'   => 'resource_id',
 			'order_id'   => 'order_id',
 		);
 		foreach ( $columns as $arg => $column ) {
-			if ( isset( $args[ $arg ] ) ) {
+			if ( array_key_exists( $arg, $args ) ) {
 				$where   .= ' AND %i = %d';
 				$values[] = $column;
 				$values[] = is_numeric( $args[ $arg ] ) && $args[ $arg ] > 0 ? (int) $args[ $arg ] : -1; // -1: hiçbir satır.
@@ -66,7 +70,7 @@ final class Appointments {
 			'from' => ' AND starts_at >= %s',
 			'to'   => ' AND starts_at < %s',
 		) as $arg => $sql ) {
-			if ( ! isset( $args[ $arg ] ) ) {
+			if ( ! array_key_exists( $arg, $args ) ) {
 				continue;
 			}
 			if ( ! $args[ $arg ] instanceof \DateTimeInterface ) {
