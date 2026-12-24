@@ -335,6 +335,19 @@ class SlotCalculatorTest extends TemziloTestCase {
 		$this->assertFalse( SlotCalculator::isBookable( $p, Units::RESOURCE_ID, new \DateTimeImmutable( '2026-12-01T07:00:00Z' ) ), 'horizon' );
 	}
 
+	/** Saatin gece yarısını atladığı gün (Santiago, 2026-09-06: 00:00 yok, gün 01:00'de başlar) aralıktan gün eksiltmez. */
+	public function test_last_day_is_kept_where_the_clock_skips_midnight(): void {
+		update_option( 'timezone_string', 'America/Santiago' );
+		Clock::freeze( new \DateTimeImmutable( '2026-09-01T15:00:00Z' ) );
+		$p    = $this->product( 30 );
+		$days = SlotCalculator::days( $p, array( Units::RESOURCE_ID ), '2026-09-04', '2026-09-07' );
+		$this->assertSame( array( '2026-09-04', '2026-09-05', '2026-09-06', '2026-09-07' ), array_column( $days, 'date' ) );
+		$this->assertSame( array( 12, 0, 0, 12 ), array_column( $days, 'free' ) );
+		$this->assertSame( '2026-09-06', array_column( SlotCalculator::days( $p, array( Units::RESOURCE_ID ), '2026-09-04', '2026-09-06' ), 'date' )[2], 'atlayan gün sondayken' );
+		$this->assertSame( '2026-09-15', array_column( SlotCalculator::days( $p, array( Units::RESOURCE_ID ), '2026-09-01', '2026-12-31' ), 'date' )[14], 'ufkun son günü' );
+		$this->assertSame( '2026-09-07', SlotCalculator::firstOpenDay( $p, Units::RESOURCE_ID, '2026-09-05', '2026-09-07' ) );
+	}
+
 	/** Saatlerin değiştiği günler: yönetici ızgarasında her saat bir kez; iki seçicinin gösterdiği her saat kabul edilir. */
 	public function test_clock_change_days_in_both_pickers(): void {
 		update_option( 'timezone_string', 'Europe/Berlin' );

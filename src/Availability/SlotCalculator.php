@@ -66,7 +66,7 @@ final class SlotCalculator {
 		$capacity  = $capacity ?? Capacity::forProduct( $p->productId );
 
 		$out = array();
-		for ( $d = $from; $d <= $to; $d = $d->modify( '+1 day' ) ) {
+		foreach ( self::each_day( $from, $to ) as $d ) {
 			$candidates = self::candidates( $p, $d, $hours );
 			$out[]      = array(
 				'date' => $d->format( 'Y-m-d' ),
@@ -294,7 +294,7 @@ final class SlotCalculator {
 			return '';
 		}
 		$hours = ( new HoursSource( $from->format( 'Y-m-d' ), $to->format( 'Y-m-d' ) ) )->for( $p->productId, $calendar );
-		for ( $d = $from; $d <= $to; $d = $d->modify( '+1 day' ) ) {
+		foreach ( self::each_day( $from, $to ) as $d ) {
 			if ( self::candidates( $p, $d, $hours ) ) {
 				return $d->format( 'Y-m-d' );
 			}
@@ -346,6 +346,23 @@ final class SlotCalculator {
 	private static function day_source( \DateTimeImmutable $day ): HoursSource {
 		$date = $day->format( 'Y-m-d' );
 		return new HoursSource( $date, $date );
+	}
+
+	/**
+	 * Aralığın yerel günleri. Tarih karşılaştırılır, an değil: saatin gece yarısını atladığı günden sonra gün 01:00'de başlar
+	 * ve 00:00'daki son günü geçmiş görünürdü.
+	 *
+	 * @param \DateTimeImmutable $from İlk gün (dahil).
+	 * @param \DateTimeImmutable $to   Son gün (dahil).
+	 * @return \Generator<int,\DateTimeImmutable>
+	 */
+	private static function each_day( \DateTimeImmutable $from, \DateTimeImmutable $to ): \Generator {
+		$last = $to->format( 'Y-m-d' );
+		$day  = $from;
+		while ( $day->format( 'Y-m-d' ) <= $last ) {
+			yield $day;
+			$day = $day->modify( '+1 day' );
+		}
 	}
 
 	/**
