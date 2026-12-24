@@ -3,6 +3,29 @@
 All notable changes to MHM Temzilo. Versions follow [Semantic Versioning](https://semver.org/). Versions before 1.2.0
 were released under an earlier name; their entries describe them as they shipped, with the old name removed.
 
+## 1.6.0 — 2026-12-24
+
+### Added
+- Own working hours per service: on the product's Temzilo tab a service can use the general working hours or its own
+  week. Closed days still apply to it, extra opening hours do not. The Working hours screen lists these services, and the
+  setup counts their hours. When new hours leave booked appointments outside them, you are told; they are not cancelled.
+
+### Changed
+- PHP 8.2 or newer is required. Sites on PHP 8.1 see the update but cannot install it, and stay on 1.5.2 until PHP is
+  updated.
+
+### Fixed
+- On the day the clocks go forward, times in the skipped hour are no longer offered as later times, so no time appears
+  twice in the booking calendar or in the admin time list.
+- In time zones where the clock change skips midnight (for example Chile), the last day of the calendar was missing
+  around that day.
+- Typing an end time that starts with 0, such as 09:00, no longer turns into 09:59 in the working hours.
+
+### Developers
+- New filters `mhmtemzilo_calendars`, `mhmtemzilo_weekly_hours`, `mhmtemzilo_date_exceptions` and
+  `mhmtemzilo_busy_times`, the action `mhmtemzilo_reminder_due`, the window event `mhmtemzilo-refresh-times` and the
+  read functions `mhmtemzilo_get_appointment()` and `mhmtemzilo_get_appointments()`. See [docs/hooks.md](docs/hooks.md).
+
 ## 1.5.2 — 2026-12-24
 
 ### Fixed

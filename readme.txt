@@ -31,7 +31,7 @@ never booked by more customers than the product allows (one by default).
 * Change or cancel by yourself (when the shop allows it): on the order page, a logged-in customer can move a confirmed
   appointment to another free time or cancel it, within the shop's rules. A guest asks for a one-time link by email
   ("Send me a link", valid for 30 minutes).
-* Short questions at checkout (for example "Any allergies?" or "Which room?"). The answers are saved with the booking and
+* Short questions at checkout (for example "Any allergies?"). The answers are saved with the booking and
   shown on the appointment card and in the emails.
 
 = For the shop =
@@ -45,11 +45,11 @@ never booked by more customers than the product allows (one by default).
   address (off by default).
 * Working hours per weekday with several ranges, closed days and extra opening hours, booking rules (length, earliest and
   latest booking, break between appointments, payment hold times, reminder time).
+* Own working hours per service: general hours or its own week. Closed days still apply to it, extra opening hours do not.
 * Per-product settings on the product's Temzilo tab: slot length, minimum and maximum number of slots, per-slot or fixed
   pricing, location, policy text.
 * Customer self-service rules: let customers change the time or cancel on their own, set how many hours before the
-  appointment this stops and how many changes one booking may have, and override the rules per product. Off by default;
-  you turn it on in the settings. You get an email when a customer changes or cancels.
+  appointment this stops and how many changes one booking may have, and override the rules per product. Off by default. You get an email when a customer changes or cancels.
 * Booking questions per product: up to 10 simple questions (short text, long text, choice, checkbox), each optional or
   required. Answers appear in the shop and customer emails, the appointment detail, the order box, the appointment card
   and the CSV export.
@@ -61,7 +61,7 @@ never booked by more customers than the product allows (one by default).
 
 MHM Temzilo works with any payment method that supports the WooCommerce Checkout block.
 
-* Card payments (any card gateway that supports the Checkout block): the time is held for the payment window; a failed payment keeps the hold so the
+* Card payments: the time is held for the payment window; a failed payment keeps the hold so the
   customer can retry from the order-pay page. Card orders are never cancelled automatically.
 * Bank transfer: the time is held until the transfer deadline; when it passes, the order is cancelled and the time opens
   again.
@@ -121,6 +121,10 @@ name its share of the order (after discounts, tax included) when it can be worke
 when the order holds several bookings. Open the order and use WooCommerce's own Refund button. Refunding the whole order cancels
 all of its bookings.
 
+= Can two services be booked at the same time? =
+
+No. Two different services cannot be booked for the same moment, also when each has its own working hours.
+
 = I customised the email templates. Will the booking answers show up? =
 
 Not until you copy the new template. Overridden templates keep working as they are, but the answers are printed by the
@@ -178,6 +182,14 @@ To build the plugin from source, from a clean checkout run:
 
 == Changelog ==
 
+= 1.6.0 - 2026-12-24 =
+* New: own working hours per service. On the product's Temzilo tab, a service can use the general hours or its own week. Closed days still apply to it, extra opening hours do not. When new hours leave booked appointments outside them, you are told; they are not cancelled.
+* Fixed: on the day the clocks go forward, times in the skipped hour are no longer offered as later times, so no time appears twice in the booking calendar or in the admin time list.
+* Fixed: in time zones where the clock change skips midnight (for example Chile), the last day of the calendar was missing around that day.
+* Fixed: typing an end time that starts with 0, such as 09:00, no longer turns into 09:59 in the working hours.
+* Changed: PHP 8.2 or newer is required. Sites on PHP 8.1 see the update but cannot install it, and stay on 1.5.2 until PHP is updated.
+* Developers: new filters `mhmtemzilo_calendars`, `mhmtemzilo_weekly_hours`, `mhmtemzilo_date_exceptions` and `mhmtemzilo_busy_times`, the action `mhmtemzilo_reminder_due`, the window event `mhmtemzilo-refresh-times` and the functions `mhmtemzilo_get_appointment()` and `mhmtemzilo_get_appointments()`. See [docs/hooks.md](https://github.com/MaxHandMade/mhm-temzilo/blob/main/docs/hooks.md).
+
 = 1.5.2 - 2026-12-24 =
 * Fixed: when an order is set to "Refunded" and WooCommerce has nothing left to refund (a free order, or an order that was refunded before), its appointments are cancelled and their times become free.
 * Fixed: when the settings or working hours cannot be saved, the page says so. Until now it could say they were saved.
@@ -203,22 +215,12 @@ To build the plugin from source, from a clean checkout run:
 * Fixed: a time that stayed blocked after an interrupted database connection becomes free again by itself.
 * Developers: `mhmtemzilo_conflict` can also carry the reasons `refunded_order_active` and `partly_refunded_order_active`.
 
-= 1.4.1 - 2026-12-22 =
-* Fixed: when a cancelled order is paid later, its appointment is booked again if the time is still free, with an order note. If the time is taken, the shop gets a warning email. An appointment that you or the customer cancelled is never booked again, but you are told that money arrived for it, also when only some of the times in the order were cancelled.
-* Fixed: an order that the shop switches to cash on delivery keeps its appointment.
-* Fixed: the break between appointments is added once, after the last of the back-to-back times in one order. Until now, two times in a row could not be booked together when a break was set. When the last time is cancelled or moved, the break moves with the run.
-* Fixed: the setup wizard shows and saves the regular price. A sale price stays as it is.
-* Fixed: up to 10 orders waiting for a bank transfer can hold times from the same IP address (it was 2), so customers on a shared network are not turned away. The limits for card payments and for one visitor stay at 2.
-* Fixed: when the customer's email address, name or phone is corrected in the order, emails, calendar files, the appointments screen and the CSV export use the corrected details. The personal data export and eraser also find the appointment by the corrected email address.
-* Fixed: on the order payment page, a payment attempt without accepting the terms no longer holds the time.
-* Fixed: after a product is no longer offered for booking, its existing appointments keep that product's own change and cancel rules.
-* Fixed: two change requests sent at the same moment can no longer exceed the number of changes you allow.
-* Fixed: the CSV export includes all appointments; it used to stop at 10,000 rows without saying so.
-* Developers: `mhmtemzilo_conflict` can also carry the reason `released_order_active`.
-
 Older versions are listed in the [full changelog](https://github.com/MaxHandMade/mhm-temzilo/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 1.6.0 =
+Requires PHP 8.2 or newer. Own working hours per service, and fixes for clock-change days and for typing end times. No database change.
 
 = 1.5.2 =
 Fixes for orders set to "Refunded", for settings that could not be saved, and for appointments marked as conflict. No database change.
