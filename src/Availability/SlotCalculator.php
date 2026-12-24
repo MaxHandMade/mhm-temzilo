@@ -494,6 +494,19 @@ final class SlotCalculator {
 	}
 
 	/**
+	 * Anın yerel günü alınabilir günlerden mi: bugün … bugün + ufuk (ikisi de dahil).
+	 *
+	 * @param BookableProduct    $p  Ürün.
+	 * @param \DateTimeImmutable $at An.
+	 */
+	public static function withinHorizon( BookableProduct $p, \DateTimeImmutable $at ): bool {
+		$tz    = wp_timezone();
+		$date  = $at->setTimezone( $tz )->format( 'Y-m-d' );
+		$today = Clock::now()->setTimezone( $tz )->setTime( 0, 0 );
+		return $date >= $today->format( 'Y-m-d' ) && $date <= $today->modify( '+' . $p->horizonDays . ' days' )->format( 'Y-m-d' );
+	}
+
+	/**
 	 * Doluluk hariç adaylar: açık aralıklara sığan, ön süre ve ufuk içindeki dilim başlangıçları.
 	 *
 	 * @param BookableProduct    $p     Ürün.
@@ -502,14 +515,10 @@ final class SlotCalculator {
 	 * @return list<\DateTimeImmutable> Artan, UTC.
 	 */
 	private static function candidates( BookableProduct $p, \DateTimeImmutable $day, OpenHours $hours ): array {
-		$date  = $day->format( 'Y-m-d' );
-		$now   = Clock::now();
-		$today = $now->setTimezone( $day->getTimezone() )->setTime( 0, 0 );
-		$last  = $today->modify( '+' . $p->horizonDays . ' days' )->format( 'Y-m-d' );
-		if ( $date < $today->format( 'Y-m-d' ) || $date > $last ) {
+		if ( ! self::withinHorizon( $p, $day ) ) {
 			return array();
 		}
-		$earliest = $now->getTimestamp() + $p->leadHours * HOUR_IN_SECONDS;
+		$earliest = Clock::now()->getTimestamp() + $p->leadHours * HOUR_IN_SECONDS;
 		return array_values( array_filter( $hours->starts( $p->durationMin, $day ), static fn( \DateTimeImmutable $s ): bool => $s->getTimestamp() >= $earliest ) );
 	}
 }

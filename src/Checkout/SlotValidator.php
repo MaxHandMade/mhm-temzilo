@@ -92,12 +92,15 @@ final class SlotValidator {
 			}
 		}
 
+		// Saatler yalnız alınabilir günler için sorulur: aralığı ziyaretçinin gönderdiği tarih belirlemez.
 		$tz     = wp_timezone();
-		$hours  = new HoursSource( $slots[0]->setTimezone( $tz )->format( 'Y-m-d' ), $slots[ $count - 1 ]->setTimezone( $tz )->format( 'Y-m-d' ) );
+		$dates  = array_map( static fn( \DateTimeImmutable $s ): string => $s->setTimezone( $tz )->format( 'Y-m-d' ), array_filter( $slots, static fn( \DateTimeImmutable $s ): bool => SlotCalculator::withinHorizon( $p, $s ) ) );
+		$hours  = isset( $dates[0] ) ? new HoursSource( $dates[0], end( $dates ) ) : null; // İlk saat dışarıdaysa ret kesindir.
 		$offers = array();
 		foreach ( $slots as $i => $slot ) {
 			$offered = false;
-			foreach ( null === $assigned ? $calendars : array( $on[ $i ] ) as $calendar ) {
+			$asked   = null === $assigned ? $calendars : array( $on[ $i ] );
+			foreach ( null !== $hours && isset( $dates[ $i ] ) ? $asked : array() as $calendar ) {
 				if ( SlotCalculator::isBookable( $p, $calendar, $slot, $hours ) ) {
 					$offers[ $calendar ][] = $i;
 					$offered               = true;

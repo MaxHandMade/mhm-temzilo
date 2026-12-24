@@ -185,6 +185,66 @@ class SlotValidatorTest extends TemziloTestCase {
 		}
 	}
 
+	/** Saat süzgeçleri yalnız alınabilir günler (bugün … bugün + ufuk, yerel) için sorulur: aralığı ziyaretçi belirleyemez. */
+	public function test_hours_are_asked_only_for_bookable_dates(): void {
+		WeeklySchedule::save(
+			array_fill(
+				0,
+				7,
+				array(
+					array(
+						'from' => '00:00',
+						'to'   => '02:00',
+					),
+				)
+			)
+		);
+		$bp    = $this->bp(
+			array(
+				'_mhmappt_pricing'   => 'per_slot',
+				'_mhmappt_max_slots' => '3',
+			)
+		);
+		$asked = array();
+		$spy   = static function ( $rows, $context ) use ( &$asked ) {
+			$asked[] = array( $context['from'], $context['to'] );
+			return $rows;
+		};
+		add_filter( 'mhmtemzilo_date_exceptions', $spy, 10, 2 );
+		$near  = '2026-11-18T21:00:00Z'; // Yerel 19 Kasım 00:00.
+		$last  = '2026-11-29T21:00:00Z'; // Yerel 30 Kasım 00:00 = bugün + 14, son alınabilir gün.
+		$after = '2026-11-30T21:00:00Z'; // UTC günü ufkun içinde, yerel günü (1 Aralık) dışında.
+		try {
+			$this->assertCount( 2, SlotValidator::validate( $bp, array( $near, $last ), 2, array( 1 ) )['slots'] );
+			$this->assertSame( array( array( '2026-11-19', '2026-11-30' ) ), $asked );
+
+			// [seçim, adı geçen dilim, sorulan aralık].
+			foreach ( array(
+				array( array( $last, $after ), $after, array( array( '2026-11-30', '2026-11-30' ) ) ),
+				array( array( $near, '9999-12-30T21:00:00Z' ), '9999-12-30T21:00:00Z', array( array( '2026-11-19', '2026-11-19' ) ) ),
+				array( array( '2026-11-19T10:00:00Z', '9999-12-30T21:00:00Z' ), '2026-11-19T10:00:00Z', array( array( '2026-11-19', '2026-11-19' ) ) ),
+				array( array( $after, '9999-12-30T21:00:00Z' ), $after, array() ),
+				array( array( '2020-01-01T21:00:00Z', $near ), '2020-01-01T21:00:00Z', array() ),
+			) as [ $slots, $named, $range ] ) {
+				$asked = array();
+				$e     = $this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, $slots, 2, array( 1 ) ) );
+				$this->assertSame( $named, $e->getAdditionalData()['slot'] );
+				$this->assertSame( $range, $asked, $named );
+			}
+
+			// Hataların sırası değişmez: tekrar, sayı ve örtüşme ufuktan önce gelir.
+			$asked = array();
+			$far   = '9999-12-30T21:00:00Z';
+			$this->assert_route_error( 'mhmtemzilo_duplicate', fn() => SlotValidator::validate( $bp, array( $far, $far ), 2, array( 1 ) ) );
+			$this->assert_route_error( 'mhmtemzilo_count_range', fn() => SlotValidator::validate( $bp, array( $near, $last, $after, $far ), 4, array( 1 ) ) );
+			$this->assert_route_error( 'mhmtemzilo_qty_mismatch', fn() => SlotValidator::validate( $bp, array( $far ), 2, array( 1 ) ) );
+			$this->assert_route_error( 'mhmtemzilo_overlap', fn() => SlotValidator::validate( $bp, array( $far, '9999-12-30T21:15:00Z' ), 2, array( 1 ) ) );
+			$this->assertSame( array(), $asked );
+		} finally {
+			remove_filter( 'mhmtemzilo_date_exceptions', $spy );
+		}
+	}
+
 	public function test_validator_ignores_occupancy(): void {
 		$bp = $this->bp();
 		ReservationRepository::claim(

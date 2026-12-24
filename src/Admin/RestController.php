@@ -561,7 +561,7 @@ final class RestController {
 			)
 		);
 		$day         = $start->setTimezone( wp_timezone() )->format( 'Y-m-d' );
-		$hours       = new HoursSource( $day, $day );
+		$hours       = $start->getTimestamp() < Clock::now()->getTimestamp() ? null : new HoursSource( $day, $day ); // Geçmiş saat, saatlere bakmadan reddedilir.
 		$calendars   = array_values( array_filter( $asked, static fn( int $c ): bool => SlotCalculator::isAdminBookable( $bp->durationMin, $start, $bp->productId, $c, $hours ) ) );
 		if ( ! $calendars ) {
 			return self::invalid_slot();

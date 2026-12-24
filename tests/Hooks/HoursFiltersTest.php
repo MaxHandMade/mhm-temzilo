@@ -422,6 +422,41 @@ class HoursFiltersTest extends TemziloTestCase {
 		);
 	}
 
+	/** Geçmiş saatte elle ekleme: saatlere bakmadan ret. */
+	public function test_admin_add_in_the_past_reads_no_hours(): void {
+		$this->answer( 'date_exceptions', static fn( $rows ) => $rows );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$reads  = 0;
+		$table  = Schema::table( 'exceptions' );
+		$listen = static function ( $query ) use ( &$reads, $table ) {
+			$reads += str_contains( (string) $query, $table ) ? 1 : 0;
+			return $query;
+		};
+		foreach ( array(
+			'2031-07-07T05:45:00Z' => 0, // Şimdi 06:00Z.
+			'2031-07-07T06:10:00Z' => 1, // Izgarada değil.
+		) as $slot => $expected ) {
+			$req = new \WP_REST_Request( 'POST', '/mhmtemzilo/v1/admin/appointments' );
+			$req->set_header( 'Content-Type', 'application/json' );
+			$req->set_body(
+				(string) wp_json_encode(
+					array(
+						'product_id' => $this->product,
+						'slot'       => $slot,
+						'customer'   => array( 'name' => 'Fixture Müşteri' ),
+					)
+				)
+			);
+			$this->asked = array();
+			$reads       = 0;
+			add_filter( 'query', $listen );
+			$res = rest_do_request( $req );
+			remove_filter( 'query', $listen );
+			$this->assertSame( array( 400, 'mhmtemzilo_invalid_slot' ), array( $res->get_status(), self::code( $res ) ) );
+			$this->assertSame( array( $expected, $expected ), array( $reads, count( $this->asked ) ), $slot );
+		}
+	}
+
 	/**
 	 * Geç ödeme dolu bir gruba dönerken saatler sorulur (katılım ızgarası) ve süzgeç hata verir: ödenmiş randevu kaybolmaz,
 	 * sipariş yeniden denenir.
