@@ -403,7 +403,7 @@ class ManageCardTest extends TemziloTestCase {
 			foreach ( array( 'mhmtemzilo_weekly_hours', 'mhmtemzilo_date_exceptions' ) as $hook ) {
 				$logger->lines = array();
 				$boom          = static function () use ( $hook ): never {
-					throw new \Error( 'secret detail from ' . $hook );
+					throw new \Error( 'secret detail from ' . $hook ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- test: hata metni çıktı değil.
 				};
 				add_filter( $hook, $boom );
 				try {

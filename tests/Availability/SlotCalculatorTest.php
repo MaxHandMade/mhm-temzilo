@@ -19,6 +19,8 @@ use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Support\Clock;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
 
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- BookableProduct alanları sözleşmeyle camelCase.
+
 class SlotCalculatorTest extends TemziloTestCase {
 
 	/**
