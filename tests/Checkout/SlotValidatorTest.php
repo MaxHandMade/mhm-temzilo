@@ -11,7 +11,9 @@ use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 use MhmTemzilo\Checkout\SlotValidator;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\ReservationRepository;
+use MhmTemzilo\Schedule\ExceptionRepository;
 use MhmTemzilo\Schedule\Rules;
+use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Tests\Support\CheckoutFixtures;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
 
@@ -131,6 +133,56 @@ class SlotValidatorTest extends TemziloTestCase {
 		$this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, array( '2026-11-17T06:00:00Z' ), 1 ) ); // 09:00 kapalı.
 		$this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, array( '2026-11-16T07:00:00Z' ), 1 ) ); // Ön süre içinde.
 		$this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, array( '2026-12-15T07:00:00Z' ), 1 ) ); // Ufuk dışı.
+	}
+
+	/** Yerel gece yarısından hemen sonraki saat UTC'de önceki gündedir: açık saatler yerel günlere göre okunur. */
+	public function test_slots_just_after_local_midnight_use_the_local_day(): void {
+		WeeklySchedule::save(
+			array_fill(
+				0,
+				7,
+				array(
+					array(
+						'from' => '00:00',
+						'to'   => '02:00',
+					),
+					array(
+						'from' => '10:00',
+						'to'   => '12:00',
+					),
+				)
+			)
+		);
+		$bp    = $this->bp(
+			array(
+				'_mhmappt_pricing'   => 'per_slot',
+				'_mhmappt_max_slots' => '3',
+			)
+		);
+		$first = array( '2026-11-17T21:00:00Z', '2026-11-17T21:30:00Z' ); // Çarşamba gece yarısı ve yarım saat sonrası.
+		$last  = array( '2026-11-17T07:00:00Z', '2026-11-17T21:00:00Z' ); // Salı sabahı ve çarşamba gece yarısı.
+		$this->assertCount( 2, SlotValidator::validate( $bp, $first, 2 ) );
+		$this->assertCount( 2, SlotValidator::validate( $bp, $last, 2 ) );
+
+		$closed = ExceptionRepository::add(
+			array(
+				'date' => '2026-11-17',
+				'type' => 'closed',
+			)
+		);
+		$this->assertIsInt( $closed );
+		$this->assertCount( 2, SlotValidator::validate( $bp, $first, 2 ), 'UTC günü kapalı, yerel gün açık' );
+		ExceptionRepository::delete( $closed );
+		ExceptionRepository::add(
+			array(
+				'date' => '2026-11-18',
+				'type' => 'closed',
+			)
+		);
+		foreach ( array( $first, $last ) as $slots ) {
+			$e = $this->assert_route_error( 'mhmtemzilo_not_bookable', fn() => SlotValidator::validate( $bp, $slots, 2 ) );
+			$this->assertSame( '2026-11-17T21:00:00Z', $e->getAdditionalData()['slot'], 'yerel gün kapalı' );
+		}
 	}
 
 	public function test_validator_ignores_occupancy(): void {

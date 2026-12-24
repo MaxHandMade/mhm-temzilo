@@ -1056,6 +1056,51 @@ class RestControllerTest extends TemziloTestCase {
 	}
 
 	/**
+	 * Yerel gece yarısından hemen sonraki randevu UTC'de önceki gündedir: her sayfa yerel günlerine daraltılır, sonraki
+	 * sayfanın kapalı günü de görülür.
+	 */
+	public function test_outside_hours_pages_by_local_day(): void {
+		$week = array_fill(
+			0,
+			7,
+			array(
+				array(
+					'from' => '00:00',
+					'to'   => '02:00',
+				),
+				array(
+					'from' => '10:00',
+					'to'   => '12:00',
+				),
+			)
+		);
+		$this->assertSame( 200, $this->call( 'PUT', '/schedule', array( 'days' => $week ) )->get_status() );
+		$pid = $this->bookable();
+		$this->manual_id( $pid, self::TOMORROW_10 );
+		$this->manual_id( $pid, '2026-11-17T21:00:00Z' ); // 18 Kasım 00:00.
+		$closed = $this->manual_id( $pid, '2026-11-18T21:00:00Z' ); // 19 Kasım 00:00.
+		$this->assertSame(
+			201,
+			$this->call(
+				'POST',
+				'/exceptions',
+				array(
+					'date' => '2026-11-19',
+					'type' => 'closed',
+				)
+			)->get_status()
+		);
+		foreach ( array( 1, 2 ) as $size ) {
+			$batch = static fn(): int => $size;
+			add_filter( 'mhmtemzilo_outside_hours_batch', $batch );
+			$res   = $this->call( 'PUT', '/schedule', array( 'days' => $week ) );
+			remove_filter( 'mhmtemzilo_outside_hours_batch', $batch );
+			$this->assertSame( 200, $res->get_status() );
+			$this->assertSame( array( $closed ), self::data( $res )['outside_hours'], 'sayfa boyu ' . $size );
+		}
+	}
+
+	/**
 	 * Fix round 1 (M4, M7): only future rows count; a booking that ends exactly at the range end is inside; an expired
 	 * but not yet released hold does not count; a closed exception can push a booking outside; an extra-open exception
 	 * keeps one inside.
