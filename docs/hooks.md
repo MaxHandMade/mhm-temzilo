@@ -39,7 +39,7 @@ These apply to `mhmtemzilo_weekly_hours`, `mhmtemzilo_date_exceptions` and `mhmt
 - Your answer may depend only on the arguments. Listed times are cached for up to 60 seconds and shared between visitors, so do not look at the current user or the session. When your answer changes, call `do_action( 'mhmtemzilo_flush_availability' )`.
 - Answer from data you already have. A callback may run while booking locks are held and a database transaction is open: do not make remote requests, do not write bookings and do not change the database in it. Fetch remote calendars in a background task and store the result.
 - `mhmtemzilo_date_exceptions` and `mhmtemzilo_busy_times` ask about one range. Return only what falls into it.
-- Do not throw. An exception stops the booking that is being written; nothing is saved.
+- Do not throw. An exception stops a booking that is being written; nothing is saved. Where times are only listed or moved (the checkout picker, a change by the admin or the customer), that request fails and no times are shown.
 
 ### A calendar chosen by the customer
 
@@ -133,7 +133,7 @@ Two PHP functions, available since 1.6.0. Call them on the `init` action or late
 **They return personal data and do not check who is asking.** Check the permissions of the current user before you show or send any of it.
 
 - `mhmtemzilo_get_appointment( int $id ): ?array` returns one appointment, or null when there is none with this id.
-- `mhmtemzilo_get_appointments( array $args = array() ): array` returns a list of appointments, ordered by start and then by id.
+- `mhmtemzilo_get_appointments( array $args = array() ): array` returns a list of appointments, ordered by start and then by id. An empty array can also mean that the database query failed.
 
 An appointment is an array with these keys, in this order:
 
