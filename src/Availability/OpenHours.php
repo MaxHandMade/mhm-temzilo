@@ -96,11 +96,12 @@ final class OpenHours {
 			for ( $m = $range[0]; $m + $durationMin <= $range[1]; $m += $durationMin ) {
 				$start = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i', $date . ' ' . sprintf( '%02d:%02d', intdiv( $m, 60 ), $m % 60 ), $tz );
 				if ( $start ) {
-					$out[] = $start->setTimezone( $utc );
+					// Saatlerin ileri alındığı gün 02:30, 03:30'a döner: aynı an bir kez sunulur.
+					$out[ $start->getTimestamp() ] ??= $start->setTimezone( $utc );
 				}
 			}
 		}
-		return $out;
+		return array_values( $out );
 	}
 
 	/**

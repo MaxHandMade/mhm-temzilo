@@ -146,17 +146,19 @@ class HoursSourceTest extends TemziloTestCase {
 
 	public function test_clock_change_days(): void {
 		$this->every_day( '00:00', '06:00' );
-		// Kayıtlı eski davranış: atlanan 02:00 ve 02:30, 03:00 ve 03:30'a döner; bu ikisi iki kez gelir.
-		$march = array( '23:00', '23:30', '00:00', '00:30', '01:00', '01:30', '01:00', '01:30', '02:00', '02:30', '03:00', '03:30' );
+		// Atlanan 02:00 ve 02:30, 03:00 ve 03:30'a döner: o saatler (01:00Z, 01:30Z) yine de bir kez gelir.
+		$march = array( '23:00', '23:30', '00:00', '00:30', '01:00', '01:30', '02:00', '02:30', '03:00', '03:30' );
 		$this->assertSame( $march, $this->utc_starts( '2031-03-30' ) );
 		// İki kez yaşanan 02:00–03:00 saatinin ilki (yaz saati, 00:00Z ve 00:30Z) sunulmaz.
 		$october = array( '22:00', '22:30', '23:00', '23:30', '01:00', '01:30', '02:00', '02:30', '03:00', '03:30', '04:00', '04:30' );
 		$this->assertSame( $october, $this->utc_starts( '2031-10-26' ) );
-		$this->assertSame( $october, array_values( array_unique( $october ) ) );
 
 		foreach ( array( '2031-03-30', '2031-10-26' ) as $date ) {
-			$hours = ( new HoursSource( $date, $date ) )->for( 11, 1 );
-			foreach ( $hours->starts( 30, $this->day( $date ) ) as $start ) {
+			$hours  = ( new HoursSource( $date, $date ) )->for( 11, 1 );
+			$starts = $hours->starts( 30, $this->day( $date ) );
+			$stamps = array_map( static fn( \DateTimeImmutable $s ): int => $s->getTimestamp(), $starts );
+			$this->assertSame( array_values( array_unique( $stamps ) ), $stamps, 'her saat bir kez: ' . $date );
+			foreach ( $starts as $start ) {
 				$this->assertTrue( $hours->contains( $start, 30 ), $start->format( 'c' ) );
 				$this->assertTrue( $hours->onGrid( $start, 30 ), $start->format( 'c' ) );
 				if ( '2031-03-30' === $date ) {
