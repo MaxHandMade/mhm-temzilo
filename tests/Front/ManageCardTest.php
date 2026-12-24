@@ -12,12 +12,14 @@ use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Support\Clock;
 use MhmTemzilo\Tests\Support\SelfServiceFixtures;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
+use MhmTemzilo\Tests\Support\WcLogCapture;
 
 // phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Reservation alanları sözleşmeyle camelCase.
 
 class ManageCardTest extends TemziloTestCase {
 
 	use SelfServiceFixtures;
+	use WcLogCapture;
 
 	private const CONTACT = 'Changes are no longer possible online. Please contact the shop.';
 
@@ -385,6 +387,44 @@ class ManageCardTest extends TemziloTestCase {
 		$o->set_total( '0' );
 		$o->save();
 		$this->assertFalse( $this->booking_data( $this->manage_html( $oid ) )['refundNote'] );
+	}
+
+	/**
+	 * A callback on an hours filter that throws must not cost the customer the order page: the card and the booking block are
+	 * drawn, the picker opens on the first day of the strip and the error goes to the WooCommerce log only.
+	 */
+	public function test_a_throwing_hours_callback_does_not_break_the_order_page(): void {
+		$u       = self::factory()->user->create();
+		[ $oid ] = $this->member_booking( $u );
+		wp_set_current_user( $u );
+		$logger = self::capture_wc_log();
+		$level  = ob_get_level();
+		try {
+			foreach ( array( 'mhmtemzilo_weekly_hours', 'mhmtemzilo_date_exceptions' ) as $hook ) {
+				$logger->lines = array();
+				$boom          = static function () use ( $hook ): never {
+					throw new \Error( 'secret detail from ' . $hook );
+				};
+				add_filter( $hook, $boom );
+				try {
+					$html = $this->page( $oid );
+				} finally {
+					remove_filter( $hook, $boom );
+				}
+				$this->assertStringContainsString( 'mhmtemzilo-appointment__card', $html, $hook );
+				$this->assertSame( '', $this->booking_data( $html )['firstDay'], $hook );
+				$this->assertStringNotContainsString( 'secret detail', $html, $hook );
+				$this->assertCount( 1, $logger->lines, $hook );
+				$this->assertSame( 'error', $logger->lines[0]['level'] );
+				$this->assertStringContainsString( 'secret detail from ' . $hook, $logger->lines[0]['message'] );
+				$this->assertSame( 'mhm-temzilo', $logger->lines[0]['context']['source'] );
+			}
+		} finally {
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+			self::release_wc_log();
+		}
 	}
 
 	public function test_manage_data_names_the_first_open_day(): void {

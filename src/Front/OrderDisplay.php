@@ -352,6 +352,8 @@ final class OrderDisplay {
 	 * Seçicinin açılacağı gün: gün şeridindeki ilk aday günü ('' = şeridin ilk günü). Şerit çağırandan gelir: iki ayrı
 	 * saat okuması gece yarısında şerit dışı bir gün verebilirdi.
 	 *
+	 * Saat süzgeçlerine bağlı başka bir eklenti hata atarsa sayfa yine çizilir: hata yalnız günlüğe yazılır.
+	 *
 	 * @param BookableProduct $bp       Ürün.
 	 * @param int             $calendar Randevunun takvimi.
 	 * @param list<string>    $days     Gün şeridi (`manageDays()`).
@@ -360,7 +362,14 @@ final class OrderDisplay {
 		if ( ! $days ) {
 			return '';
 		}
-		return SlotCalculator::firstOpenDay( $bp, $calendar, $days[0], $days[ count( $days ) - 1 ] );
+		try {
+			return SlotCalculator::firstOpenDay( $bp, $calendar, $days[0], $days[ count( $days ) - 1 ] );
+		} catch ( \Throwable $e ) {
+			if ( function_exists( 'wc_get_logger' ) ) {
+				wc_get_logger()->error( sprintf( 'temzilo order page, product #%d: %s: %s', $bp->productId, get_class( $e ), $e->getMessage() ), array( 'source' => 'mhm-temzilo' ) );
+			}
+			return '';
+		}
 	}
 
 	/**
