@@ -537,17 +537,21 @@ function PickerBody( { item, ext, setExtensionData } ) {
 		};
 	}, [] );
 
-	// Per-slot pricing: cart quantity follows the number of chosen slots (server re-validates).
+	// Per-slot pricing: cart quantity follows the number of chosen slots. Fixed pricing: a cart quantity other than 1 is
+	// set back to 1 once a time is chosen. The server re-validates both.
 	// The update runs inside `disableCheckoutFor`, so "Place order" stays disabled until the cart has the new
 	// quantity. The count is committed only on success; a failure leaves the last confirmed count, so the next
 	// change (or a `mhmtemzilo_qty_mismatch` resync) sends it again. An older answer never overwrites a newer one.
 	const { disableCheckoutFor } = useDispatch( CHECKOUT_STORE ) || {};
 	useEffect( () => {
-		const count = picks.length;
+		const count =
+			'fixed' === ext.pricing
+				? Math.min( picks.length, 1 )
+				: picks.length;
 		// While a request is on its way the cart is heading for its count, not for the last confirmed one.
 		const target = inflightCount.current || confirmedCount.current;
 		if (
-			'per_slot' !== ext.pricing ||
+			! [ 'per_slot', 'fixed' ].includes( ext.pricing ) ||
 			count < 1 ||
 			( count === target && ! forceSync.current )
 		) {
@@ -586,7 +590,7 @@ function PickerBody( { item, ext, setExtensionData } ) {
 					inflightCount.current = 0;
 				}
 			} );
-	}, [ picks.length, ext.pricing, syncTick, disableCheckoutFor ] );
+	}, [ picks, ext.pricing, syncTick, disableCheckoutFor ] );
 
 	// Checkout failures: WooCommerce turns the error body into a `core/notices` notice with id = code.
 	const noticeKey = useSelect( ( select ) => {

@@ -376,6 +376,50 @@ test( 'fixed_pricing_never_updates_cart', async () => {
 	expect( extensionCartUpdate ).not.toHaveBeenCalled();
 } );
 
+const sentCounts = () =>
+	extensionCartUpdate.mock.calls.map( ( [ call ] ) => call.data.count );
+
+test( 'fixed_pricing_sets_a_cart_quantity_above_one_back_to_one', async () => {
+	mockApi();
+	const line = cart( { max: 4, pricing: 'fixed' } );
+	line.cartItems[ 0 ].quantity = 2;
+	render(
+		<Picker
+			cart={ line }
+			checkoutExtensionData={ { setExtensionData: jest.fn() } }
+		/>
+	);
+	await waitFor( () => timeButton( '10:00' ) );
+	expect( extensionCartUpdate ).not.toHaveBeenCalled();
+	fireEvent.click( timeButton( '10:00' ) );
+	await waitFor( () => expect( sentCounts() ).toEqual( [ 1 ] ) );
+	// Confirmed: neither a second time nor its removal sends anything again.
+	fireEvent.click( timeButton( '11:00' ) );
+	fireEvent.click( timeButton( '11:00' ) );
+	expect( sentCounts() ).toEqual( [ 1 ] );
+} );
+
+test( 'fixed_pricing_sends_the_count_again_after_a_failed_update', async () => {
+	extensionCartUpdate.mockImplementationOnce( () =>
+		Promise.reject( { code: 'x' } )
+	);
+	mockApi();
+	const line = cart( { pricing: 'fixed' } );
+	line.cartItems[ 0 ].quantity = 2;
+	render(
+		<Picker
+			cart={ line }
+			checkoutExtensionData={ { setExtensionData: jest.fn() } }
+		/>
+	);
+	await waitFor( () => timeButton( '10:00' ) );
+	fireEvent.click( timeButton( '10:00' ) );
+	await screen.findByRole( 'alert' );
+	// One time only: another pick keeps the number of picks, and must still send.
+	fireEvent.click( timeButton( '11:00' ) );
+	await waitFor( () => expect( sentCounts() ).toEqual( [ 1, 1 ] ) );
+} );
+
 test( 'blocks_submit_without_selection', async () => {
 	setup();
 	await waitFor( () => timeButton( '10:00' ) );
