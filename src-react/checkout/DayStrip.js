@@ -2,7 +2,7 @@
  * Day strip: one button per day of the horizon. Wide screens page through it with the arrows (7 visible);
  * narrow screens scroll it horizontally (frame 2).
  */
-import { useRef } from '@wordpress/element';
+import { useEffect, useRef } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { dayParts } from './api';
@@ -12,6 +12,27 @@ function scroll( ref, direction ) {
 	if ( el && typeof el.scrollBy === 'function' ) {
 		el.scrollBy( { left: direction * el.clientWidth, behavior: 'smooth' } );
 	}
+}
+
+/*
+ * Moves the list sideways, never the page, until the pressed day sits at its start. A day already fully visible stays.
+ */
+function reveal( list ) {
+	const day = list?.querySelector( '[aria-pressed="true"]' );
+	if ( ! day || typeof list.scrollBy !== 'function' ) {
+		return;
+	}
+	const view = list.getBoundingClientRect();
+	const box = day.getBoundingClientRect();
+	// A pixel of slack: fractional layout puts the first and last day a hair outside.
+	if ( box.left >= view.left - 1 && box.right <= view.right + 1 ) {
+		return;
+	}
+	const rtl = 'rtl' === window.getComputedStyle( list ).direction;
+	list.scrollBy( {
+		left: rtl ? box.right - view.right : box.left - view.left,
+		behavior: 'instant',
+	} );
 }
 
 function fullLabel( date ) {
@@ -55,6 +76,9 @@ export default function DayStrip( {
 	uncounted = false,
 } ) {
 	const ref = useRef( null );
+	// The dates, not the array: the manage screen builds a new one on every render.
+	const dates = days.map( ( d ) => d.date ).join();
+	useEffect( () => reveal( ref.current ), [ activeDay, dates ] );
 
 	return (
 		<div className="mhmtemzilo-picker__days">

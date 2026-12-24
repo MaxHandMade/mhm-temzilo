@@ -20,6 +20,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { extensionCartUpdate } from '@woocommerce/blocks-checkout';
 
 import Picker from '../Picker';
+import DayStrip from '../DayStrip';
 
 // The real `core/notices` store (WooCommerce writes checkout errors there). Loaded by file path: the package entry
 // also pulls in @wordpress/components, which is not needed here and is not a runtime dependency of the picker.
@@ -1138,4 +1139,85 @@ test( 'pick_range_omits_the_end_when_a_12_hour_label_has_no_end', async () => {
 	fireEvent.click( timeButton( '10:00 am' ) );
 	expect( screen.queryByText( /NaN/ ) ).toBeNull();
 	expect( screen.getByText( /· 10:00 am$/ ) ).toBeInTheDocument();
+} );
+
+// jsdom lays nothing out: the list spans 0-700 and the pressed day sits where `at` says.
+function mockStrip( at, direction ) {
+	const scrollBy = jest.fn();
+	const original = window.getComputedStyle;
+	window.Element.prototype.scrollBy = scrollBy;
+	const rects = jest
+		.spyOn( window.Element.prototype, 'getBoundingClientRect' )
+		.mockImplementation( function () {
+			if ( this.classList.contains( 'mhmtemzilo-picker__day-list' ) ) {
+				return { left: 0, right: 700 };
+			}
+			return 'true' === this.getAttribute( 'aria-pressed' )
+				? at
+				: { left: 0, right: 0 };
+		} );
+	const styles = jest
+		.spyOn( window, 'getComputedStyle' )
+		.mockImplementation( ( el, pseudo ) => {
+			const style = original.call( window, el, pseudo );
+			if (
+				direction &&
+				el.classList.contains( 'mhmtemzilo-picker__day-list' )
+			) {
+				Object.defineProperty( style, 'direction', {
+					value: direction,
+				} );
+			}
+			return style;
+		} );
+	const restore = () => {
+		rects.mockRestore();
+		styles.mockRestore();
+		delete window.Element.prototype.scrollBy;
+	};
+	return { scrollBy, restore };
+}
+
+test.each( [
+	[ 'after the strip', { left: 800, right: 890 }, '', 800 ],
+	[ 'before the strip', { left: -200, right: -110 }, '', -200 ],
+	[ 'cut by its edge', { left: 650, right: 740 }, '', 650 ],
+	[ 'right to left', { left: -190, right: -100 }, 'rtl', -800 ],
+] )(
+	'the_active_day_is_brought_into_view: %s',
+	async ( name, at, direction, left ) => {
+		const { scrollBy, restore } = mockStrip( at, direction );
+		try {
+			setup();
+			await waitFor( () => timeButton( '10:00' ) );
+			expect( scrollBy.mock.calls ).toEqual( [
+				[ { left, behavior: 'instant' } ],
+			] );
+		} finally {
+			restore();
+		}
+	}
+);
+
+test( 'a_fully_visible_active_day_is_not_moved', async () => {
+	const { scrollBy, restore } = mockStrip( { left: 100, right: 190 } );
+	try {
+		setup();
+		await waitFor( () => timeButton( '10:00' ) );
+		fireEvent.click( screen.getByRole( 'button', { name: /17/ } ) );
+		await waitFor( () => timeButton( '11:00' ) );
+		expect( scrollBy ).not.toHaveBeenCalled();
+	} finally {
+		restore();
+	}
+} );
+
+test( 'without_an_active_day_the_strip_stays', () => {
+	const { scrollBy, restore } = mockStrip( { left: 800, right: 890 } );
+	try {
+		render( <DayStrip days={ DAYS } activeDay="" onPick={ () => {} } /> );
+		expect( scrollBy ).not.toHaveBeenCalled();
+	} finally {
+		restore();
+	}
 } );

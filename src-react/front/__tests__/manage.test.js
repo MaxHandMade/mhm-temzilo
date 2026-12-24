@@ -503,3 +503,62 @@ describe( 'manage screen', () => {
 		expect( window.location.href ).not.toContain( 'mhmappt_auth' );
 	} );
 } );
+
+// jsdom lays nothing out: the list spans 0-700 and the pressed day sits where `at` says.
+function mockStrip( at, direction ) {
+	const scrollBy = jest.fn();
+	const original = window.getComputedStyle;
+	window.Element.prototype.scrollBy = scrollBy;
+	const rects = jest
+		.spyOn( window.Element.prototype, 'getBoundingClientRect' )
+		.mockImplementation( function () {
+			if ( this.classList.contains( 'mhmtemzilo-picker__day-list' ) ) {
+				return { left: 0, right: 700 };
+			}
+			return 'true' === this.getAttribute( 'aria-pressed' )
+				? at
+				: { left: 0, right: 0 };
+		} );
+	const styles = jest
+		.spyOn( window, 'getComputedStyle' )
+		.mockImplementation( ( el, pseudo ) => {
+			const style = original.call( window, el, pseudo );
+			if (
+				direction &&
+				el.classList.contains( 'mhmtemzilo-picker__day-list' )
+			) {
+				Object.defineProperty( style, 'direction', {
+					value: direction,
+				} );
+			}
+			return style;
+		} );
+	const restore = () => {
+		rects.mockRestore();
+		styles.mockRestore();
+		delete window.Element.prototype.scrollBy;
+	};
+	return { scrollBy, restore };
+}
+
+describe( 'manage screen day strip', () => {
+	it( 'brings the day the picker opens on into view, once', async () => {
+		const { scrollBy, restore } = mockStrip( { left: 800, right: 890 } );
+		try {
+			apiFetch.mockResolvedValue( { slots } );
+			mount( { booking: { ...booking, firstDay: '2026-12-17' } } );
+			fireEvent.click(
+				screen.getByRole( 'button', { name: 'Change time' } )
+			);
+			fireEvent.click(
+				await screen.findByRole( 'button', { name: '10:00' } )
+			);
+			// Later renders leave the strip where the customer put it.
+			expect( scrollBy.mock.calls ).toEqual( [
+				[ { left: 800, behavior: 'instant' } ],
+			] );
+		} finally {
+			restore();
+		}
+	} );
+} );
