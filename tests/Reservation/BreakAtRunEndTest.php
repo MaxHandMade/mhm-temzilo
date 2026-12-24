@@ -7,10 +7,12 @@
 
 namespace MhmTemzilo\Tests\Reservation;
 
+use MhmTemzilo\Availability\Calendars;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SlotTakenException;
+use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Support\Clock;
@@ -58,6 +60,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 			array(
 				'product_id'      => self::P,
 				'order_id'        => $order,
+				'calendars'       => array( 1 ),
 				'slots'           => array_map( array( self::class, 'hour' ), $times ),
 				'duration'        => 30,
 				'buffer'          => Rules::load()->bufferMin,
@@ -350,7 +353,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 		$this->set_capacity( self::P, 2 );
 		$this->group_grid();
 		[ $a, $b ] = $this->book( array( '10:00', '14:00' ) );
-		$labels    = static fn(): array => array_column( SlotCalculator::adminSlots( 30, 15, '2026-11-17', $b, self::P, 2 ), 'label' );
+		$labels    = static fn(): array => array_column( SlotCalculator::adminSlots( 30, 15, '2026-11-17', self::P, array( Calendars::DEFAULT_ID ), $b, 2 ), 'label' );
 		$this->assertContains( '10:30', $labels() );
 		$this->book( array( '10:00' ), 9300 );
 		$this->assertNotContains( '10:30', $labels() );
@@ -370,8 +373,9 @@ class BreakAtRunEndTest extends TemziloTestCase {
 	 * @param int      $buffer   Mola (dk).
 	 * @param string[] $times    Siparişin saatleri.
 	 * @param int|null $finished Tamamlanmış saatin sırası.
+	 * @param bool     $own      Saatler ürünün kendi saatleri mi (genel saatler o gün kapalı).
 	 */
-	public function test_admin_picker_matches_what_the_move_accepts( int $index, int $buffer, array $times = array( '10:00', '10:30', '11:00' ), ?int $finished = null ): void {
+	public function test_admin_picker_matches_what_the_move_accepts( int $index, int $buffer, array $times = array( '10:00', '10:30', '11:00' ), ?int $finished = null, bool $own = false ): void {
 		$this->rule( $buffer );
 		$week = array_fill(
 			0,
@@ -383,7 +387,10 @@ class BreakAtRunEndTest extends TemziloTestCase {
 				),
 			)
 		);
-		WeeklySchedule::save( $week );
+		WeeklySchedule::save( $own ? array() : $week );
+		if ( $own ) {
+			update_post_meta( self::P, OwnHours::META, wp_json_encode( $week ) );
+		}
 		$start = function () use ( $times, $finished ): array {
 			$ids = $this->book( $times );
 			if ( null !== $finished ) {
@@ -393,7 +400,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 		};
 		$ids   = $start();
 		$this->book( array( '14:00' ), 9300 );
-		$offered = array_column( SlotCalculator::adminSlots( 30, $buffer, '2026-11-17', $ids[ $index ], self::P ), 'label' );
+		$offered = array_column( SlotCalculator::adminSlots( 30, $buffer, '2026-11-17', self::P, array( Calendars::DEFAULT_ID ), $ids[ $index ] ), 'label' );
 		$this->assertNotSame( array(), $offered );
 
 		$accepted = array();
@@ -419,7 +426,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 		WeeklySchedule::save( array_fill( 0, 7, array( array( 'from' => '08:00', 'to' => '16:00' ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa düzen.
 		[ $id ] = $this->book( array( '10:00' ) );
 		ReservationRepository::setStatus( $id, 'conflict' );
-		$labels = static fn(): array => array_column( SlotCalculator::adminSlots( 30, 15, '2026-11-17', $id, self::P ), 'label' );
+		$labels = static fn(): array => array_column( SlotCalculator::adminSlots( 30, 15, '2026-11-17', self::P, array( Calendars::DEFAULT_ID ), $id ), 'label' );
 		$this->assertContains( '10:00', $labels() );
 		$this->book( array( '10:30' ), 9300 );
 		$this->assertNotContains( '10:00', $labels() );
@@ -429,7 +436,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 	/**
 	 * Taşınan saatin sırası, mola, saatler, tamamlanmış saatin sırası.
 	 *
-	 * @return array<string,array{0:int,1:int,2?:string[],3?:int}>
+	 * @return array<string,array{0:int,1:int,2?:string[],3?:int|null,4?:bool}>
 	 */
 	public static function run_positions(): array {
 		return array(
@@ -446,6 +453,7 @@ class BreakAtRunEndTest extends TemziloTestCase {
 			'dar aralık'  => array( 1, 30, array( '10:00', '10:30' ) ),
 			'biten saat'  => array( 1, 15, array( '10:00', '10:30' ), 0 ),
 			'biten, uzak' => array( 1, 60, array( '10:00', '12:30' ), 0 ),
+			'kendi saati' => array( 1, 15, array( '10:00', '12:30' ), null, true ),
 		);
 	}
 

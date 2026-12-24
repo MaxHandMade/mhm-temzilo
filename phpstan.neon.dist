@@ -3,6 +3,7 @@ parameters:
 	level: 6
 	paths:
 		- mhm-temzilo.php
+		- includes
 		- src
 	excludePaths:
 		- vendor

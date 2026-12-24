@@ -249,7 +249,7 @@ echo '<div id=\"mhm-temzilo-x\">';
 	public function test_short_prefix_gate_does_not_misread_urls_decimals_and_sass_calls_as_classes(): void {
 		$this->probeFile(
 			'templates/zz_css_neg_' . getmypid() . '.scss',
-			"@use \"sass:math\";\n@import \"x.css\";\n.mhmtemzilo-a { background: url(foo.png) no-repeat; margin: 1.5em 0.5em; transition: opacity .5s; width: math.div(10px, 2); }\na.mhmtemzilo-b, button.mhmtemzilo-c.is-active, :not(.mhmtemzilo-d).mhmtemzilo-e { color: red; }\n"
+			"@use \"sass:math\";\n@import \"x.css\";\n.mhmtemzilo-a { background: url(foo.png) no-repeat; margin: 1.5em 0.5em; transition: opacity .5s; width: math.div(10px, 2); }\na.mhmtemzilo-b, button.mhmtemzilo-c.is-active, :not(.mhmtemzilo-d).mhmtemzilo-e { color: red; }\n.mhmtemzilo-f { @include math.zz-mixin; }\n"
 		);
 		$this->probeFile(
 			'templates/zz_pa_neg_' . getmypid() . '.php',

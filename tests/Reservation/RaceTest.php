@@ -88,6 +88,7 @@ class RaceTest extends TemziloTestCase {
 			'product_name'    => 'Ürün ' . $product,
 			'order_id'        => $order,
 			'order_item_id'   => $order * 10,
+			'calendars'       => array( 1 ),
 			'slots'           => array( self::utc( $start ) ),
 			'duration'        => self::DURATION[ $product ],
 			'buffer'          => 0,
@@ -251,6 +252,17 @@ class RaceTest extends TemziloTestCase {
 	}
 
 	/**
+	 * Rezervasyonun birim sayısı.
+	 *
+	 * @param int $id Rezervasyon.
+	 */
+	private function units_of( int $id ): int {
+		global $wpdb;
+		$wpdb->query( 'COMMIT' );
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . Schema::table( 'occupancy' ) . ' WHERE reservation_id = %d', $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- tablo adı Schema'dan.
+	}
+
+	/**
 	 * Başka bağlantılarda koşulu sağlayan iş parçacığı sayısı `$n`'e ulaşana kadar bekler (engel).
 	 *
 	 * @param string $info_like PROCESSLIST.INFO LIKE kalıbı.
@@ -296,6 +308,33 @@ class RaceTest extends TemziloTestCase {
 			}
 		);
 		return $out;
+	}
+
+	/**
+	 * İki takvimde çocuk süreçleri gerçekten aynı anda yarıştırır. Engel: rakip bağlantı iki takvimin kilidini de tutar; her çocuk
+	 * ilk takvim kilidinde bekleyince ikisini birden bırakır.
+	 *
+	 * @param list<array{0:string,1:array<int,mixed>}> $ops      [depo yöntemi, bağımsız değişkenleri].
+	 * @param string                                   $pause_at Durma noktası (`Race::start`).
+	 * @param int                                      $pause_ms Bekleme (ms).
+	 * @return array{0:list<array<string,mixed>>,1:float} [çocuk sonuçları, bırakmadan sonra geçen sn]
+	 */
+	private function together( array $ops, string $pause_at, int $pause_ms ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$prefix = $GLOBALS['wpdb']->prefix . 'mhmtemzilo_res_';
+		$rival  = $this->rival();
+		$this->assertSame( '2', (string) mysqli_query( $rival, "SELECT GET_LOCK('{$prefix}1', 0) + GET_LOCK('{$prefix}2', 0)" )->fetch_row()[0] );
+		$races = array();
+		try {
+			foreach ( $ops as [ $op, $args ] ) {
+				$races[] = Race::start( $op, $args, $pause_ms, $pause_at, $this->caps );
+			}
+			$this->wait_for_threads( "SELECT GET_LOCK('{$prefix}%", count( $ops ), 20.0, $races );
+		} finally {
+			mysqli_query( $rival, 'SELECT RELEASE_ALL_LOCKS()' );
+			mysqli_close( $rival );
+		}
+		$since = microtime( true );
+		return array( array_map( static fn( Race $race ): array => $race->finish(), $races ), microtime( true ) - $since );
 	}
 
 	// ------------------------------------------------------------------ A COMMIT'siz grup saatini tutarken B
@@ -516,5 +555,135 @@ class RaceTest extends TemziloTestCase {
 		$this->assertSame( self::T, ReservationRepository::find( $id )?->startsAt->format( 'Y-m-d H:i:s' ) );
 		$this->assertSame( 1, $this->unit_count( '2026-11-17 11:00:00' ) );
 		$this->assert_invariant( 'taşıma yarışı' );
+	}
+
+	// ------------------------------------------------------------------ iki takvim
+
+	/** A 1. takvimde aynı saati COMMIT'siz tutarken B 2. takvimde beklemeden alır; iki takvimi de isteyen C ise A'yı bekler. */
+	public function test_two_calendars_are_claimed_in_parallel(): void {
+		$this->with_autocommit(
+			function (): void {
+				$race = Race::start( 'claim', array( self::wire( $this->req( self::Q, self::T, 901 ) ) ), 1500, 'commit', $this->caps );
+				$race->wait_ready();
+				[ $b, $waited ] = $this->attempt( fn() => ReservationRepository::claim( array( 'calendars' => array( 2 ) ) + $this->req( self::Q, self::T, 902 ) ) );
+				$this->assertIsArray( $b );
+				$this->assertLessThan( 0.8, $waited, 'başka takvimin alımı beklenmez' );
+				[ $c ] = $this->attempt( fn() => ReservationRepository::claim( array( 'calendars' => array( 2, 1 ) ) + $this->req( self::Q, self::T, 903 ) ) );
+				$child = $this->child( $race );
+				$this->assertTrue( $child['ok'], (string) wp_json_encode( $child ) );
+				$this->assertInstanceOf( SlotTakenException::class, $c, 'iki takvim de dolu' );
+			}
+		);
+		$this->assert_invariant( 'iki takvim' );
+	}
+
+	/**
+	 * İki takvimde aynı anda süresi geçmiş tutma silen iki alma: InnoDB birini kilitlenme sayabilir. Yanıt bir yeniden deneme,
+	 * sonra "yeniden dene"dir; asla "saat dolu" ya da yarım yazma değil.
+	 */
+	public function test_two_calendars_sweep_expired_holds_at_the_same_time(): void {
+		$this->with_autocommit(
+			function (): void {
+				for ( $round = 0; $round < 5; $round++ ) {
+					$at    = sprintf( '2026-11-%d 10:00:00', 17 + $round );
+					$stale = array();
+					Clock::freeze( self::utc( '2026-11-10 12:00:00' ) );
+					foreach ( array( 1, 2 ) as $calendar ) {
+						$stale[] = ReservationRepository::claim( array( 'calendars' => array( $calendar ) ) + $this->req( self::Q, $at, 910 + 10 * $round + $calendar, 'held' ) )[0];
+					}
+					Clock::freeze( self::utc( '2026-11-10 13:00:00' ) );
+					$race = Race::start( 'claim', array( self::wire( $this->req( self::Q, $at, 913 + 10 * $round ) ) ), 300, 'commit', $this->caps );
+					$race->wait_ready();
+					$again = fn(): array => ReservationRepository::claim( array( 'calendars' => array( 2 ) ) + $this->req( self::Q, $at, 914 + 10 * $round ) );
+					try {
+						$mine = $again();
+					} catch ( LockBusyException $e ) {
+						$mine = null;
+					}
+					$child = $race->finish();
+					$this->assertTrue( $child['ok'] || LockBusyException::class === ( $child['error'] ?? '' ), (string) wp_json_encode( $child ) );
+					if ( null === $mine ) {
+						$mine = $again();
+					}
+					$this->assertSame( 2, ReservationRepository::find( $mine[0] )?->resourceId );
+					$this->assertSame( 'expired', ReservationRepository::find( $stale[1] )?->status );
+					$this->assertSame( $child['ok'] ? 'expired' : 'held', ReservationRepository::find( $stale[0] )?->status );
+					$this->assert_invariant( "tur {$round}" );
+				}
+			}
+		);
+	}
+
+	/** Ters tercihli iki alma (`[1,2]` ve `[2,1]`) birbirinin kilidini beklemez: kilit sırası tercihten bağımsızdır. */
+	public function test_opposite_preferences_do_not_block(): void {
+		$this->with_autocommit(
+			function (): void {
+				[ $res, $waited ] = $this->together(
+					array(
+						array( 'claim', array( self::wire( array( 'calendars' => array( 1, 2 ) ) + $this->req( self::Q, self::T, 921 ) ) ) ),
+						array( 'claim', array( self::wire( array( 'calendars' => array( 2, 1 ) ) + $this->req( self::Q, self::T, 922 ) ) ) ),
+					),
+					'commit',
+					300
+				);
+				foreach ( $res as $i => $child ) {
+					$this->assertTrue( $child['ok'], (string) wp_json_encode( $res ) );
+					$this->assertSame( $i + 1, ReservationRepository::find( (int) $child['result'][0] )?->resourceId, 'herkes ilk tercihinde' );
+				}
+				$this->assertLessThan( 5.0, $waited, 'kilit süresi (10 sn) dolmadı' );
+			}
+		);
+		$this->assert_invariant( 'ters tercih' );
+	}
+
+	/**
+	 * Süresi geçmiş tutmasını aynı anda, ayrı takvimlerde yenileyen iki sipariş: ikisi de eski birimlerini silmiş, yenisini yazmak
+	 * üzereyken yarışır. İkisi de yenilenir ya da biri "yeniden dene" alır; başka hata ve yarım yazma olmaz. Çift turlarda tutmayı
+	 * süpürücü henüz görmemiştir. Tek turlarda süpürülmüştür: silinecek birim kalmaz, iki silme dizinin aynı sonunu boşluk
+	 * kilidiyle tutar ve InnoDB birini kilitlenme sayar (MySQL 8.4'te her seferinde).
+	 */
+	public function test_both_replace_an_expired_hold(): void {
+		$this->with_autocommit(
+			function (): void {
+				for ( $round = 0; $round < 4; $round++ ) {
+					$at  = sprintf( '2026-11-%d 10:00:00', 17 + $round );
+					$old = array();
+					$ops = array();
+					Clock::freeze( self::utc( '2026-11-10 12:00:00' ) );
+					foreach ( array( 1, 2 ) as $calendar ) {
+						$order            = 930 + 10 * $round + $calendar;
+						$req              = array( 'calendars' => array( $calendar ) ) + $this->req( self::Q, $at, $order, 'held' );
+						$old[ $calendar ] = ReservationRepository::claim( $req )[0];
+						$ops[]            = array( 'replaceForOrder', array( $order, self::wire( array( 'hold_expires_at' => self::utc( '2026-11-10 13:45:00' ) ) + $req ) ) );
+					}
+					Clock::freeze( self::utc( '2026-11-10 13:00:00' ) );
+					$swept = 1 === $round % 2;
+					foreach ( $swept ? $old : array() as $id ) {
+						$this->assertTrue( ReservationRepository::release( $id, 'expired' ) );
+					}
+					[ $res ] = $this->together( $ops, 'insert', 300 );
+
+					$won = 0;
+					foreach ( $old as $calendar => $id ) {
+						$child = $res[ $calendar - 1 ];
+						$order = 930 + 10 * $round + $calendar;
+						$where = "tur {$round}, takvim {$calendar}: " . wp_json_encode( $child );
+						if ( $child['ok'] ) {
+							++$won;
+							$new = ReservationRepository::find( (int) $child['result'][0] );
+							$this->assertSame( array( $calendar, 'held', $at ), array( $new?->resourceId, $new?->status, $new?->startsAt->format( 'Y-m-d H:i:s' ) ), $where );
+							$this->assertSame( 'superseded', ReservationRepository::find( $id )?->status, $where );
+							$this->assertSame( array( 0, 2, 2 ), array( $this->units_of( $id ), $this->units_of( $new->id ), $this->order_rows( $order ) ), $where );
+						} else {
+							$this->assertSame( LockBusyException::class, $child['error'], $where );
+							$this->assertSame( $swept ? 'expired' : 'held', ReservationRepository::find( $id )?->status, $where );
+							$this->assertSame( array( $swept ? 0 : 2, 1 ), array( $this->units_of( $id ), $this->order_rows( $order ) ), $where );
+						}
+					}
+					$this->assertGreaterThanOrEqual( 1, $won, "tur {$round}: en az biri yenilenir" );
+					$this->assert_invariant( "yenileme, tur {$round}" );
+				}
+			}
+		);
 	}
 }

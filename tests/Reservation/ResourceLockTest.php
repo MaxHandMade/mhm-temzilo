@@ -43,6 +43,7 @@ class ResourceLockTest extends TemziloTestCase {
 				'product_name'    => 'Danışmanlık 30 dk',
 				'order_id'        => 601,
 				'order_item_id'   => 7,
+				'calendars'       => array( 1 ),
 				'slots'           => array( self::utc( '2026-11-17 07:00:00' ) ),
 				'duration'        => 30,
 				'buffer'          => 0,
@@ -112,12 +113,12 @@ class ResourceLockTest extends TemziloTestCase {
 	}
 
 	public function test_claim_for_order_pay_blocked(): void {
-		$this->assertBlockedByResourceLock( fn() => ReservationRepository::claimForOrderPay( 601, $this->req(), static fn( array $s ): array => $s ) );
+		$this->assertBlockedByResourceLock( fn() => ReservationRepository::claimForOrderPay( 601, $this->req(), static fn( array $s ): array => self::offered( $s ) ) );
 		$this->assertSame( 0, $this->occupancy_count() );
 	}
 
 	public function test_claim_for_checkout_draft_blocked(): void {
-		$this->assertBlockedByResourceLock( fn() => ReservationRepository::claimForCheckoutDraft( 601, $this->req(), static fn( array $s ): array => $s ) );
+		$this->assertBlockedByResourceLock( fn() => ReservationRepository::claimForCheckoutDraft( 601, $this->req(), static fn( array $s ): array => self::offered( $s ) ) );
 		$this->assertSame( 0, $this->occupancy_count() );
 	}
 

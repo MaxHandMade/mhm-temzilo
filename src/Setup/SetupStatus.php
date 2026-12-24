@@ -7,6 +7,7 @@
 
 namespace MhmTemzilo\Setup;
 
+use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\WeeklySchedule;
 
 defined( 'ABSPATH' ) || exit;
@@ -27,7 +28,7 @@ final class SetupStatus {
 	/**
 	 * Tüm kontroller (sıra sabit).
 	 *
-	 * @return array<string,array{state:string,detail:string,action?:string}>
+	 * @return array<string,array{state:string,detail:string,action?:string,own_only?:true}>
 	 */
 	public static function checks(): array {
 		return array(
@@ -106,9 +107,10 @@ final class SetupStatus {
 	}
 
 	/**
-	 * Durum kaydı.
+	 * Durum kaydı. Genel saatler boşken kendi saatlerinde açık, yayındaki (`product()` ile aynı ölçüt) bir hizmet de yeter;
+	 * `own_only` yalnız o durumda bulunur.
 	 *
-	 * @return array{state:string,detail:string}
+	 * @return array{state:string,detail:string,own_only?:true}
 	 */
 	private static function hours(): array {
 		foreach ( WeeklySchedule::load() as $ranges ) {
@@ -116,6 +118,15 @@ final class SetupStatus {
 				return array(
 					'state'  => 'ok',
 					'detail' => __( 'Working hours are set.', 'mhm-temzilo' ),
+				);
+			}
+		}
+		foreach ( OwnHours::services( array( 'publish' ) ) as $service ) {
+			if ( array_filter( $service['days'] ) ) {
+				return array(
+					'state'    => 'ok',
+					'detail'   => __( 'Working hours are set.', 'mhm-temzilo' ),
+					'own_only' => true,
 				);
 			}
 		}

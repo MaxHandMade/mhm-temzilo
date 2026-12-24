@@ -106,10 +106,34 @@ class StoreApiExtensionTest extends TemziloTestCase {
 		$this->assertCount( 1, WC()->cart->get_cart() );
 	}
 
-	public function test_update_callback_ignores_fixed_pricing(): void {
-		WC()->cart->add_to_cart( $this->bookable(), 1 );
-		$this->update_count( 3 );
+	/** A fixed price buys one appointment: the line goes back to 1, whatever count is sent. */
+	public function test_update_callback_sets_fixed_pricing_back_to_one(): void {
+		WC()->cart->add_to_cart( $this->bookable(), 2 );
+		$res = $this->update_count( 3 );
+		$this->assertSame( 200, $res->get_status(), (string) wp_json_encode( $res->get_data() ) );
 		$this->assertSame( 1, $this->qty() );
+		$this->assertSame( 1, (int) $res->get_data()['items'][0]['quantity'] );
+	}
+
+	/** Already 1: the cart is not written and the draft keeps its hold. */
+	public function test_update_callback_leaves_a_fixed_line_of_one_alone(): void {
+		WC()->cart->add_to_cart( $this->bookable(), 1 );
+		$res = $this->checkout( array( '2026-11-17T07:00:00Z' ), TestCardGateway::ID );
+		$this->assertSame( 200, $res->get_status(), (string) wp_json_encode( $res->get_data() ) );
+		$oid    = (int) $res->get_data()['order_id'];
+		$writes = 0;
+		$count  = static function () use ( &$writes ): void {
+			++$writes;
+		};
+		add_action( 'woocommerce_after_cart_item_quantity_update', $count );
+		try {
+			$this->update_count( 5 );
+		} finally {
+			remove_action( 'woocommerce_after_cart_item_quantity_update', $count );
+		}
+		$this->assertSame( 0, $writes );
+		$this->assertSame( 1, $this->qty() );
+		$this->assertCount( 1, ReservationRepository::forOrder( $oid, true ) );
 	}
 
 	public function test_quantity_change_supersedes_previous_draft_hold(): void {

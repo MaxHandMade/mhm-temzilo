@@ -20,6 +20,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { extensionCartUpdate } from '@woocommerce/blocks-checkout';
 
 import Picker from '../Picker';
+import DayStrip from '../DayStrip';
 
 // The real `core/notices` store (WooCommerce writes checkout errors there). Loaded by file path: the package entry
 // also pulls in @wordpress/components, which is not needed here and is not a runtime dependency of the picker.
@@ -375,6 +376,50 @@ test( 'fixed_pricing_never_updates_cart', async () => {
 	expect( extensionCartUpdate ).not.toHaveBeenCalled();
 } );
 
+const sentCounts = () =>
+	extensionCartUpdate.mock.calls.map( ( [ call ] ) => call.data.count );
+
+test( 'fixed_pricing_sets_a_cart_quantity_above_one_back_to_one', async () => {
+	mockApi();
+	const line = cart( { max: 4, pricing: 'fixed' } );
+	line.cartItems[ 0 ].quantity = 2;
+	render(
+		<Picker
+			cart={ line }
+			checkoutExtensionData={ { setExtensionData: jest.fn() } }
+		/>
+	);
+	await waitFor( () => timeButton( '10:00' ) );
+	expect( extensionCartUpdate ).not.toHaveBeenCalled();
+	fireEvent.click( timeButton( '10:00' ) );
+	await waitFor( () => expect( sentCounts() ).toEqual( [ 1 ] ) );
+	// Confirmed: neither a second time nor its removal sends anything again.
+	fireEvent.click( timeButton( '11:00' ) );
+	fireEvent.click( timeButton( '11:00' ) );
+	expect( sentCounts() ).toEqual( [ 1 ] );
+} );
+
+test( 'fixed_pricing_sends_the_count_again_after_a_failed_update', async () => {
+	extensionCartUpdate.mockImplementationOnce( () =>
+		Promise.reject( { code: 'x' } )
+	);
+	mockApi();
+	const line = cart( { pricing: 'fixed' } );
+	line.cartItems[ 0 ].quantity = 2;
+	render(
+		<Picker
+			cart={ line }
+			checkoutExtensionData={ { setExtensionData: jest.fn() } }
+		/>
+	);
+	await waitFor( () => timeButton( '10:00' ) );
+	fireEvent.click( timeButton( '10:00' ) );
+	await screen.findByRole( 'alert' );
+	// One time only: another pick keeps the number of picks, and must still send.
+	fireEvent.click( timeButton( '11:00' ) );
+	await waitFor( () => expect( sentCounts() ).toEqual( [ 1, 1 ] ) );
+} );
+
 test( 'blocks_submit_without_selection', async () => {
 	setup();
 	await waitFor( () => timeButton( '10:00' ) );
@@ -478,6 +523,73 @@ test( 'busy_and_quota_show_message_and_keep_selection', async () => {
 	expect( lastSlots( setExtensionData ) ).toEqual( [
 		'2026-11-16T07:00:00Z',
 	] );
+} );
+
+test( 'not_together_keeps_the_selection', async () => {
+	const { setExtensionData } = setup();
+	await waitFor( () => timeButton( '10:00' ) );
+	fireEvent.click( timeButton( '10:00' ) );
+	const requests = apiFetch.mock.calls.length;
+	act( () =>
+		notifyLikeWooCommerce( {
+			code: 'mhmtemzilo_not_together',
+			message: 'x',
+			data: { status: 409 },
+		} )
+	);
+	expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+		'These times cannot be booked together. Please choose other times.'
+	);
+	expect( lastSlots( setExtensionData ) ).toEqual( [
+		'2026-11-16T07:00:00Z',
+	] );
+	expect( apiFetch.mock.calls ).toHaveLength( requests );
+} );
+
+const refresh = () =>
+	act( () => {
+		window.dispatchEvent( new window.Event( 'mhmtemzilo-refresh-times' ) );
+	} );
+
+test( 'refresh_event_clears_and_reloads', async () => {
+	const { setExtensionData } = setup();
+	await waitFor( () => timeButton( '10:00' ) );
+	fireEvent.click( timeButton( '10:00' ) );
+	const before = apiFetch.mock.calls.length;
+	refresh();
+	// Quiet: the times stay on screen while the new ones are fetched.
+	expect( timeGroup() ).toBeInTheDocument();
+	expect( lastSlots( setExtensionData ) ).toEqual( [] );
+	await waitFor( () =>
+		expect( apiFetch.mock.calls ).toHaveLength( before + 2 )
+	);
+	expect(
+		apiFetch.mock.calls.slice( before ).map( ( c ) => c[ 0 ].path )
+	).toEqual( [
+		'/mhmtemzilo/v1/availability?product=42',
+		'/mhmtemzilo/v1/availability?product=42&day=2026-11-16',
+	] );
+	expect( timeButton( '10:00' ) ).toHaveAttribute( 'aria-pressed', 'false' );
+	expect( screen.queryByRole( 'alert' ) ).toBeNull();
+} );
+
+test( 'refresh_event_listener_is_removed_on_unmount', async () => {
+	const added = jest.spyOn( window, 'addEventListener' );
+	const removed = jest.spyOn( window, 'removeEventListener' );
+	const { unmount } = setup();
+	await waitFor( () => timeButton( '10:00' ) );
+	const ours = ( spy ) =>
+		spy.mock.calls
+			.filter( ( c ) => 'mhmtemzilo-refresh-times' === c[ 0 ] )
+			.map( ( c ) => c[ 1 ] );
+	expect( ours( added ) ).toHaveLength( 1 );
+	unmount();
+	expect( ours( removed ) ).toEqual( ours( added ) );
+	const before = apiFetch.mock.calls.length;
+	refresh();
+	expect( apiFetch.mock.calls ).toHaveLength( before );
+	added.mockRestore();
+	removed.mockRestore();
 } );
 
 test( 'empty_horizon_shows_contact_state', async () => {
@@ -1071,4 +1183,85 @@ test( 'pick_range_omits_the_end_when_a_12_hour_label_has_no_end', async () => {
 	fireEvent.click( timeButton( '10:00 am' ) );
 	expect( screen.queryByText( /NaN/ ) ).toBeNull();
 	expect( screen.getByText( /· 10:00 am$/ ) ).toBeInTheDocument();
+} );
+
+// jsdom lays nothing out: the list spans 0-700 and the pressed day sits where `at` says.
+function mockStrip( at, direction ) {
+	const scrollBy = jest.fn();
+	const original = window.getComputedStyle;
+	window.Element.prototype.scrollBy = scrollBy;
+	const rects = jest
+		.spyOn( window.Element.prototype, 'getBoundingClientRect' )
+		.mockImplementation( function () {
+			if ( this.classList.contains( 'mhmtemzilo-picker__day-list' ) ) {
+				return { left: 0, right: 700 };
+			}
+			return 'true' === this.getAttribute( 'aria-pressed' )
+				? at
+				: { left: 0, right: 0 };
+		} );
+	const styles = jest
+		.spyOn( window, 'getComputedStyle' )
+		.mockImplementation( ( el, pseudo ) => {
+			const style = original.call( window, el, pseudo );
+			if (
+				direction &&
+				el.classList.contains( 'mhmtemzilo-picker__day-list' )
+			) {
+				Object.defineProperty( style, 'direction', {
+					value: direction,
+				} );
+			}
+			return style;
+		} );
+	const restore = () => {
+		rects.mockRestore();
+		styles.mockRestore();
+		delete window.Element.prototype.scrollBy;
+	};
+	return { scrollBy, restore };
+}
+
+test.each( [
+	[ 'after the strip', { left: 800, right: 890 }, '', 800 ],
+	[ 'before the strip', { left: -200, right: -110 }, '', -200 ],
+	[ 'cut by its edge', { left: 650, right: 740 }, '', 650 ],
+	[ 'right to left', { left: -190, right: -100 }, 'rtl', -800 ],
+] )(
+	'the_active_day_is_brought_into_view: %s',
+	async ( name, at, direction, left ) => {
+		const { scrollBy, restore } = mockStrip( at, direction );
+		try {
+			setup();
+			await waitFor( () => timeButton( '10:00' ) );
+			expect( scrollBy.mock.calls ).toEqual( [
+				[ { left, behavior: 'instant' } ],
+			] );
+		} finally {
+			restore();
+		}
+	}
+);
+
+test( 'a_fully_visible_active_day_is_not_moved', async () => {
+	const { scrollBy, restore } = mockStrip( { left: 100, right: 190 } );
+	try {
+		setup();
+		await waitFor( () => timeButton( '10:00' ) );
+		fireEvent.click( screen.getByRole( 'button', { name: /17/ } ) );
+		await waitFor( () => timeButton( '11:00' ) );
+		expect( scrollBy ).not.toHaveBeenCalled();
+	} finally {
+		restore();
+	}
+} );
+
+test( 'without_an_active_day_the_strip_stays', () => {
+	const { scrollBy, restore } = mockStrip( { left: 800, right: 890 } );
+	try {
+		render( <DayStrip days={ DAYS } activeDay="" onPick={ () => {} } /> );
+		expect( scrollBy ).not.toHaveBeenCalled();
+	} finally {
+		restore();
+	}
 } );

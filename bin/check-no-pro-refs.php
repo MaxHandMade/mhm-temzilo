@@ -5,7 +5,7 @@
  *   php bin/check-no-pro-refs.php          tarar; temizse 0, bulgu varsa 1, kapı kurulamadıysa 2
  *   php bin/check-no-pro-refs.php --list   taranan dosyaları yazar (test için)
  *
- * Tarama kümesi: src/ src-react/ templates/ build/ languages/*.pot readme.txt mhm-temzilo.php uninstall.php
+ * Tarama kümesi: includes/ src/ src-react/ templates/ build/ languages/*.pot readme.txt mhm-temzilo.php uninstall.php
  * ve vendor/mhm/ui-core'un ZIP'e giren yolları. ui-core yolları elle yazılmaz: bin/build-zip.sh'taki
  * UICORE_ALLOW / UICORE_EXCLUDE değişkenleri okunup diskteki ui-core'a aynen uygulanır (tek kaynak; dışlama
  * listesinin ikinci bir kopyası tutulmaz). `build/` taze derlenmiş olmalı: rm -rf build && npm run build.

@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Kota yarışı (spec §15.8, Codex plan eki: "aynı oturum/IP iki sipariş"): tutma kotası gerçek HTTP altında aşılmaz.
 #
-# A) Aynı IP, farklı oturumlar: oturum 1 bir havale siparişi verir (IP'de 1 tutma). Ardından oturum 2 ve 3 AYNI ANDA
-#    farklı dilimler için sipariş verir. Kota 2 (ReservationRepository::HOLD_QUOTA): tam biri 200, diğeri 429
-#    mhmtemzilo_hold_quota; IP'de asla 2'den fazla tutulan sipariş olmaz.
+# A) Aynı IP, farklı oturumlar: IP'den önce sınırın bir eksiği kadar havale siparişi verilir (her biri kendi oturumu ve
+#    dilimiyle). Ardından iki yeni oturum AYNI ANDA farklı dilimler için sipariş verir. Sınır
+#    ReservationRepository::TRANSFER_HOLDS_PER_IP (eklentiden okunur): tam biri 200, diğeri 429 mhmtemzilo_hold_quota;
+#    IP'de asla sınırdan fazla tutulan sipariş olmaz.
 # B) Aynı oturum: bir havale siparişi verir (oturumda 1 tutma), sepete yeniden ekler; sonra AYNI çerezle iki gönderim
 #    AYNI ANDA → biri geçer, diğeri reddedilir (429 kota ya da 409 meşgul); oturumda asla 2'den fazla tutulan sipariş olmaz.
 #
-# Gerçek HTTP: yerel Docker yığını (http://localhost:8110). Bütün istekler aynı makineden → sunucuda aynı REMOTE_ADDR.
+# Gerçek HTTP: yerel Docker yığını (http://localhost:8110). Bütün istekler aynı makineden gelir; ödeme gönderimi
+# X-Temzilo-Test-IP başlığıyla IP'sini seçer (docker/mu-plugins/temzilo-dev-ip.php).
 # Betik kendi ürününü kurar, sonunda ürünü, siparişleri, rezervasyonları siler ve düzen/havale ayarını geri yükler.
 #
 # Kullanım (depo kökünden): bash tests/e2e/race-quota.sh   — pakete girmez (tests/).
@@ -59,9 +61,13 @@ if ( null === \$bacs ) { delete_option( 'woocommerce_bacs_settings' ); } else { 
 }
 trap cleanup EXIT
 
+LIMIT=$(wp eval 'echo MhmTemzilo\Reservation\ReservationRepository::TRANSFER_HOLDS_PER_IP;')
+IP_A=203.0.113.10
+IP_B=203.0.113.20
+NEED=$((LIMIT + 4)) # A: sınırın bir eksiği + 2, B: 3
 DAY=$(wp eval 'echo ( new DateTimeImmutable( "now", wp_timezone() ) )->modify( "+2 days" )->format( "Y-m-d" );')
-mapfile -t SLOTS < <( curl -s "$BASE/wp-json/mhmtemzilo/v1/availability?product=$PID&day=$DAY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); foreach ( array_slice( $d["slots"] ?? array(), 0, 6 ) as $s ) { echo $s["start"], "\n"; }' )
-[ "${#SLOTS[@]}" -ge 6 ] || { echo "Yeterli boş dilim yok ($DAY)" >&2; exit 1; }
+mapfile -t SLOTS < <( curl -s "$BASE/wp-json/mhmtemzilo/v1/availability?product=$PID&day=$DAY" | php -r '$d=json_decode(stream_get_contents(STDIN),true); foreach ( array_slice( $d["slots"] ?? array(), 0, (int) $argv[1] ) as $s ) { echo $s["start"], "\n"; }' -- "$NEED" )
+[ "${#SLOTS[@]}" -ge "$NEED" ] || { echo "Yeterli boş dilim yok ($DAY)" >&2; exit 1; }
 echo "Ürün $PID, gün $DAY, dilimler ${SLOTS[*]}"
 
 prepare() {
@@ -72,37 +78,40 @@ prepare() {
 	echo "${nonce2:-$nonce}" > "$TMP/nonce$n"
 }
 
-# fire <oturum> <dilim> <çıktı etiketi>
+# fire <oturum> <IP> <dilim> <çıktı etiketi>
 fire() {
-	local n="$1" slot="$2" tag="$3" body
+	local n="$1" ip="$2" slot="$3" tag="$4" body
 	body=$(printf '{"billing_address":{"first_name":"Kota","last_name":"Testi","email":"kota%s@example.test","phone":"05550000000","address_1":"x","city":"Istanbul","postcode":"34000","country":"TR","state":"TR34"},"payment_method":"bacs","extensions":{"mhmtemzilo":{"slots":["%s"]}}}' "$n" "$slot")
-	curl -s -o "$TMP/out$tag" -w '%{http_code}' -c "$TMP/jar$n" -b "$TMP/jar$n" -H "Nonce: $(cat "$TMP/nonce$n")" \
+	curl -s -o "$TMP/out$tag" -w '%{http_code}' -c "$TMP/jar$n" -b "$TMP/jar$n" -H "Nonce: $(cat "$TMP/nonce$n")" -H "X-Temzilo-Test-IP: $ip" \
 		-H 'Content-Type: application/json' -d "$body" "$BASE/wp-json/wc/store/v1/checkout" > "$TMP/code$tag"
 }
 
-held_orders() { # IP/oturum ayrımı olmadan ürünün tutulan sipariş sayısı (hepsi aynı IP'den).
-	wp eval "global \$wpdb; echo (int) \$wpdb->get_var( \$wpdb->prepare( 'SELECT COUNT(DISTINCT order_id) FROM ' . MhmTemzilo\Db\Schema::table( 'reservations' ) . \" WHERE product_id = %d AND status = 'held'\", $PID ) );"
+held_orders() { # <IP>: ürünün o IP'den tutulan sipariş sayısı (başlık işlemezse 0 çıkar).
+	wp eval "global \$wpdb; echo (int) \$wpdb->get_var( \$wpdb->prepare( 'SELECT COUNT(DISTINCT order_id) FROM ' . MhmTemzilo\Db\Schema::table( 'reservations' ) . \" WHERE product_id = %d AND status = 'held' AND ip_hash = %s\", $PID, md5( '$1' ) ) );"
 }
 
 FAIL=0
 
 # --- A) Aynı IP, farklı oturumlar ---------------------------------------------------------------------------------
-prepare 1
-fire 1 "${SLOTS[0]}" a1
-echo "A · oturum 1 (ön sipariş): $(cat "$TMP/codea1")"
-[ "$(cat "$TMP/codea1")" = "200" ] || { echo "KALDI: ön sipariş verilemedi: $(head -c 300 "$TMP/outa1")" >&2; exit 1; }
+for (( i = 0; i < LIMIT - 1; i++ )); do
+	n=$((100 + i))
+	prepare "$n"
+	fire "$n" "$IP_A" "${SLOTS[i]}" "a$n"
+	[ "$(cat "$TMP/codea$n")" = "200" ] || { echo "KALDI: ön sipariş $((i + 1)) verilemedi: $(cat "$TMP/codea$n") $(head -c 300 "$TMP/outa$n")" >&2; exit 1; }
+done
+echo "A · ön siparişler (aynı IP): $((LIMIT - 1)) x 200"
 
 prepare 2
 prepare 3
-fire 2 "${SLOTS[1]}" a2 & fire 3 "${SLOTS[2]}" a3 & wait
+fire 2 "$IP_A" "${SLOTS[LIMIT - 1]}" a2 & fire 3 "$IP_A" "${SLOTS[LIMIT]}" a3 & wait
 A2=$(cat "$TMP/codea2"); A3=$(cat "$TMP/codea3")
 echo "A · oturum 2: $A2 $(head -c 140 "$TMP/outa2")"
 echo "A · oturum 3: $A3 $(head -c 140 "$TMP/outa3")"
-HELD_A=$(held_orders)
+HELD_A=$(held_orders "$IP_A")
 echo "A · tutulan sipariş (aynı IP): $HELD_A"
 codes=$(printf '%s\n%s\n' "$A2" "$A3" | sort | tr '\n' ' ')
-if [ "$codes" = "200 429 " ] && [ "$HELD_A" = "2" ] && grep -q mhmtemzilo_hold_quota "$TMP/outa2" "$TMP/outa3"; then
-	echo "A GEÇTİ: biri 200, diğeri 429 mhmtemzilo_hold_quota; IP'de 2 tutulan sipariş (kota aşılmadı)."
+if [ "$codes" = "200 429 " ] && [ "$HELD_A" = "$LIMIT" ] && grep -q mhmtemzilo_hold_quota "$TMP/outa2" "$TMP/outa3"; then
+	echo "A GEÇTİ: biri 200, diğeri 429 mhmtemzilo_hold_quota; IP'de $LIMIT tutulan sipariş (kota aşılmadı)."
 else
 	echo "A KALDI: kodlar [$codes], tutulan $HELD_A" >&2
 	FAIL=1
@@ -119,20 +128,20 @@ foreach ( wc_get_orders( array( 'limit' => -1, 'status' => array_keys( wc_get_or
 
 # --- B) Aynı oturum, sınırda iki eşzamanlı gönderim ---------------------------------------------------------------
 prepare 4
-fire 4 "${SLOTS[3]}" b0
+fire 4 "$IP_B" "${SLOTS[LIMIT + 1]}" b0
 echo "B · oturum 4 (ön sipariş): $(cat "$TMP/codeb0")"
 [ "$(cat "$TMP/codeb0")" = "200" ] || { echo "KALDI: B ön siparişi verilemedi: $(head -c 300 "$TMP/outb0")" >&2; exit 1; }
 prepare 4                                                     # aynı oturum: sepete yeniden ekle
 cp "$TMP/jar4" "$TMP/jar5"; cp "$TMP/nonce4" "$TMP/nonce5"   # aynı oturum çerezi, aynı Nonce
-fire 4 "${SLOTS[4]}" b1 & fire 5 "${SLOTS[5]}" b2 & wait
+fire 4 "$IP_B" "${SLOTS[LIMIT + 2]}" b1 & fire 5 "$IP_B" "${SLOTS[LIMIT + 3]}" b2 & wait
 B1=$(cat "$TMP/codeb1"); B2=$(cat "$TMP/codeb2")
 echo "B · gönderim 1: $B1 $(head -c 140 "$TMP/outb1")"
 echo "B · gönderim 2: $B2 $(head -c 140 "$TMP/outb2")"
-HELD_B=$(held_orders)
+HELD_B=$(held_orders "$IP_B")
 echo "B · tutulan sipariş (aynı oturum): $HELD_B"
 codes=$(printf '%s\n%s\n' "$B1" "$B2" | sort | tr '\n' ' ')
 case "$codes" in "200 409 "|"200 429 ") okb=1 ;; *) okb=0 ;; esac
-if [ "$okb" = 1 ] && [ "$HELD_B" -le 2 ]; then
+if [ "$okb" = 1 ] && [ "$HELD_B" -ge 1 ] && [ "$HELD_B" -le 2 ]; then
 	echo "B GEÇTİ: kodlar [$codes]; oturumda $HELD_B tutulan sipariş (kota aşılmadı)."
 else
 	echo "B KALDI: kodlar [$codes], tutulan $HELD_B" >&2

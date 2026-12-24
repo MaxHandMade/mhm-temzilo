@@ -22,9 +22,6 @@ final class Units {
 
 	public const FORMAT = 'Y-m-d H:i:s';
 
-	/** Tek kaynak (takvim): bugün mağaza genelinde bir kaynak var; birim yazan ve okuyan her yol bunu kullanır (R14). */
-	public const RESOURCE_ID = 1;
-
 	/**
 	 * Başlangıçtan (süre + ara) kadar süreyi 15 dk'lık, artan birimlere böler.
 	 *
@@ -46,21 +43,23 @@ final class Units {
 	/**
 	 * Bir siparişte birlikte alınan dilimlerin birimleri (K-015): bitişinde aynı siparişin sıradaki dilimi başlayan dilim mola
 	 * taşımaz; mola arka arkaya saatlerin sonuna konur. Aralarında boşluk olan dilimler ayrı randevudur, her biri molalıdır.
-	 * Ödeme doğrulaması ve yazma aynı sonucu kullanır.
+	 * Mola tek takvime aittir: sıradaki dilim başka takvimdeyse mola kalır. Ödeme doğrulaması ve yazma aynı sonucu kullanır.
 	 *
 	 * @param list<\DateTimeImmutable> $starts      Dilim başlangıçları.
 	 * @param int                      $durationMin Süre (dk).
 	 * @param int                      $bufferMin   Ara (dk).
+	 * @param list<int>                $calendars   Dilim başına takvim (hepsi aynı yere gidecekse aynı sayı yeter).
 	 * @return list<list<\DateTimeImmutable>> `$starts` sırasıyla birimler.
 	 */
-	public static function runs( array $starts, int $durationMin, int $bufferMin ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+	public static function runs( array $starts, int $durationMin, int $bufferMin, array $calendars ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$at = array();
-		foreach ( $starts as $s ) {
-			$at[ $s->getTimestamp() ] = true;
+		foreach ( $starts as $i => $s ) {
+			$at[ $calendars[ $i ] ][ $s->getTimestamp() ] = true;
 		}
 		return array_map(
-			static fn( \DateTimeImmutable $s ): array => self::span( $s, $durationMin, isset( $at[ $s->getTimestamp() + $durationMin * MINUTE_IN_SECONDS ] ) ? 0 : $bufferMin ),
-			array_values( $starts )
+			static fn( \DateTimeImmutable $s, int $calendar ): array => self::span( $s, $durationMin, isset( $at[ $calendar ][ $s->getTimestamp() + $durationMin * MINUTE_IN_SECONDS ] ) ? 0 : $bufferMin ),
+			$starts,
+			$calendars
 		);
 	}
 
@@ -72,12 +71,12 @@ final class Units {
 	 *
 	 * @param \DateTimeImmutable $fromUtc            Aralık başı (dahil).
 	 * @param \DateTimeImmutable $toUtc              Aralık sonu (hariç).
-	 * @param int                $resourceId         Kaynak.
+	 * @param int                $resourceId         Takvim.
 	 * @param int                $excludeReservation Bu rezervasyonun satırları sayılmaz (0 = yok; yönetici saat değişimi).
 	 * @param Reservation|null   $breakOf            Bu satırın bitişinden sonraki birimleri (molası) sayılmaz: hemen arkasına aynı siparişin saati geliyor.
 	 * @return array<string,list<array{product_id:?int,starts_at:?string,capacity:?int,seats:int}>> 'Y-m-d H:i:s' UTC birim → gruplar.
 	 */
-	public static function occupancy( \DateTimeImmutable $fromUtc, \DateTimeImmutable $toUtc, int $resourceId = self::RESOURCE_ID, int $excludeReservation = 0, ?Reservation $breakOf = null ): array {
+	public static function occupancy( \DateTimeImmutable $fromUtc, \DateTimeImmutable $toUtc, int $resourceId, int $excludeReservation = 0, ?Reservation $breakOf = null ): array {
 		global $wpdb;
 		$utc = new \DateTimeZone( 'UTC' );
 		$occ = Schema::table( 'occupancy' );
@@ -116,11 +115,11 @@ final class Units {
 	 * yazma yolunda kaynak kilidi altında çağrılır). Rezervasyonu olmayan (sahipsiz) satırda rezervasyon alanları null.
 	 *
 	 * @param list<string> $unitKeys   'Y-m-d H:i:s' UTC birimler.
-	 * @param int          $resourceId Kaynak.
+	 * @param int          $resourceId Takvim.
 	 * @return list<array{unit_start:string,seat:int,reservation_id:int,product_id:?int,starts_at:?string,capacity:?int,status:?string,hold_expires_at:?int,order_id:?int}>
 	 * @throws \RuntimeException Veritabanı hatası.
 	 */
-	public static function occupants( array $unitKeys, int $resourceId = self::RESOURCE_ID ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+	public static function occupants( array $unitKeys, int $resourceId ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		global $wpdb;
 		if ( ! $unitKeys ) {
 			return array();

@@ -4,7 +4,7 @@
  */
 import { getSettings, gmdateI18n } from '@wordpress/date';
 
-import { fromMinutes, toMinutes } from '../schedule/validate';
+import { fromMinutes, toMinutes } from '../shared/validate';
 
 /**
  * A start time as the customer sees it: the site's time format (Settings → General), like the checkout.

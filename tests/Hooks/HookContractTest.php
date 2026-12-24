@@ -68,6 +68,7 @@ class HookContractTest extends TemziloTestCase {
 				'variation_id'    => 0,
 				'order_id'        => 801,
 				'order_item_id'   => 7,
+				'calendars'       => array( 1 ),
 				'slots'           => array( self::utc( '2026-11-17 07:00:00' ) ),
 				'duration'        => 30,
 				'buffer'          => 0,
@@ -120,6 +121,123 @@ class HookContractTest extends TemziloTestCase {
 				$this->assertMatchesRegularExpression( '/\| 1\.\d\.\d \|$/', $row, 'her satırın "since" sütunu var' );
 			}
 		}
+	}
+
+	/**
+	 * Kaynaktaki her kanca çağrısının geçirdiği bağımsız değişken sayısı ve türü (süzgeç/eylem). `$pending[]` yazımında
+	 * sayı, içteki dizinin öğe sayısıdır.
+	 *
+	 * @return array<string,list<array{type:string,args:int}>>
+	 */
+	private function source_signatures(): array {
+		$out = array();
+		$it  = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( dirname( __DIR__, 2 ) . '/src', \FilesystemIterator::SKIP_DOTS ) );
+		foreach ( $it as $file ) {
+			if ( 'php' !== $file->getExtension() ) {
+				continue;
+			}
+			$t = array_values( array_filter( \PhpToken::tokenize( (string) file_get_contents( $file->getPathname() ) ), static fn( \PhpToken $x ): bool => ! $x->isIgnorable() ) );
+			foreach ( $t as $i => $token ) {
+				if ( ! $token->is( T_CONSTANT_ENCAPSED_STRING ) || ! str_starts_with( $token->text, "'mhmtemzilo_" ) || '(' !== $t[ $i - 1 ]->text ) {
+					continue;
+				}
+				$before = strtolower( ltrim( $t[ $i - 2 ]->text, '\\' ) );
+				if ( 'apply_filters' === $before || 'do_action' === $before ) {
+					$out[ trim( $token->text, "'" ) ][] = array(
+						'type' => 'do_action' === $before ? 'action' : 'filter',
+						'args' => self::items( $t, $i - 1 ) - 1,
+					);
+				} elseif ( 'array' === $before && '=' === $t[ $i - 3 ]->text && ',' === $t[ $i + 1 ]->text ) {
+					$out[ trim( $token->text, "'" ) ][] = array(
+						'type' => 'action',
+						'args' => self::items( $t, $i + 3 ),
+					);
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Açılan parantezin içindeki üst düzey öğe sayısı (sondaki virgül sayılmaz).
+	 *
+	 * @param \PhpToken[] $t    Belirteçler.
+	 * @param int         $open `(` ya da `[` konumu.
+	 */
+	private static function items( array $t, int $open ): int {
+		$depth = 0;
+		$count = 0;
+		$item  = false;
+		for ( $i = $open; isset( $t[ $i ] ); $i++ ) {
+			$text = $t[ $i ]->text;
+			if ( in_array( $text, array( '(', '[', '{' ), true ) ) {
+				$item = $item || $depth > 0;
+				++$depth;
+			} elseif ( in_array( $text, array( ')', ']', '}' ), true ) ) {
+				if ( 0 === --$depth ) {
+					break;
+				}
+			} elseif ( ',' === $text && 1 === $depth ) {
+				++$count;
+				$item = false;
+			} else {
+				$item = true;
+			}
+		}
+		return $count + ( $item ? 1 : 0 );
+	}
+
+	public function test_hooks_doc_signatures_match_the_source(): void {
+		$doc     = (string) file_get_contents( dirname( __DIR__, 2 ) . '/docs/hooks.md' );
+		$section = explode( '## Actions Temzilo listens to', $doc )[0];
+		preg_match_all( '/^\| `(mhmtemzilo_[a-z_]+)` \| (filter|action) \| ([^|]+) \| ([^|]+) \|/m', $section, $rows, PREG_SET_ORDER );
+		$source = $this->source_signatures();
+		$this->assertSame( $this->source_hooks(), array_values( array_intersect( $this->source_hooks(), array_keys( $source ) ) ), 'her kancanın çağrı yeri okundu' );
+		$this->assertCount( count( $source ), $rows );
+		foreach ( $rows as list( , $hook, $type, $arguments, $returns ) ) {
+			$count = preg_match_all( '/`[^`]*\$\w+`/', $arguments );
+			foreach ( $source[ $hook ] as $call ) {
+				$this->assertSame(
+					array(
+						'type' => $type,
+						'args' => $count,
+					),
+					$call,
+					$hook
+				);
+			}
+			if ( 'filter' === $type ) {
+				preg_match( '/^\s*`([^`]+) \$\w+`/', $arguments, $first );
+				$this->assertSame( '`' . ( $first[1] ?? '' ) . '`', trim( $returns ), "$hook ilk değişkeninin türünü döndürür" );
+			} else {
+				$this->assertSame( 'none', trim( $returns ), $hook );
+			}
+		}
+	}
+
+	public function test_hooks_doc_describes_the_read_functions_as_they_are(): void {
+		$doc = (string) file_get_contents( dirname( __DIR__, 2 ) . '/docs/hooks.md' );
+		foreach ( array( 'mhmtemzilo_get_appointment', 'mhmtemzilo_get_appointments' ) as $name ) {
+			$function = new \ReflectionFunction( $name );
+			$params   = array_map(
+				static fn( \ReflectionParameter $p ): string => $p->getType() . ' $' . $p->getName() . ( $p->isDefaultValueAvailable() && array() === $p->getDefaultValue() ? ' = array()' : '' ),
+				$function->getParameters()
+			);
+			$this->assertStringContainsString( sprintf( '`%s( %s ): %s`', $name, implode( ', ', $params ), $function->getReturnType() ), $doc );
+		}
+
+		$id      = ReservationRepository::claim( $this->req() )[0];
+		$section = explode( 'Arguments of `mhmtemzilo_get_appointments()`', explode( '## Reading appointments', $doc )[1] )[0];
+		preg_match_all( '/^\| `([a-z_]+)` \|/m', $section, $m );
+		$this->assertSame( array_keys( (array) mhmtemzilo_get_appointment( $id ) ), $m[1] );
+	}
+
+	public function test_hooks_doc_names_the_window_event_the_picker_listens_to(): void {
+		$root = dirname( __DIR__, 2 );
+		preg_match_all( "/addEventListener\( '(mhmtemzilo-[a-z-]+)'/", (string) file_get_contents( $root . '/src-react/checkout/Picker.js' ), $code );
+		preg_match_all( '/^\| `(mhmtemzilo-[a-z-]+)` \|/m', (string) file_get_contents( $root . '/docs/hooks.md' ), $doc );
+		$this->assertSame( array( 'mhmtemzilo-refresh-times' ), $code[1] );
+		$this->assertSame( $code[1], $doc[1] );
 	}
 
 	public function test_hooks_doc_uses_neutral_wording(): void {

@@ -7,7 +7,7 @@
 
 namespace MhmTemzilo\Reservation;
 
-use MhmTemzilo\Availability\SlotCalculator;
+use MhmTemzilo\Availability\HoursSource;
 use MhmTemzilo\Availability\Units;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Support\Clock;
@@ -151,7 +151,7 @@ final class SeatPolicy {
 				'exempt' => true,
 			);
 		}
-		if ( $joining && ! self::onGrid( $parentProductId, $startUtc ) ) {
+		if ( $joining && ! self::onGrid( $parentProductId, $resourceId, $startUtc ) ) {
 			throw $refuse();
 		}
 		return array(
@@ -224,16 +224,18 @@ final class SeatPolicy {
 	 * Gösterim için kalan yer (K2, kural 8): `evaluate()` + K6 (katılım yalnız ürünün şimdiki ızgarasında, `place` ile aynı
 	 * denetim). Okuma anındaki değerdir; yazma kilit altında `place()` ile yeniden denetlenir (kural 3).
 	 *
-	 * @param int                                                                                  $parentProductId Ebeveyn ürün.
-	 * @param \DateTimeImmutable                                                                   $startUtc        Başlangıç.
-	 * @param list<string>                                                                         $keys            Birimler ('Y-m-d H:i:s' UTC).
-	 * @param array<string,list<array{product_id:?int,starts_at:?string,capacity:?int,seats:int}>> $groups          Birim → gruplar (`Units::occupancy`).
-	 * @param int                                                                                  $limit           Gelenin sınırı (`limit()`).
-	 * @param bool                                                                                 $checkGrid       K6 denetlensin mi (müşteri adayları zaten ızgaradan gelir → false).
+	 * @param int                                                                                  $productId Ebeveyn ürün.
+	 * @param int                                                                                  $calendar  Takvim.
+	 * @param \DateTimeImmutable                                                                   $startUtc  Başlangıç.
+	 * @param list<string>                                                                         $keys      Birimler ('Y-m-d H:i:s' UTC).
+	 * @param array<string,list<array{product_id:?int,starts_at:?string,capacity:?int,seats:int}>> $groups    Birim → gruplar (`Units::occupancy`).
+	 * @param int                                                                                  $limit     Gelenin sınırı (`limit()`).
+	 * @param bool                                                                                 $checkGrid K6 denetlensin mi (müşteri adayları zaten ızgaradan gelir → false).
+	 * @param HoursSource|null                                                                     $hours     Birden çok saat denetleyenin paylaştığı açık saatler (null = o gün okunur).
 	 */
-	public static function seatsLeft( int $parentProductId, \DateTimeImmutable $startUtc, array $keys, array $groups, int $limit, bool $checkGrid ): int { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		$verdict = self::evaluate( $parentProductId, $startUtc->setTimezone( new \DateTimeZone( 'UTC' ) )->format( Units::FORMAT ), $keys, $groups, $limit );
-		if ( $verdict['left'] > 0 && $verdict['joining'] && $checkGrid && ! self::onGrid( $parentProductId, $startUtc ) ) {
+	public static function seatsLeft( int $productId, int $calendar, \DateTimeImmutable $startUtc, array $keys, array $groups, int $limit, bool $checkGrid, ?HoursSource $hours = null ): int { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$verdict = self::evaluate( $productId, $startUtc->setTimezone( new \DateTimeZone( 'UTC' ) )->format( Units::FORMAT ), $keys, $groups, $limit );
+		if ( $verdict['left'] > 0 && $verdict['joining'] && $checkGrid && ! self::onGrid( $productId, $calendar, $startUtc, $hours ) ) {
 			return 0;
 		}
 		return $verdict['left'];
@@ -253,16 +255,22 @@ final class SeatPolicy {
 	}
 
 	/**
-	 * K6: başlangıç ürünün ŞİMDİKİ süre ızgarasında mı — tek kaynak `SlotCalculator::onGrid` (müşteri adaylarıyla aynı
+	 * K6: başlangıç ürünün ŞİMDİKİ süre ızgarasında mı — tek kaynak `OpenHours::onGrid` (müşteri adaylarıyla aynı
 	 * ızgara; ön süre/ufuk UYGULANMAZ, yönetici ve geç ödeme yolları da buradan geçer). Ürün randevulu değilse
 	 * (silinmiş/kapatılmış, K10) ızgara bilinmez → engellenmez.
 	 *
 	 * @param int                $productId Ebeveyn ürün.
+	 * @param int                $calendar  Takvim.
 	 * @param \DateTimeImmutable $startUtc  Başlangıç.
+	 * @param HoursSource|null   $hours     Paylaşılan açık saatler (null = o gün okunur).
 	 */
-	private static function onGrid( int $productId, \DateTimeImmutable $startUtc ): bool {
+	private static function onGrid( int $productId, int $calendar, \DateTimeImmutable $startUtc, ?HoursSource $hours = null ): bool {
 		$product = function_exists( 'wc_get_product' ) ? wc_get_product( $productId ) : null;
 		$bp      = $product instanceof \WC_Product ? BookableProduct::from( $product ) : null;
-		return null === $bp || SlotCalculator::onGrid( $bp->durationMin, $startUtc );
+		if ( null === $bp ) {
+			return true;
+		}
+		$date = $startUtc->setTimezone( wp_timezone() )->format( 'Y-m-d' );
+		return ( $hours ?? new HoursSource( $date, $date ) )->for( $productId, $calendar )->onGrid( $startUtc, $bp->durationMin );
 	}
 }

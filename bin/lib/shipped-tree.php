@@ -2,7 +2,7 @@
 /**
  * Kapıların ortak "ZIP'e giren yüzey" türetmesi (tek kaynak).
  *
- * Küme: src/ src-react/ templates/ build/ languages/*.pot readme.txt mhm-temzilo.php uninstall.php ve
+ * Küme: includes/ src/ src-react/ templates/ build/ languages/*.pot readme.txt mhm-temzilo.php uninstall.php ve
  * vendor/mhm/ui-core'un ZIP'e giren yolları. ui-core yolları elle yazılmaz: bin/build-zip.sh'taki UICORE_ALLOW /
  * UICORE_EXCLUDE okunup diskteki ui-core'a aynen uygulanır (dışlama listesinin ikinci kopyası tutulmaz).
  * `build/` taze derlenmiş olmalı: rm -rf build && npm run build.
@@ -57,7 +57,7 @@ function mhmtemzilo_shipped_files( string $base, string $gate ): array {
 	$uic_excl   = mhmtemzilo_zip_var( $zip_script, 'UICORE_EXCLUDE', $gate );
 
 	$files = array();
-	foreach ( array( 'src', 'src-react', 'templates', 'build' ) as $dir ) {
+	foreach ( array( 'includes', 'src', 'src-react', 'templates', 'build' ) as $dir ) {
 		$files = array_merge( $files, mhmtemzilo_tree( $base, $dir ) );
 	}
 	foreach ( (array) glob( $base . '/languages/*.pot' ) as $pot ) {

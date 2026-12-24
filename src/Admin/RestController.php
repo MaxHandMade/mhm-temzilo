@@ -11,6 +11,8 @@
 
 namespace MhmTemzilo\Admin;
 
+use MhmTemzilo\Availability\Calendars;
+use MhmTemzilo\Availability\HoursSource;
 use MhmTemzilo\Availability\RestController as PublicAvailability;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Checkout\CheckoutFlow;
@@ -31,6 +33,7 @@ use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SeatPolicy;
 use MhmTemzilo\Reservation\SlotTakenException;
 use MhmTemzilo\Schedule\ExceptionRepository;
+use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Support\Clock;
@@ -515,7 +518,7 @@ final class RestController {
 		}
 		$q     = ReservationRepository::query( $f );
 		$seats = ReservationRepository::seatsBooked(
-			array_map( static fn( Reservation $r ): array => array( $r->productId, $r->startsAt ), $q['items'] )
+			array_map( static fn( Reservation $r ): array => array( $r->productId, $r->startsAt, $r->resourceId ), $q['items'] )
 		);
 		return new \WP_REST_Response(
 			array(
@@ -550,7 +553,18 @@ final class RestController {
 		}
 		[ $wc, $bp ] = $resolved;
 		$start       = self::utc( (string) $request['slot'] );
-		if ( ! SlotCalculator::isAdminBookable( $bp->durationMin, $start ) ) {
+		$asked       = Calendars::candidates(
+			array(
+				'product_id'   => $bp->productId,
+				'variation_id' => $bp->variationId,
+				'purpose'      => 'admin',
+				'request'      => $request,
+			)
+		);
+		$day         = $start->setTimezone( wp_timezone() )->format( 'Y-m-d' );
+		$hours       = $start->getTimestamp() < Clock::now()->getTimestamp() ? null : new HoursSource( $day, $day ); // Geçmiş saat, saatlere bakmadan reddedilir.
+		$calendars   = array_values( array_filter( $asked, static fn( int $c ): bool => SlotCalculator::isAdminBookable( $bp->durationMin, $start, $bp->productId, $c, $hours ) ) );
+		if ( ! $calendars ) {
 			return self::invalid_slot();
 		}
 		$customer = (array) $request['customer'];
@@ -561,6 +575,7 @@ final class RestController {
 		try {
 			$ids = ReservationRepository::claim(
 				array(
+					'calendars'     => $calendars,
 					'product_id'    => $bp->productId,
 					'product_name'  => $wc->get_name(),
 					'variation_id'  => $bp->variationId,
@@ -577,6 +592,7 @@ final class RestController {
 					),
 					'location'      => $bp->location,
 					'notify'        => (bool) $request['notify'],
+					'purpose'       => 'admin',
 				)
 			);
 		} catch ( SlotTakenException | LockBusyException | HoldQuotaException $e ) {
@@ -594,6 +610,7 @@ final class RestController {
 	 *
 	 * @param \WP_REST_Request $request İstek.
 	 * @return \WP_REST_Response|\WP_Error
+	 * @throws \LogicException Satırın durumuyla ilgisi olmayan hata (süzgeç).
 	 */
 	public static function reschedule( \WP_REST_Request $request ) {
 		$id = (int) $request['id'];
@@ -605,7 +622,7 @@ final class RestController {
 			return self::invalid_state(); // Çakışmalı (ödendi, saati yok) randevuya da yeni saat verilir (final review F3).
 		}
 		$start = self::utc( (string) $request['start'] );
-		if ( ! SlotCalculator::isAdminBookable( self::minutes( $r ), $start ) ) {
+		if ( ! SlotCalculator::isAdminBookable( self::minutes( $r ), $start, $r->productId, $r->resourceId ) ) {
 			return self::invalid_slot();
 		}
 		try {
@@ -614,7 +631,11 @@ final class RestController {
 		} catch ( SlotTakenException | LockBusyException $e ) {
 			return self::from_exception( $e );
 		} catch ( \LogicException $e ) {
-			return self::invalid_state();
+			// Yalnız kaybolmuş / etkin olmayan satır "bu durumda olmaz" demektir; süzgeç hatası öyle gösterilmez.
+			if ( in_array( $e->getMessage(), array( 'mhmtemzilo_reservation_not_found', 'mhmtemzilo_reservation_not_active' ), true ) ) {
+				return self::invalid_state();
+			}
+			throw $e;
 		}
 		if ( ! $ok ) {
 			return new \WP_Error( 'mhmtemzilo_stale', __( 'This appointment was changed in the meantime. Reload and try again.', 'mhm-temzilo' ), array( 'status' => 409 ) );
@@ -767,9 +788,10 @@ final class RestController {
 			}
 			$duration = self::minutes( $r );
 			// K4 taşıma: gelenin kapasitesi rezervasyonun anlık görüntüsü (yeniden damgalanmaz).
-			$pid      = $r->productId;
-			$current  = Capacity::forProduct( $pid );
-			$capacity = $r->capacity;
+			$pid       = $r->productId;
+			$current   = Capacity::forProduct( $pid );
+			$capacity  = $r->capacity;
+			$calendars = array( $r->resourceId );
 		} else {
 			if ( null === $request['product'] ) {
 				return new \WP_Error(
@@ -786,10 +808,18 @@ final class RestController {
 			if ( null === $resolved ) {
 				return self::not_found();
 			}
-			$duration = $resolved[1]->durationMin;
-			$pid      = $resolved[1]->productId;
-			$current  = Capacity::forProduct( $pid );
-			$capacity = $current;
+			$duration  = $resolved[1]->durationMin;
+			$pid       = $resolved[1]->productId;
+			$current   = Capacity::forProduct( $pid );
+			$capacity  = $current;
+			$calendars = Calendars::candidates(
+				array(
+					'product_id'   => $pid,
+					'variation_id' => $resolved[1]->variationId,
+					'purpose'      => 'admin',
+					'request'      => $request,
+				)
+			);
 		}
 		$day = (string) $request['day'];
 		return new \WP_REST_Response(
@@ -798,7 +828,7 @@ final class RestController {
 				'tz_label' => PublicAvailability::tz_label(),
 				'day'      => $day,
 				'step'     => Rules::STEP,
-				'slots'    => PublicAvailability::slot_payload( SlotCalculator::adminSlots( $duration, Rules::load()->bufferMin, $day, $exclude, $pid, $capacity, $current ), $current, $pid ),
+				'slots'    => PublicAvailability::slot_payload( SlotCalculator::adminSlots( $duration, Rules::load()->bufferMin, $day, $pid, $calendars, $exclude, $capacity, $current ), $current, $pid ),
 			)
 		);
 	}
@@ -806,10 +836,16 @@ final class RestController {
 	// ------------------------------------------------------------------------------------------------ çalışma saatleri
 
 	/**
-	 * GET /schedule → {days: 7 × list<{from,to}>} (0 = Pazartesi).
+	 * GET /schedule → {days: 7 × list<{from,to}>, services} (0 = Pazartesi). `services`: genel saatlerin etkilemediği,
+	 * kendi saatleri olan hizmetler (`OwnHours::services()`).
 	 */
 	public static function get_schedule(): \WP_REST_Response {
-		return new \WP_REST_Response( array( 'days' => array_values( WeeklySchedule::load() ) ) );
+		return new \WP_REST_Response(
+			array(
+				'days'     => array_values( WeeklySchedule::load() ),
+				'services' => OwnHours::services(),
+			)
+		);
 	}
 
 	/**
@@ -825,10 +861,11 @@ final class RestController {
 		if ( is_wp_error( $saved ) ) {
 			return self::bad_request( $saved );
 		}
-		$outside = self::outside_hours();
+		$outside = self::outside_ids();
 		return new \WP_REST_Response(
 			array(
 				'days'          => array_values( WeeklySchedule::load() ),
+				'services'      => OwnHours::services(),
 				'outside_hours' => $outside,
 				'affected'      => count( $outside ),
 			)
@@ -940,7 +977,7 @@ final class RestController {
 				$row = $e;
 			}
 		}
-		return new \WP_REST_Response( $row + array( 'outside_hours' => self::outside_hours() ), 201 );
+		return new \WP_REST_Response( $row + array( 'outside_hours' => self::outside_ids() ), 201 );
 	}
 
 	/**
@@ -962,7 +999,7 @@ final class RestController {
 			array(
 				'deleted'       => true,
 				'id'            => $id,
-				'outside_hours' => self::outside_hours(),
+				'outside_hours' => self::outside_ids(),
 			)
 		);
 	}
@@ -1025,7 +1062,7 @@ final class RestController {
 	/**
 	 * AppointmentDTO.
 	 *
-	 * `booked` = aynı ürün ve saatteki dolu koltuk, `capacity` = o saatteki etkin kapasite (K4: gruptaki anlık görüntülerin ve ürünün şimdiki kapasitesinin küçüğü; `SeatPolicy::limit`).
+	 * `booked` = aynı ürün, saat ve takvimdeki dolu koltuk, `capacity` = o saatteki etkin kapasite (K4: gruptaki anlık görüntülerin ve ürünün şimdiki kapasitesinin küçüğü; `SeatPolicy::limit`).
 	 *
 	 * @param Reservation                                       $r     Rezervasyon.
 	 * @param array<string,array{booked:int,capacity:int}>|null $seats `ReservationRepository::seatsBooked()` çıktısı (null = bu satır için okunur).
@@ -1033,8 +1070,8 @@ final class RestController {
 	 */
 	public static function dto( Reservation $r, ?array $seats = null ): array {
 		$utc     = new \DateTimeZone( 'UTC' );
-		$seats ??= ReservationRepository::seatsBooked( array( array( $r->productId, $r->startsAt ) ) );
-		$key     = $r->productId . '|' . $r->startsAt->setTimezone( $utc )->format( 'Y-m-d H:i:s' );
+		$seats ??= ReservationRepository::seatsBooked( array( array( $r->productId, $r->startsAt, $r->resourceId ) ) );
+		$key     = $r->productId . '|' . $r->startsAt->setTimezone( $utc )->format( 'Y-m-d H:i:s' ) . '|' . $r->resourceId;
 		$local   = $r->startsAt->setTimezone( wp_timezone() );
 		$order   = null;
 		$who     = Contact::of( $r );
@@ -1066,6 +1103,7 @@ final class RestController {
 			'location'      => $r->locationText,
 			'booked'        => $seats[ $key ]['booked'] ?? 0,
 			'capacity'      => SeatPolicy::limit( $seats[ $key ]['capacity'] ?? Capacity::MAX, Capacity::forProduct( $r->productId ) ),
+			'calendar'      => $r->resourceId,
 		);
 	}
 
@@ -1200,39 +1238,62 @@ final class RestController {
 	}
 
 	/**
-	 * Şimdiden sonraki etkin randevulardan çalışma saatleri dışında kalanların kimlikleri. Tavan yok: satırlar sayfa sayfa
-	 * (`mhmtemzilo_outside_hours_batch`, vars. 500) gezilir; haftalık düzen ve bugünden sonraki istisnalar bir kez okunur.
+	 * `outside_hours()` randevularının kimlikleri. Kayıt bittikten SONRA sorulur: saat süzgecine bağlı bir kod hata atarsa
+	 * yanıt hataya dönmez, liste boş gider ve hata günlüğe yazılır.
 	 *
 	 * @return list<int>
 	 */
-	private static function outside_hours(): array {
-		$weekly  = WeeklySchedule::load();
-		$today   = Clock::now()->setTimezone( wp_timezone() )->modify( '-1 day' )->format( 'Y-m-d' );
-		$by_date = array();
-		foreach ( ExceptionRepository::between( $today, '9999-12-31' ) as $e ) {
-			$by_date[ $e['date'] ][] = $e;
+	private static function outside_ids(): array {
+		$out = array();
+		try {
+			foreach ( self::outside_hours() as $r ) {
+				$out[] = $r->id;
+			}
+		} catch ( \Throwable $e ) {
+			if ( function_exists( 'wc_get_logger' ) ) {
+				wc_get_logger()->error( sprintf( 'temzilo outside working hours: %s: %s', get_class( $e ), $e->getMessage() ), array( 'source' => 'mhm-temzilo' ) );
+			}
+			return array();
 		}
+		return $out;
+	}
+
+	/**
+	 * Şimdiden sonraki etkin randevulardan, hizmetinin çalışma saatleri dışında kalanlar (artan). Tavan yok: satırlar sayfa
+	 * sayfa (`mhmtemzilo_outside_hours_batch`, vars. 500) gezilir; genel saatler ve bugünden sonraki istisnalar bir kez
+	 * okunur, her sayfa kendi günlerine daraltılır ve hizmetlerinin saatlerini tek seferde okur.
+	 *
+	 * @param int|null $product_id Yalnız bu ebeveyn ürün (null = bütün hizmetler).
+	 * @return \Generator<int,Reservation>
+	 */
+	public static function outside_hours( ?int $product_id = null ): \Generator {
+		$tz     = wp_timezone();
+		$source = new HoursSource( Clock::now()->setTimezone( $tz )->modify( '-1 day' )->format( 'Y-m-d' ), '9999-12-31' );
 		/**
 		 * Çalışma saati uyarısında bir sayfada okunan rezervasyon sayısı.
 		 *
 		 * @param int $batch Sayfa boyu.
 		 */
 		$batch = max( 1, (int) apply_filters( 'mhmtemzilo_outside_hours_batch', 500 ) );
-		$out   = array();
 		$after = null;
 		$id    = 0;
 		do {
-			$page = ReservationRepository::upcomingActive( $batch, $after, $id );
+			$page = ReservationRepository::upcomingActive( $batch, $after, $id, $product_id );
+			if ( ! $page ) {
+				break;
+			}
+			// Ürün başına ayrı sorgu olmasın: her hizmetin saatleri `for()` içinde kendi metasından okunur.
+			update_meta_cache( 'post', array_values( array_unique( array_map( static fn( Reservation $r ): int => $r->productId, $page ) ) ) );
+			$hours = $source->narrow( $page[0]->startsAt->setTimezone( $tz )->format( 'Y-m-d' ), $page[ count( $page ) - 1 ]->startsAt->setTimezone( $tz )->format( 'Y-m-d' ) );
 			foreach ( $page as $r ) {
-				if ( ! SlotCalculator::withinOpenHours( $r->startsAt, self::minutes( $r ), $by_date, $weekly ) ) {
-					$out[] = $r->id;
+				if ( ! SlotCalculator::withinOpenHours( $r->startsAt, self::minutes( $r ), $hours->for( $r->productId, $r->resourceId ) ) ) {
+					yield $r;
 				}
 				$after = $r->startsAt;
 				$id    = $r->id;
 			}
 			$full = count( $page ) === $batch;
 		} while ( $full );
-		return $out;
 	}
 
 	/**
@@ -1272,7 +1333,7 @@ final class RestController {
 	}
 
 	/**
-	 * Doğrulama hatasına 400 ekler.
+	 * Doğrulama hatasını 400 yapar; hatanın kendi verisi (ör. gün) yanıta girmez.
 	 *
 	 * @param \WP_Error $e Hata.
 	 */
@@ -1281,8 +1342,7 @@ final class RestController {
 		if ( is_array( $data ) && isset( $data['status'] ) ) {
 			return $e; // Sunucu hatası (ör. veritabanı, 500) doğrulama hatasına çevrilmez.
 		}
-		$e->add_data( array( 'status' => 400 ) );
-		return $e;
+		return new \WP_Error( $e->get_error_code(), $e->get_error_message(), array( 'status' => 400 ) );
 	}
 
 	/** 404. */

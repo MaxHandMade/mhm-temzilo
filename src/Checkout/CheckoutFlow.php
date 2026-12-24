@@ -7,11 +7,14 @@
 
 namespace MhmTemzilo\Checkout;
 
+use Automattic\WooCommerce\StoreApi\Exceptions\InvalidCartException;
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
+use MhmTemzilo\Availability\Calendars;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\HoldQuotaException;
 use MhmTemzilo\Reservation\LockBusyException;
+use MhmTemzilo\Reservation\NotTogetherException;
 use MhmTemzilo\Reservation\OrderCancelledException;
 use MhmTemzilo\Reservation\OrderSupersededException;
 use MhmTemzilo\Reservation\Reservation;
@@ -77,7 +80,8 @@ final class CheckoutFlow {
 	 *
 	 * @param \WC_Order                              $order   Sipariş.
 	 * @param \WP_REST_Request<array<string, mixed>> $request İstek.
-	 * @throws RouteException 400 (doğrulama, ikinci randevulu satır).
+	 * @throws RouteException 400 (doğrulama, ikinci randevulu satır); 503 mhmtemzilo_busy (beklenmeyen hata).
+	 * @throws InvalidCartException Süzgeçten geldiyse olduğu gibi.
 	 */
 	public static function capture( \WC_Order $order, \WP_REST_Request $request ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- jenerik sözdizimi.
 		// Seçim yalnız sipariş verilirken (POST) doğrulanır. Ödeme bloğu yöntem/not değişince taslağa PUT gönderir
@@ -106,9 +110,37 @@ final class CheckoutFlow {
 			}
 			$sent = array();
 		}
-		$slots = SlotValidator::validate( $bp, $sent, (int) $item->get_quantity() );
+		try {
+			$slots = SlotValidator::validate( $bp, $sent, (int) $item->get_quantity(), self::calendars( $bp, $order, $request ) )['slots'];
+		} catch ( RouteException | InvalidCartException $e ) {
+			throw $e;
+		} catch ( \Throwable $e ) {
+			// Süzgeç hatası: `claim()` ile aynı yanıt; hatanın metni müşteriye gitmez.
+			self::logError( $order->get_id(), $e );
+			throw new RouteException( 'mhmtemzilo_busy', esc_html( self::unavailableMessage() ), 503 );
+		}
 		$order->update_meta_data( self::META_REQUESTED, array_map( array( SlotValidator::class, 'iso' ), $slots ) );
 		self::captureAnswers( $order, $request, $bp, $orderPay );
+	}
+
+	/**
+	 * Bu siparişe hizmet edebilecek takvimler. Bir ödeme isteğinde iki kez sorulur: yakalama isteği ve siparişi, alma yalnız
+	 * siparişi verir.
+	 *
+	 * @param BookableProduct       $bp      Ürün.
+	 * @param \WC_Order             $order   Sipariş.
+	 * @param \WP_REST_Request|null $request İstek (alma: yok).
+	 * @return list<int>
+	 */
+	private static function calendars( BookableProduct $bp, \WC_Order $order, ?\WP_REST_Request $request ): array {
+		return Calendars::candidates(
+			array(
+				'product_id'   => $bp->productId,
+				'variation_id' => $bp->variationId,
+				'request'      => $request,
+				'order'        => $order,
+			)
+		);
 	}
 
 	/**
@@ -150,7 +182,7 @@ final class CheckoutFlow {
 	 * order-pay sayılır ve reddeder (`claimForOrderPay`).
 	 *
 	 * @param \WC_Order $order Sipariş (ödemeden önce, `pending`).
-	 * @throws RouteException 400 seçim yok/geçersiz/adet uyuşmuyor; 409 mhmtemzilo_slot_taken | mhmtemzilo_busy |
+	 * @throws RouteException 400 seçim yok/geçersiz/adet uyuşmuyor; 409 mhmtemzilo_slot_taken | mhmtemzilo_not_together | mhmtemzilo_busy |
 	 *                        mhmtemzilo_superseded | mhmtemzilo_cancelled; 429 mhmtemzilo_hold_quota; 503 mhmtemzilo_busy (eşlenmemiş
 	 *                        depo/veritabanı hatası, ayrıntı yalnız günlükte).
 	 */
@@ -172,10 +204,13 @@ final class CheckoutFlow {
 		$state = self::targetState( $order );
 
 		try {
-			$claimer = $orderPay ? array( ReservationRepository::class, 'claimForOrderPay' ) : array( ReservationRepository::class, 'claimForCheckoutDraft' );
+			// Kilitlerden ÖNCE sorulur: takvim süzgeci hiçbir zaman kilit altında çalışmaz (saat ve meşgul saat süzgeçleri çalışır).
+			$calendars = self::calendars( $bp, $order, null );
+			$claimer   = $orderPay ? array( ReservationRepository::class, 'claimForOrderPay' ) : array( ReservationRepository::class, 'claimForCheckoutDraft' );
 			$claimer(
 				$order->get_id(),
 				array(
+					'calendars'       => $calendars,
 					'product_id'      => $bp->productId,
 					'variation_id'    => $bp->variationId,
 					'product_name'    => $product->get_name(),
@@ -195,9 +230,9 @@ final class CheckoutFlow {
 					// Depo yalnız `columnsReady()` iken yazar; yeniden kullanımda farklıysa satırı günceller (#7).
 					'answers'         => self::storedAnswers( $order ),
 				),
-				// Yalnız yeni almada (kilit altında): takvim kuralları alma anında yeniden doğrulanır (ufuk/ön süre kaymış olabilir).
-				// Order-pay'de depo canlı satırların dilimlerini verebilir (yönetici saat değişimi, final review F1).
-				static fn( array $slots ): array => SlotValidator::validate( $bp, array_map( array( SlotValidator::class, 'iso' ), $slots ), $qty )
+				// Yalnız yeni almada (kilit altında): çalışma saatleri alma anında yeniden doğrulanır (ufuk/ön süre kaymış olabilir).
+				// Order-pay'de depo canlı satırların dilimlerini ve takvimlerini verebilir (yönetici saat değişimi, final review F1).
+				static fn( array $slots, ?array $assigned ): array => SlotValidator::validate( $bp, array_map( array( SlotValidator::class, 'iso' ), $slots ), $qty, $calendars, $assigned )
 			);
 		} catch ( SlotTakenException $e ) {
 			throw new RouteException(
@@ -206,6 +241,8 @@ final class CheckoutFlow {
 				409,
 				array( 'taken' => array_map( 'esc_html', array_map( array( SlotValidator::class, 'iso' ), $e->taken ) ) )
 			);
+		} catch ( NotTogetherException $e ) {
+			throw new RouteException( 'mhmtemzilo_not_together', esc_html__( 'These times cannot be booked together. Please choose other times.', 'mhm-temzilo' ), 409 );
 		} catch ( LockBusyException $e ) {
 			throw new RouteException( 'mhmtemzilo_busy', esc_html__( 'Your order is being processed. Please try again in a few seconds.', 'mhm-temzilo' ), 409 );
 		} catch ( HoldQuotaException $e ) {
@@ -218,9 +255,9 @@ final class CheckoutFlow {
 			throw new RouteException( 'mhmtemzilo_cancelled', esc_html__( 'This booking was cancelled by the shop and can no longer be paid. Please contact the shop or place a new order.', 'mhm-temzilo' ), 409 );
 		} catch ( RouteException $e ) {
 			throw $e; // Takvim doğrulaması (SlotValidator) kendi iletisiyle.
-		} catch ( \RuntimeException | \LogicException | \Error $e ) {
+		} catch ( \Throwable $e ) {
 			// Final review F4 (T8 M-2, Codex M1): eşlenmemiş depo/veritabanı hatası müşteriye ham metinle (500) gitmez.
-			// Pre-ZIP gate G3: PHP `\Error` (ör. TypeError) da aynı yoldan. Hiçbir şey yazılmadı (işlem geri alındı);
+			// Pre-ZIP gate G3: PHP `\Error` (ör. TypeError) ve süzgecin attığı her istisna da aynı yoldan. Hiçbir şey yazılmadı (işlem geri alındı);
 			// ayrıntı yalnız günlükte.
 			self::logError( $order->get_id(), $e );
 			throw new RouteException( 'mhmtemzilo_busy', esc_html( self::unavailableMessage() ), 503 );

@@ -248,6 +248,7 @@ class OrderPayGuardTest extends TemziloTestCase {
 			array(
 				'product_id'      => $pid,
 				'order_id'        => $order->get_id(),
+				'calendars'       => array( 1 ),
 				'slots'           => array_map( static fn( string $s ): \DateTimeImmutable => new \DateTimeImmutable( $s ), $slots ),
 				'duration'        => 30,
 				'status'          => 'held',

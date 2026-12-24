@@ -14,6 +14,7 @@ use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SlotTakenException;
+use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Support\Clock;
@@ -87,6 +88,7 @@ class CustomerSlotsTest extends TemziloTestCase {
 		$ids = ReservationRepository::claim(
 			array(
 				'product_id' => $p->productId,
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( $start ) ),
 				'duration'   => $duration,
 				'buffer'     => $buffer,
@@ -203,7 +205,7 @@ class CustomerSlotsTest extends TemziloTestCase {
 		foreach ( $slots as $s ) {
 			$start = new \DateTimeImmutable( $s['start'] );
 			$this->assertSame( $s['label'], $start->setTimezone( $tz )->format( 'H:i' ) );
-			$this->assertTrue( SlotCalculator::isBookable( $p, $start ), $s['start'] );
+			$this->assertTrue( SlotCalculator::isBookable( $p, $r->resourceId, $start ), $s['start'] );
 		}
 		$this->assertSame( '2027-03-28T06:00:00Z', $slots[0]['start'], 'DST sonrası CEST = UTC+2' );
 	}
@@ -224,16 +226,22 @@ class CustomerSlotsTest extends TemziloTestCase {
 	 * @param string[] $times    Siparişin saatleri (yerel).
 	 * @param string   $joins    Sunulması gereken, kardeşine bitişik saat.
 	 * @param int|null $finished Tamamlanmış saatin sırası.
+	 * @param bool     $own      Saatler ürünün kendi saatleri mi (genel saatler hep kapalı).
 	 */
-	public function test_customer_picker_matches_what_the_move_accepts( int $index, int $buffer, array $times, string $joins, ?int $finished = null ): void {
+	public function test_customer_picker_matches_what_the_move_accepts( int $index, int $buffer, array $times, string $joins, ?int $finished = null, bool $own = false ): void {
 		Rules::save( array( 'bufferMin' => $buffer ) );
-		WeeklySchedule::save( array_fill( 0, 7, array( array( 'from' => '08:00', 'to' => '16:00' ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa düzen.
-		$p     = $this->product();
+		$week = array_fill( 0, 7, array( array( 'from' => '08:00', 'to' => '16:00' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- kısa düzen.
+		WeeklySchedule::save( $own ? array() : $week );
+		$p = $this->product();
+		if ( $own ) {
+			update_post_meta( $p->productId, OwnHours::META, wp_json_encode( $week ) );
+		}
 		$at    = static fn( string $time ): \DateTimeImmutable => new \DateTimeImmutable( self::DAY . ' ' . $time, new \DateTimeZone( 'Europe/Istanbul' ) );
 		$claim = static fn( int $order, array $times ): array => ReservationRepository::claim(
 			array(
 				'product_id' => $p->productId,
 				'order_id'   => $order,
+				'calendars'  => array( 1 ),
 				'slots'      => array_map( $at, $times ),
 				'duration'   => 30,
 				'buffer'     => $buffer,
@@ -277,7 +285,7 @@ class CustomerSlotsTest extends TemziloTestCase {
 	/**
 	 * Sipariş düzenleri.
 	 *
-	 * @return array<string,array{0:int,1:int,2:string[],3:string,4?:int}>
+	 * @return array<string,array{0:int,1:int,2:string[],3:string,4?:int|null,5?:bool}>
 	 */
 	public static function runs(): array {
 		return array(
@@ -288,6 +296,7 @@ class CustomerSlotsTest extends TemziloTestCase {
 			'arkasına'   => array( 1, 60, array( '10:00', '12:30' ), '10:30' ),
 			'önüne'      => array( 0, 60, array( '09:00', '12:30' ), '12:00' ),
 			'biten saat' => array( 1, 15, array( '10:00', '12:30' ), '10:30', 0 ),
+			'kendi saat' => array( 1, 15, array( '10:00', '12:30' ), '10:30', null, true ),
 		);
 	}
 }

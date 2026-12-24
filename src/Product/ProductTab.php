@@ -7,10 +7,15 @@
 
 namespace MhmTemzilo\Product;
 
+use MhmTemzilo\Admin\Menu;
+use MhmTemzilo\Admin\RestController;
 use MhmTemzilo\Db\Schema;
+use MhmTemzilo\Notify\Format;
 use MhmTemzilo\Reservation\Capacity;
 use MhmTemzilo\Reservation\ReservationRepository;
+use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\Rules;
+use MhmTemzilo\Schedule\WeeklySchedule;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -30,7 +35,9 @@ final class ProductTab {
 		// WC kendi betiklerini `admin_enqueue_scripts` 10'da kaydeder; satır içi betik onların ardından (20) eklenir.
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_open_script' ), 20 );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_questions_script' ), 20 );
-		add_action( 'woocommerce_process_product_meta', array( self::class, 'save' ) );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_hours_editor' ), 20 );
+		// WC'nin kendi kaydı (10) "tek tek satılır" kutusunu formdan yazar; bizimki ondan SONRA koşar, görsellerden (20) önce.
+		add_action( 'woocommerce_process_product_meta', array( self::class, 'save' ), 15 );
 	}
 
 	/**
@@ -158,8 +165,30 @@ final class ProductTab {
 				'placeholder' => __( 'Leave empty to use the general policy.', 'mhm-temzilo' ),
 			)
 		);
+		self::render_hours();
 		self::render_customer_changes( $rules );
 		self::render_questions();
+		echo '</div>';
+	}
+
+	/**
+	 * "Working hours" (1.6.0): düzenleyicinin bağlama düğümü. Veri: `data-hours` hizmetin kendi haftası ('' = genel saatler,
+	 * `unreadable` = kayıtlı değer okunamadı: düzenleyici, seçim yapılana kadar alanı göndermez ve değer silinmez),
+	 * `data-general` genel hafta, `data-schedule-url` Çalışma saatleri ekranı. Gizli `_mhmappt_hours_json` alanını düzenleyici
+	 * yazar: betik çalışmazsa alan gönderilmez ve kayıtlı saatler yerinde kalır. Başlık düğümün içindedir; düzenleyici yerine
+	 * grubun kendi başlığını koyar.
+	 */
+	private static function render_hours(): void {
+		global $post;
+		$id    = $post instanceof \WP_Post ? $post->ID : 0;
+		$own   = OwnHours::of( $id );
+		$hours = null === $own ? '' : OwnHours::encode( $own );
+		if ( OwnHours::isUnreadable( $id ) ) {
+			$hours = 'unreadable';
+		}
+		echo '<div class="options_group">';
+		echo '<div id="mhmtemzilo-hours-root" data-hours="' . esc_attr( $hours ) . '" data-general="' . esc_attr( OwnHours::encode( WeeklySchedule::load() ) ) . '" data-schedule-url="' . esc_url( Menu::scheduleUrl() ) . '">';
+		echo '<p class="mhmtemzilo-group-title"><strong>' . esc_html__( 'Working hours', 'mhm-temzilo' ) . '</strong></p></div>';
 		echo '</div>';
 	}
 
@@ -170,7 +199,7 @@ final class ProductTab {
 	private static function render_questions(): void {
 		global $post;
 		echo '<div class="options_group">';
-		echo '<p class="form-field"><strong>' . esc_html__( 'Questions for the customer', 'mhm-temzilo' ) . '</strong></p>';
+		echo '<p class="mhmtemzilo-group-title"><strong>' . esc_html__( 'Questions for the customer', 'mhm-temzilo' ) . '</strong></p>';
 		if ( ! Schema::columnsReady() ) {
 			echo '<p class="form-field"><span class="description">' . esc_html__( 'Questions are available after the database update finishes. Open any WordPress admin screen to let it run.', 'mhm-temzilo' ) . '</span></p></div>';
 			return;
@@ -182,27 +211,57 @@ final class ProductTab {
 	}
 
 	/**
-	 * Soru düzenleyicisinin betiği: yalnız ürün düzenleme ekranında, kayıtlı dosya olarak (satır içi veri yok).
+	 * Soru düzenleyicisinin betiği.
 	 *
 	 * @param string $hook Ekran kancası.
 	 */
 	public static function enqueue_questions_script( $hook ): void {
-		if ( ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) || ! Schema::columnsReady() ) {
-			return;
+		if ( self::on_product_screen( (string) $hook ) && Schema::columnsReady() ) {
+			self::enqueue_editor( 'product-questions' );
 		}
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( null === $screen || 'product' !== $screen->post_type ) {
-			return;
+	}
+
+	/**
+	 * Saat düzenleyicisinin betiği ve stili.
+	 *
+	 * @param string $hook Ekran kancası.
+	 */
+	public static function enqueue_hours_editor( $hook ): void {
+		if ( self::on_product_screen( (string) $hook ) ) {
+			$ver = self::enqueue_editor( 'product-hours' );
+			wp_enqueue_style( 'mhmtemzilo-product-hours', MHMTEMZILO_URL . 'build/admin/product-hours.css', array(), $ver );
+			wp_style_add_data( 'mhmtemzilo-product-hours', 'rtl', 'replace' );
 		}
-		$handle = 'mhmtemzilo-product-questions';
-		$asset  = MHMTEMZILO_DIR . '/build/admin/product-questions.asset.php';
+	}
+
+	/**
+	 * Ürün düzenleme ekranı mı.
+	 *
+	 * @param string $hook Ekran kancası.
+	 */
+	private static function on_product_screen( string $hook ): bool {
+		$screen = in_array( $hook, array( 'post.php', 'post-new.php' ), true ) && function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		return null !== $screen && 'product' === $screen->post_type;
+	}
+
+	/**
+	 * Sekmedeki bir düzenleyici, kayıtlı dosya olarak (satır içi veri yok).
+	 *
+	 * @param string $bundle `build/admin/<bundle>.js` paket adı.
+	 * @return string Paketin sürümü.
+	 */
+	private static function enqueue_editor( string $bundle ): string {
+		$handle = 'mhmtemzilo-' . $bundle;
+		$file   = 'build/admin/' . $bundle;
+		$asset  = MHMTEMZILO_DIR . '/' . $file . '.asset.php';
 		$meta   = is_readable( $asset ) ? require $asset : array();
 		$deps   = is_array( $meta ) && isset( $meta['dependencies'] ) && is_array( $meta['dependencies'] ) ? $meta['dependencies'] : array();
 		$deps   = array_values( array_unique( array_merge( $deps, array( 'wp-element', 'wp-i18n' ) ) ) );
 		$ver    = is_array( $meta ) && isset( $meta['version'] ) ? (string) $meta['version'] : MHMTEMZILO_VERSION;
-		wp_register_script( $handle, MHMTEMZILO_URL . 'build/admin/product-questions.js', $deps, $ver, true );
+		wp_register_script( $handle, MHMTEMZILO_URL . $file . '.js', $deps, $ver, true );
 		wp_set_script_translations( $handle, 'mhm-temzilo', MHMTEMZILO_DIR . '/languages' );
 		wp_enqueue_script( $handle );
+		return $ver;
 	}
 
 	/**
@@ -213,7 +272,7 @@ final class ProductTab {
 	 */
 	private static function render_customer_changes( Rules $rules ): void {
 		echo '<div class="options_group">';
-		echo '<p class="form-field"><strong>' . esc_html__( 'Customer changes', 'mhm-temzilo' ) . '</strong></p>';
+		echo '<p class="mhmtemzilo-group-title"><strong>' . esc_html__( 'Customer changes', 'mhm-temzilo' ) . '</strong></p>';
 		woocommerce_wp_select(
 			array(
 				'id'      => '_mhmappt_self_service',
@@ -271,11 +330,7 @@ final class ProductTab {
 	 * @param string $hook Ekran kancası (`admin_enqueue_scripts` argümanı).
 	 */
 	public static function enqueue_open_script( $hook ): void {
-		if ( ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) {
-			return;
-		}
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( null === $screen || 'product' !== $screen->post_type ) {
+		if ( ! self::on_product_screen( (string) $hook ) ) {
 			return;
 		}
 		wp_add_inline_script(
@@ -387,6 +442,16 @@ final class ProductTab {
 			}
 		}
 
+		// Çalışma saatleri: alan yoksa meta dokunulmaz; boş = genel saatler. Ham JSON `sanitize_text_field`'dan GEÇMEZ; yalnız doğrulanmış saatler yazılır.
+		if ( isset( $_POST['_mhmappt_hours_json'] ) ) {
+			$hours = OwnHours::fromField( wp_unslash( $_POST['_mhmappt_hours_json'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON; WeeklySchedule::validate() her saati yeniden kurar.
+			if ( is_wp_error( $hours ) ) {
+				$errors[] = self::hours_error( $hours );
+			} else {
+				$extra['hours'] = $hours;
+			}
+		}
+
 		if ( $errors ) {
 			if ( class_exists( 'WC_Admin_Meta_Boxes' ) ) {
 				foreach ( $errors as $e ) {
@@ -396,8 +461,15 @@ final class ProductTab {
 			return;
 		}
 
-		$capacity = '' === $cap ? 1 : (int) $cap;
-		$old_cap  = Capacity::forProduct( $post_id );
+		// Sabit fiyat kutuyu işaretler ve form onu geri gönderir: birden çok saat satan hizmette işaret kalkmalı, yoksa
+		// WooCommerce adedi 1'den büyük siparişi reddeder. En çok bir saatte mağazanın seçimine dokunulmaz.
+		if ( 'per_slot' === $pricing && $max_i > 1 ) {
+			$extra['sold_individually'] = false;
+		}
+
+		$capacity  = '' === $cap ? 1 : (int) $cap;
+		$old_cap   = Capacity::forProduct( $post_id );
+		$old_hours = OwnHours::of( $post_id );
 
 		self::commit(
 			$product,
@@ -417,6 +489,50 @@ final class ProductTab {
 			// Mevcut rezervasyonlara dokunulmaz; yalnız yöneticiyi uyarırız (ekran yenilenince bir kez gösterilir).
 			CapacityNotice::flag( ReservationRepository::slotsOverCapacity( $post_id, $capacity ) );
 		}
+		if ( OwnHours::of( $post_id ) !== $old_hours ) {
+			self::flag_outside_hours( $post_id );
+		}
+	}
+
+	/**
+	 * Saatleri değişen hizmetin yeni saatler dışında kalan randevularını uyarıya yazar; randevulara dokunulmaz. Ürün bu
+	 * noktada kaydedilmiştir: saat süzgecine bağlı bir kod hata atarsa uyarı "dışarıda yok" sayılır, hata günlüğe yazılır.
+	 *
+	 * @param int $post_id Ürün.
+	 */
+	private static function flag_outside_hours( int $post_id ): void {
+		$count = 0;
+		$times = array();
+		try {
+			foreach ( RestController::outside_hours( $post_id ) as $r ) {
+				++$count;
+				if ( $count <= HoursNotice::MAX_TIMES ) {
+					$times[] = Format::when( $r );
+				}
+			}
+		} catch ( \Throwable $e ) {
+			if ( function_exists( 'wc_get_logger' ) ) {
+				wc_get_logger()->error( sprintf( 'temzilo outside working hours, product #%d: %s: %s', $post_id, get_class( $e ), $e->getMessage() ), array( 'source' => 'mhm-temzilo' ) );
+			}
+			$count = 0;
+			$times = array();
+		}
+		HoursNotice::flag( $post_id, html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ), $count, $times );
+	}
+
+	/**
+	 * Saat alanının hatası, varsa gününün adıyla.
+	 *
+	 * @param \WP_Error $error Hata; günün hatası `day` verisini (0 = Pazartesi) taşır.
+	 */
+	private static function hours_error( \WP_Error $error ): string {
+		global $wp_locale;
+		$data = $error->get_error_data();
+		$name = is_array( $data ) && isset( $data['day'] )
+			? $wp_locale->get_weekday( ( (int) $data['day'] + 1 ) % 7 ) // WordPress haftası Pazarla (0) başlar.
+			: __( 'Working hours', 'mhm-temzilo' );
+		/* translators: 1: day of the week, or "Working hours"; 2: what is wrong, a full sentence. */
+		return sprintf( __( '%1$s: %2$s The Temzilo settings were not saved.', 'mhm-temzilo' ), $name, $error->get_error_message() );
 	}
 
 	/**
@@ -436,7 +552,7 @@ final class ProductTab {
 	 * Temzilo metalarını yazar (kaydetmez; değerler önceden doğrulanmış olmalı).
 	 *
 	 * `$v`: duration?:int (yoksa meta dokunulmaz), capacity?:int (yoksa meta dokunulmaz; 1–50'ye sıkıştırılır), min:int, max:int, pricing:'fixed'|'per_slot', location:string, lead:string, horizon:string,
-	 * policy:string, questions?:list (yoksa meta dokunulmaz), self_service?:''|'yes'|'no', cancel_cutoff?:string, reschedule_cutoff?:string (üçü yoksa meta dokunulmaz), sold_individually?:bool (verilmezse yalnız `fixed` iken true yapılır).
+	 * policy:string, questions?:list (yoksa meta dokunulmaz), hours?:array|null (yoksa meta dokunulmaz; null = genel saatler, meta silinir), self_service?:''|'yes'|'no', cancel_cutoff?:string, reschedule_cutoff?:string (üçü yoksa meta dokunulmaz), sold_individually?:bool (verilmezse yalnız `fixed` iken true yapılır).
 	 *
 	 * @param \WC_Product         $product Ürün.
 	 * @param array<string,mixed> $v       Değerler.
@@ -475,6 +591,11 @@ final class ProductTab {
 		if ( array_key_exists( 'questions', $v ) ) {
 			$product->update_meta_data( Questions::META, Questions::encode( (array) $v['questions'] ) );
 		}
+		if ( isset( $v['hours'] ) ) {
+			$product->update_meta_data( OwnHours::META, OwnHours::encode( $v['hours'] ) );
+		} elseif ( array_key_exists( 'hours', $v ) ) {
+			$product->delete_meta_data( OwnHours::META );
+		}
 		// Kendi kendine hizmet geçersiz kılmaları: anahtar verilmezse (sihirbaz) mevcut meta korunur; boş = genel kural.
 		if ( array_key_exists( 'self_service', $v ) ) {
 			$ss = (string) $v['self_service'];
@@ -499,8 +620,9 @@ final class ProductTab {
 	 */
 	private static function snapshot( \WC_Product $product ): array {
 		$out = array( 'sold_individually' => $product->get_sold_individually() ? '1' : '0' );
-		foreach ( array( 'enabled', 'duration', 'capacity', 'min_slots', 'max_slots', 'pricing', 'location', 'lead_hours', 'horizon_days', 'policy', 'self_service', 'cancel_cutoff_hours', 'reschedule_cutoff_hours', 'questions' ) as $k ) {
-			$out[ $k ] = (string) $product->get_meta( '_mhmappt_' . $k );
+		foreach ( array( 'enabled', 'duration', 'capacity', 'min_slots', 'max_slots', 'pricing', 'location', 'lead_hours', 'horizon_days', 'policy', 'self_service', 'cancel_cutoff_hours', 'reschedule_cutoff_hours', 'questions', 'hours' ) as $k ) {
+			$value     = $product->get_meta( '_mhmappt_' . $k );
+			$out[ $k ] = is_array( $value ) ? (string) wp_json_encode( $value ) : (string) $value; // İçe aktarma meta'yı dizi yazabilir.
 		}
 		return $out;
 	}

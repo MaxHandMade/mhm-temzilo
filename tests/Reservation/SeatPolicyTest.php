@@ -9,6 +9,8 @@
 
 namespace MhmTemzilo\Tests\Reservation;
 
+use MhmTemzilo\Availability\Calendars;
+use MhmTemzilo\Availability\HoursSource;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Availability\Units;
 use MhmTemzilo\Db\Schema;
@@ -16,8 +18,6 @@ use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SeatPolicy;
 use MhmTemzilo\Reservation\SlotTakenException;
-use MhmTemzilo\Schedule\ExceptionRepository;
-use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Tests\Support\CheckoutFixtures;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
 
@@ -53,6 +53,7 @@ class SeatPolicyTest extends TemziloTestCase {
 			array_merge(
 				array(
 					'product_id'    => $pid,
+					'calendars'     => array( 1 ),
 					'slots'         => array( self::utc( $slot ) ),
 					'duration'      => 30,
 					'status'        => 'confirmed',
@@ -215,7 +216,7 @@ class SeatPolicyTest extends TemziloTestCase {
 	}
 
 	/**
-	 * Paylaşılan ızgara (`SlotCalculator::gridStarts`) — UTC 'Y-m-d H:i:s'.
+	 * Paylaşılan ızgara (`OpenHours::starts`) — UTC 'Y-m-d H:i:s'.
 	 *
 	 * @param int    $duration Süre (dk).
 	 * @param string $date     Yerel Y-m-d.
@@ -223,7 +224,7 @@ class SeatPolicyTest extends TemziloTestCase {
 	 */
 	private static function grid( int $duration, string $date ): array {
 		$day = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date, wp_timezone() );
-		return array_map( static fn( \DateTimeImmutable $d ): string => $d->format( 'Y-m-d H:i:s' ), $day ? SlotCalculator::gridStarts( $duration, $day, WeeklySchedule::load(), ExceptionRepository::between( $date, $date ) ) : array() );
+		return array_map( static fn( \DateTimeImmutable $d ): string => $d->format( 'Y-m-d H:i:s' ), $day ? ( new HoursSource( $date, $date ) )->for( 0, Calendars::DEFAULT_ID )->starts( $duration, $day ) : array() );
 	}
 
 	public function test_off_grid_group_gets_no_joiners(): void {
@@ -237,10 +238,10 @@ class SeatPolicyTest extends TemziloTestCase {
 		$this->assertInstanceOf( \WC_Product::class, $product );
 		$product->update_meta_data( '_mhmappt_duration', '45' );
 		$product->save();
-		// Beklenti elle yazılmaz: tek ızgara kaynağı (SlotCalculator::gridStarts) müşteri adaylarıyla aynı olmalı ve 10:30'u içermemeli.
+		// Beklenti elle yazılmaz: tek ızgara kaynağı (OpenHours::starts) müşteri adaylarıyla aynı olmalı ve 10:30'u içermemeli.
 		$bp = BookableProduct::from( $product );
 		$this->assertNotNull( $bp );
-		$this->assertSame( self::grid( 45, '2026-11-18' ), array_map( static fn( array $s ): string => ( new \DateTimeImmutable( $s['start'] ) )->format( 'Y-m-d H:i:s' ), SlotCalculator::seatSlots( $bp, '2026-11-18' ) ), 'ızgara = müşteri adayları (ön süre dışındaki gün)' );
+		$this->assertSame( self::grid( 45, '2026-11-18' ), array_map( static fn( array $s ): string => ( new \DateTimeImmutable( $s['start'] ) )->format( 'Y-m-d H:i:s' ), SlotCalculator::seatSlots( $bp, array( Calendars::DEFAULT_ID ), '2026-11-18' ) ), 'ızgara = müşteri adayları (ön süre dışındaki gün)' );
 		$this->assertNotContains( '2026-11-17 07:30:00', self::grid( 45, '2026-11-17' ) );
 		$this->assertContains( '2026-11-18 07:45:00', self::grid( 45, '2026-11-18' ) );
 		$this->assertRefused( fn() => SeatPolicy::admit( 1, $pid, self::utc( '2026-11-17 07:30:00' ), self::units( '2026-11-17 07:30:00' ), 3 ), '2026-11-17 07:30:00' );

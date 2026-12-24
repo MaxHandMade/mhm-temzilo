@@ -109,10 +109,13 @@ export default function SetupChecklist() {
 	const checkout = checks.checkout || {};
 	const product = checks.product || {};
 	// Done hours row shows the week like the artboard ("Mon–Fri 09:00–17:00 · Sat–Sun closed").
-	const week =
-		hours.state === 'ok' && setup.schedule?.days?.length === 7
-			? hoursSummary( setup.schedule.days, dayNames( 'short' ) )
-			: '';
+	// With general hours empty and a service on its own hours, that week would read "closed" every day.
+	let week = '';
+	if ( hours.own_only ) {
+		week = __( 'Set per service', 'mhm-temzilo' );
+	} else if ( hours.state === 'ok' && setup.schedule?.days?.length === 7 ) {
+		week = hoursSummary( setup.schedule.days, dayNames( 'short' ) );
+	}
 
 	return (
 		<section

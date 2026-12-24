@@ -120,10 +120,15 @@ final class PaymentListener {
 					return;
 				}
 			}
-		} catch ( LockBusyException | \RuntimeException $e ) {
+		} catch ( \Throwable $e ) {
+			// Tek kalıcı durum: satır artık yok. Gerisi yeniden denenir, ödenmiş sipariş sessizce randevusuz kalmasın: kilit, veritabanı,
+			// saat süzgecinin hatası (gruba katılım denetimi sorar) ve `not_reclaimable` (satır kilitten önce değişti; sonraki deneme
+			// satırları yeniden okur ve gerekirse çakışmayı bildirir).
+			if ( $e instanceof \LogicException && 'mhmtemzilo_reservation_not_found' === $e->getMessage() ) {
+				self::log( $orderId, $e );
+				return;
+			}
 			self::retryLater( $orderId, $e );
-		} catch ( \LogicException $e ) {
-			self::log( $orderId, $e );
 		}
 	}
 

@@ -9,9 +9,12 @@
  *
  * Serileştirme (spec §15.1, §15.3, §15.8):
  * - YARATMA kararları (yeni sipariş, oturum supersede, kota) adlı MySQL kilitleriyle serileştirilir; sıra her zaman
- *   `{prefix}mhmtemzilo_sess_{hash}` → `{prefix}mhmtemzilo_ip_{hash}` → `{prefix}mhmtemzilo_order_{id}` (ad alanı sunucu geneli
- *   olduğundan tablo önekiyle; işlemden ÖNCE alınır, `finally` ile bırakılır). Kilit alınamaz/okunamazsa
- *   LockBusyException ("karar verilemedi").
+ *   `{prefix}mhmtemzilo_sess_{hash}` → `{prefix}mhmtemzilo_ip_{hash}` → `{prefix}mhmtemzilo_order_{id}` →
+ *   `{prefix}mhmtemzilo_res_{takvim}` (takvimler numara sırasıyla; ad alanı sunucu geneli olduğundan tablo önekiyle; işlemden
+ *   ÖNCE alınır, `finally` ile bırakılır). Kilit alınamaz/okunamazsa LockBusyException ("karar verilemedi").
+ * - Bir takvime birim EKLEMEK ve birimin SAHİBİNİ DEĞİŞTİRMEK o takvimin kilidini ister; hangi takvimlere dokunulacağı
+ *   kilitlerden önce okunur, kilitsiz kalan bir takvime yazmak gerekirse yazılmaz (LockBusyException, `assertLocked`).
+ *   Birim SİLMEK takvim kilidi istemez: siparişi bırakan yollar yalnız sipariş kilidiyle çalışır.
  * - Adlı kilit altındaki ARAMALAR (siparişin/oturumun satırları, kota sayımı) DÜZ okumadır: ikincil indekste 0 satıra
  *   `FOR UPDATE` boşluk kilidi alır; boşluk kilitleri birbiriyle uyumlu olduğundan ilgisiz müşterilerin eklemeleri
  *   birbirini bekler ve kilitlenir (1213). Anlık görüntü adlı kilitten SONRA başladığı için düz okuma günceldir.
@@ -28,6 +31,7 @@
 
 namespace MhmTemzilo\Reservation;
 
+use MhmTemzilo\Availability\BusyTimes;
 use MhmTemzilo\Availability\Units;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Notify\Contact;
@@ -106,30 +110,47 @@ final class ReservationRepository {
 	private static bool $in_tx = false;
 
 	/**
-	 * Dilimleri tek işlemde, hepsi ya da hiçbiri olarak alır. `session_hash` verilmişse AYNI işlemde oturumun diğer
-	 * siparişlerinin ödenmemiş satırları `superseded` olur; `held` alımda oturum ve IP kotası denetlenir.
+	 * Açık işlemin kilidini tuttuğu takvimler (`assertLocked`).
 	 *
-	 * @param array<string,mixed> $req product_id, product_name, variation_id, order_id, order_item_id,
+	 * @var array<int,true>
+	 */
+	private static array $locked = array();
+
+	/**
+	 * Dilimleri tek işlemde, hepsi ya da hiçbiri olarak alır. `session_hash` verilmişse AYNI işlemde oturumun diğer
+	 * siparişlerinin ödenmemiş satırları `superseded` olur; `held` alımda oturum ve IP kotası denetlenir. Dilimlerin hepsi
+	 * tek takvime gider: `calendars` sırasıyla, hepsini kabul eden ilk takvime.
+	 *
+	 * @param array<string,mixed> $req calendars (list<int>, zorunlu: aday takvimler, tercih sırasıyla),
+	 *                                 product_id, product_name, variation_id, order_id, order_item_id,
 	 *                                 slots (list<\DateTimeImmutable>), duration, buffer, status (held|confirmed),
 	 *                                 payment_state, hold_expires_at, customer {name,email,phone}, location, notify (vars. true),
 	 *                                 session_hash, ip_hash (32 hex ya da null), answers (cevap kopyası ya da null;
-	 *                                 yalnız `Schema::columnsReady()` iken yazılır).
+	 *                                 yalnız `Schema::columnsReady()` iken yazılır), purpose (customer|admin, vars. customer:
+	 *                                 meşgul saat süzgecine söylenir).
 	 * @return list<int> Yeni rezervasyon kimlikleri, dilim başlangıcına göre artan.
 	 * @throws SlotTakenException Bir birim dolu; hiçbir satır yazılmadı.
-	 * @throws LockBusyException Oturum/IP/sipariş kilidi alınamadı (→ 409 mhmtemzilo_busy).
+	 * @throws NotTogetherException Her dilim bir takvimde boş, hepsi birden hiçbirinde değil; hiçbir satır yazılmadı.
+	 * @throws LockBusyException Oturum/IP/sipariş/takvim kilidi alınamadı (→ 409 mhmtemzilo_busy).
 	 * @throws HoldQuotaException Kota aşıldı (→ 429 mhmtemzilo_hold_quota).
 	 */
 	public static function claim( array $req ): array {
 		$req     = self::normalize( $req );
 		$except  = (int) ( $req['order_id'] ?? 0 );
 		$exclude = self::sessionRowIds( $req, $except );
+		$offers  = self::offeredByAll( $req );
+		$placed  = null;
 		return self::transact(
-			static function () use ( $req, $except ): array {
+			static function () use ( $req, $except, $exclude, $offers, &$placed ): array {
 				self::sessionPhase( $req, $except );
-				return self::insertClaim( $req );
+				$placed = self::planClaim( $req, self::uniform( $req, $offers ), $offers, null, null, array(), $exclude );
+				return self::insertClaim( $req, $placed );
 			},
-			static fn( string $unit ): array => self::takenSlots( $req, $unit, $exclude ),
-			self::claimLocks( $req )
+			static function ( string $unit, int $calendar ) use ( $req, $exclude, &$placed ): array {
+				return self::takenSlots( $req, $placed, $unit, $calendar, $exclude );
+			},
+			self::claimLocks( $req ),
+			$req['calendars']
 		);
 	}
 
@@ -153,7 +174,8 @@ final class ReservationRepository {
 				return count( $rows );
 			},
 			static fn(): array => array(),
-			array( self::orderLock( $orderId ) )
+			array( self::orderLock( $orderId ) ),
+			array()
 		);
 	}
 
@@ -192,7 +214,8 @@ final class ReservationRepository {
 				return count( $rows );
 			},
 			static fn(): array => array(),
-			array( self::orderLock( $orderId ) )
+			array( self::orderLock( $orderId ) ),
+			array()
 		);
 	}
 
@@ -231,7 +254,9 @@ final class ReservationRepository {
 				self::guard( $wpdb->query( $wpdb->prepare( 'INSERT INTO %i (reservation_id, type, actor, data, created_at) SELECT r.id, %s, \'system\', \'{}\', %s FROM %i r WHERE r.id IN (' . implode( ',', array_fill( 0, count( $keep ), '%d' ) ) . ') AND NOT EXISTS (SELECT 1 FROM %i x WHERE x.reservation_id = r.id AND x.type = %s)', array_merge( array( $evt, self::ANONYMISED, Clock::now()->format( 'Y-m-d H:i:s' ), $res ), $keep, array( $evt, self::ANONYMISED ) ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
 				return count( $locked );
 			},
-			static fn(): array => array()
+			static fn(): array => array(),
+			array(),
+			array()
 		);
 	}
 
@@ -258,7 +283,9 @@ final class ReservationRepository {
 				self::guard( $wpdb->query( $wpdb->prepare( 'UPDATE %i SET customer_name = %s, customer_email = %s, customer_phone = %s WHERE id = %d', Schema::table( 'reservations' ), $now['name'], $now['email'], $now['phone'], $id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuza yazma; WordPress API'si yok.
 				return true;
 			},
-			static fn(): array => array()
+			static fn(): array => array(),
+			array(),
+			array()
 		);
 	}
 
@@ -270,21 +297,25 @@ final class ReservationRepository {
 	 * @param array<string,mixed> $req     `claim()` isteği (order_id bu siparişe zorlanır).
 	 * @return list<int> Yeni kimlikler.
 	 * @throws SlotTakenException Yeni dilimlerden biri dolu.
+	 * @throws NotTogetherException Dilimler birlikte tek takvime sığmıyor.
 	 * @throws LockBusyException Kilit alınamadı.
 	 * @throws HoldQuotaException Kota aşıldı.
 	 */
 	public static function replaceForOrder( int $orderId, array $req ): array {
 		$req     = self::normalize( array_merge( $req, array( 'order_id' => $orderId ) ) );
+		$known   = self::forOrder( $orderId );
 		$exclude = array_merge(
-			array_map( static fn( Reservation $r ): int => $r->id, self::forOrder( $orderId ) ),
+			array_map( static fn( Reservation $r ): int => $r->id, $known ),
 			self::sessionRowIds( $req, $orderId )
 		);
+		$offers  = self::offeredByAll( $req );
+		$placed  = null;
 		return self::transact(
-			static function () use ( $orderId, $req ): array {
+			static function () use ( $orderId, $req, $exclude, $offers, &$placed ): array {
 				self::sessionPhase( $req, $orderId );
 				$rows = self::lockOrder( $orderId, self::REPLACEABLE, true );
 				// Kabul, siparişin satırları silinmeden ÖNCE: aynı başlangıcın yeniden alımı kendi koltuğunu tanır (K5).
-				$plan = self::planClaim( $req, $orderId, self::carried( $rows ) );
+				$placed = self::planClaim( $req, self::uniform( $req, $offers ), $offers, $orderId, self::carried( $rows ), $rows, $exclude );
 				foreach ( $rows as $r ) {
 					self::deleteUnits( $r->id );
 					self::writeStatus(
@@ -301,10 +332,13 @@ final class ReservationRepository {
 						'replace'
 					);
 				}
-				return self::insertClaim( $req, $plan );
+				return self::insertClaim( $req, $placed );
 			},
-			static fn( string $unit ): array => self::takenSlots( $req, $unit, $exclude ),
-			self::claimLocks( $req )
+			static function ( string $unit, int $calendar ) use ( $req, $exclude, &$placed ): array {
+				return self::takenSlots( $req, $placed, $unit, $calendar, $exclude );
+			},
+			self::claimLocks( $req ),
+			array_merge( $req['calendars'], self::calendarsOf( $known ) )
 		);
 	}
 
@@ -312,9 +346,9 @@ final class ReservationRepository {
 	 * Order-pay alması (Store API `/checkout/{id}`, klasik form ve varsayılan olarak her diğer çağıran): supersede edilmiş
 	 * sipariş REDDEDİLİR (§15.3). Ayrıntı: claimOrder().
 	 *
-	 * @param int                                                         $orderId  Sipariş.
-	 * @param array<string,mixed>                                         $req      `claim()` isteği; `slots` = siparişin kayıtlı talebi.
-	 * @param callable(list<\DateTimeImmutable>):list<\DateTimeImmutable> $validate Yeni alma öncesi doğrulanmış dilimler.
+	 * @param int                                                                                                                 $orderId  Sipariş.
+	 * @param array<string,mixed>                                                                                                 $req      `claim()` isteği; `slots` = siparişin kayıtlı talebi.
+	 * @param callable(list<\DateTimeImmutable>,list<int>|null):array{slots:list<\DateTimeImmutable>,offers:array<int,list<int>>} $validate Yeni alma öncesi doğrulama (bkz. claimOrder()).
 	 * @return array{ids:list<int>,reused:bool}
 	 * @throws SlotTakenException Yeni dilimlerden biri dolu.
 	 * @throws LockBusyException Kilit alınamadı ya da işlem sonucu belirlenemedi.
@@ -331,9 +365,9 @@ final class ReservationRepository {
 	 * yeniden alınır (adet değişimi taslağın kendi satırlarını supersede etmiş olabilir). Yalnız CheckoutFlow, siparişi bu
 	 * istekte ana ödeme yolundan yakaladıysa çağırır. Ayrıntı: claimOrder().
 	 *
-	 * @param int                                                         $orderId  Sipariş.
-	 * @param array<string,mixed>                                         $req      `claim()` isteği; `slots` = siparişin kayıtlı talebi.
-	 * @param callable(list<\DateTimeImmutable>):list<\DateTimeImmutable> $validate Yeni alma öncesi doğrulanmış dilimler.
+	 * @param int                                                                                                                 $orderId  Sipariş.
+	 * @param array<string,mixed>                                                                                                 $req      `claim()` isteği; `slots` = siparişin kayıtlı talebi.
+	 * @param callable(list<\DateTimeImmutable>,list<int>|null):array{slots:list<\DateTimeImmutable>,offers:array<int,list<int>>} $validate Yeni alma öncesi doğrulama (bkz. claimOrder()).
 	 * @return array{ids:list<int>,reused:bool}
 	 * @throws SlotTakenException Yeni dilimlerden biri dolu.
 	 * @throws LockBusyException Kilit alınamadı ya da işlem sonucu belirlenemedi.
@@ -356,18 +390,22 @@ final class ReservationRepository {
 	 *    Yine yalnız order-pay'de: son kuşakta (en son oluşturma anındaki satırlar) `cancelled` satır varsa reddedilir
 	 *    (OrderCancelledException; yöneticinin iptal ettiği saat geri gelmez, final review F2). Etkin satır sayısı talebe
 	 *    eşitse dilimler canlı satırlardan alınır (yönetici saat değişimi bayat talebi ezmez, F1).
+	 *    Bu durumda takvim de canlı satırlarındır: her dilim kendi satırının takviminde kalır, `calendars` söz sahibi değildir.
 	 *    Her iki yolda: kilitli satırlardan biri `confirmed/paid` ise hiçbir şey yazılmaz, etkin satırlar döner (F13).
 	 * 3. Etkin satırlar istekle birebir aynıysa (ürün/varyasyon, dilimler, durum, ödeme durumu; `held` ise hepsinin süresi
-	 *    geçmemiş) yeniden kullanılır: `held` ise bitiş yenilenir ve `mhmtemzilo_hold_refreshed` COMMIT'ten sonra tetiklenir.
-	 * 4. Aksi hâlde `$validate( dilimler )` (takvim yeniden doğrulaması; istisnası işlemi geri alır) → oturum supersede + kota →
-	 *    siparişin held|confirmed|expired satırları `superseded` → yeni dilimler alınır.
+	 *    geçmemiş; ana ödeme yolunda takvimleri de adaylarda) yeniden kullanılır: `held` ise bitiş yenilenir ve
+	 *    `mhmtemzilo_hold_refreshed` COMMIT'ten sonra tetiklenir.
+	 * 4. Aksi hâlde `$validate( dilimler, takvimleri )` (çalışma saatleri yeniden doğrulanır; istisnası işlemi geri alır) →
+	 *    oturum supersede + kota → siparişin held|confirmed|expired satırları `superseded` → yeni dilimler alınır: dilimler
+	 *    satırlarının takviminde kalmıyorsa hepsi, hepsini kabul eden ilk adaya.
 	 *
-	 * @param int                                                         $orderId          Sipariş.
-	 * @param array<string,mixed>                                         $req              `claim()` isteği; `slots` = siparişin kayıtlı talebi.
-	 * @param callable(list<\DateTimeImmutable>):list<\DateTimeImmutable> $validate         Yeni alma öncesi doğrulanmış dilimler (yeniden kullanımda çağrılmaz).
-	 * @param bool                                                        $rejectSuperseded Order-pay yolu: supersede edilmiş siparişi reddet.
+	 * @param int                                                                                                                 $orderId          Sipariş.
+	 * @param array<string,mixed>                                                                                                 $req              `claim()` isteği; `slots` = siparişin kayıtlı talebi.
+	 * @param callable(list<\DateTimeImmutable>,list<int>|null):array{slots:list<\DateTimeImmutable>,offers:array<int,list<int>>} $validate         Yeni alma öncesi doğrulama: dilimler ve (sipariş satırları yerinde kalıyorsa) dilim başına takvim → artan dilimler ve takvim başına sunulan sıra numaraları (yeniden kullanımda çağrılmaz).
+	 * @param bool                                                                                                                $rejectSuperseded Order-pay yolu: supersede edilmiş siparişi reddet.
 	 * @return array{ids:list<int>,reused:bool} Etkin kimlikler; reused = mevcut tutma kullanıldı.
 	 * @throws SlotTakenException Yeni dilimlerden biri dolu; hiçbir şey değişmedi.
+	 * @throws NotTogetherException Dilimler birlikte tek takvime sığmıyor; hiçbir şey değişmedi.
 	 * @throws LockBusyException Kilit alınamadı ya da işlem sonucu belirlenemedi.
 	 * @throws HoldQuotaException Kota aşıldı.
 	 * @throws OrderSupersededException Order-pay yolunda siparişin son kuşağı supersede edilmiş.
@@ -375,12 +413,15 @@ final class ReservationRepository {
 	 */
 	private static function claimOrder( int $orderId, array $req, callable $validate, bool $rejectSuperseded ): array {
 		$req     = self::normalize( array_merge( $req, array( 'order_id' => $orderId ) ) );
+		$known   = self::forOrder( $orderId );
 		$exclude = array_merge(
-			array_map( static fn( Reservation $r ): int => $r->id, self::forOrder( $orderId ) ),
+			array_map( static fn( Reservation $r ): int => $r->id, $known ),
 			self::sessionRowIds( $req, $orderId )
 		);
+		$placed  = null;
+		$tried   = $req; // Çakışma iletisi, gerçekten denenen dilimleri anlatır.
 		return self::transact(
-			static function () use ( $orderId, $req, $validate, $rejectSuperseded ): array {
+			static function () use ( $orderId, $req, $exclude, $validate, $rejectSuperseded, &$placed, &$tried ): array {
 				$rows   = self::lockOrder( $orderId, self::STATUSES, true );
 				$active = array_values( array_filter( $rows, static fn( Reservation $r ): bool => in_array( $r->status, self::ACTIVE, true ) ) );
 				// Ödenmiş satır asla supersede edilmez (final review F13): bellekteki sipariş ağ geçidi geri çağrısından önce
@@ -405,12 +446,14 @@ final class ReservationRepository {
 				if ( $rejectSuperseded && self::latestGenerationCancelled( $rows ) ) {
 					throw new OrderCancelledException( (int) $orderId );
 				}
+				$assigned = null;
 				if ( $rejectSuperseded && $active && count( $active ) === count( $req['slots'] ) ) {
 					// Order-pay'de müşteri saat seçemez: canlı satırlar (yönetici saati değiştirmiş olabilir) bayat kayıtlı
 					// talepten önce gelir (final review F1). Karar kilit altında; eşzamanlı saat değişimi de görülür.
 					$req['slots'] = array_map( static fn( Reservation $r ): \DateTimeImmutable => $r->startsAt, $active );
+					$assigned     = array_map( static fn( Reservation $r ): int => $r->resourceId, $active );
 				}
-				if ( self::reusable( $active, $req ) ) {
+				if ( self::reusable( $active, $req, $rejectSuperseded ? null : $req['calendars'] ) ) {
 					self::refreshLocked( $orderId, $active, $req['status'], $req['hold_expires_at'] );
 					self::writeAnswers( $active, $req['answers'] );
 					return array(
@@ -418,10 +461,12 @@ final class ReservationRepository {
 						'reused' => true,
 					);
 				}
-				$req = self::normalize( array_merge( $req, array( 'slots' => $validate( $req['slots'] ) ) ) );
+				$valid = $validate( $req['slots'], $assigned );
+				$req   = self::normalize( array_merge( $req, array( 'slots' => $valid['slots'] ) ) );
+				$tried = $req;
 				self::sessionPhase( $req, $orderId );
 				// Kabul, siparişin satırları silinmeden ÖNCE (K5); yeniden ekleme mevcut kapasiteyi taşır (K4).
-				$plan = self::planClaim( $req, $orderId, self::carried( array_values( array_filter( $rows, static fn( Reservation $r ): bool => in_array( $r->status, self::REPLACEABLE, true ) ) ) ) );
+				$placed = self::planClaim( $req, null === $assigned ? self::uniform( $req, $valid['offers'] ) : array( $assigned ), $valid['offers'], $orderId, self::carried( array_values( array_filter( $rows, static fn( Reservation $r ): bool => in_array( $r->status, self::REPLACEABLE, true ) ) ) ), $rows, $exclude );
 				foreach ( $rows as $r ) {
 					if ( ! in_array( $r->status, self::REPLACEABLE, true ) ) {
 						continue;
@@ -442,12 +487,15 @@ final class ReservationRepository {
 					);
 				}
 				return array(
-					'ids'    => self::insertClaim( $req, $plan ),
+					'ids'    => self::insertClaim( $req, $placed ),
 					'reused' => false,
 				);
 			},
-			static fn( string $unit ): array => self::takenSlots( $req, $unit, $exclude ),
-			self::claimLocks( $req )
+			static function ( string $unit, int $calendar ) use ( $exclude, &$placed, &$tried ): array {
+				return self::takenSlots( $tried, $placed, $unit, $calendar, $exclude );
+			},
+			self::claimLocks( $req ),
+			array_merge( $req['calendars'], self::calendarsOf( $known ) )
 		);
 	}
 
@@ -470,7 +518,8 @@ final class ReservationRepository {
 		return self::transact(
 			static fn(): int => self::supersedeSessionRows( $hash, $exceptOrderId ),
 			static fn(): array => array(),
-			array( self::lockName( 'mhmtemzilo_sess_' . $hash ) )
+			array( self::lockName( 'mhmtemzilo_sess_' . $hash ) ),
+			array()
 		);
 	}
 
@@ -481,6 +530,9 @@ final class ReservationRepository {
 	 * `conflict` satır (ödendi ama saati alınamadı; birimi yok) da yeni saate taşınabilir (final review F3, spec §6.4
 	 * "yeni saat elle"): yeni saatin birimleri (süre + GÜNCEL ara) alınır ve satır `confirmed` olur (ödeme durumu korunur;
 	 * yalnız `refunded` ise `$repaid` yazılır; olay reason=admin_reschedule). Başka randevunun üstüne yazılmaz (1062 → SlotTakenException).
+	 *
+	 * Randevu takviminde kalır. Siparişin etkin satırlarının takvimleri de kilitlenir: kardeşlerin başlangıçları o kilitlerin
+	 * altında karşılaştırılır (`siblingStartsAt`).
 	 *
 	 * @param int                $id             Rezervasyon.
 	 * @param \DateTimeImmutable $newStartUtc    Yeni başlangıç.
@@ -496,12 +548,17 @@ final class ReservationRepository {
 	 * @return bool Uygulandı mı (false = bayat karar, hiçbir şey yazılmadı).
 	 * @throws SameOrderStartException Müşteri taşıması: kardeş randevu aynı başlangıçta.
 	 * @throws ChangesUsedException Müşteri taşıması: değişiklik hakkı bitti.
-	 * @throws SlotTakenException Yeni saat dolu.
+	 * @throws SlotTakenException Yeni saat dolu ya da takvim o saatte başka yerde meşgul.
+	 * @throws LockBusyException Takvim kilidi alınamadı ya da siparişe bu arada başka takvimde satır eklendi.
 	 * @throws \LogicException Rezervasyon yok ya da etkin değil.
 	 */
 	public static function reschedule( int $id, \DateTimeImmutable $newStartUtc, bool $countChange, bool $notify, ?int $expectSequence = null, string $by = 'admin', ?int $maxChanges = null, ?string $repaid = null ): bool {
 		$new_start = $newStartUtc->setTimezone( new \DateTimeZone( 'UTC' ) );
 		$buffer    = Rules::load()->bufferMin;
+		$row       = self::placeOf( $id );
+		if ( null === $row ) {
+			throw new \LogicException( 'mhmtemzilo_reservation_not_active' );
+		}
 		return self::transact(
 			static function () use ( $id, $new_start, $countChange, $notify, $expectSequence, $buffer, $by, $maxChanges, $repaid ): bool {
 				global $wpdb;
@@ -519,6 +576,9 @@ final class ReservationRepository {
 				// Hak kilit altında yeniden sayılır: izin denetimini aynı anda geçen iki istek sınırı aşamaz.
 				if ( 'customer' === $by && null !== $maxChanges && EventLog::customerChanges( $id ) >= $maxChanges ) {
 					throw new ChangesUsedException();
+				}
+				foreach ( self::activeCalendars( $r->orderId ) as $calendar ) {
+					self::assertLocked( $calendar ); // İlk okumadan sonra eklenmiş satır: başlangıcı kilidimizin altında değil.
 				}
 				if ( 'customer' === $by && self::siblingStartsAt( $r, $new_start ) ) {
 					throw new SameOrderStartException();
@@ -539,11 +599,15 @@ final class ReservationRepository {
 				}
 				$units = Units::span( $new_start, $minutes, 0 );
 				// Taşımada kabul (K4): kendi satırları sayılmaz, satırın `capacity`'si sınıra girer ve yeniden damgalanmaz.
-				$seat = SeatPolicy::admit( Units::RESOURCE_ID, $r->productId, $new_start, $units, $r->capacity, $id );
+				$seat = SeatPolicy::admit( $r->resourceId, $r->productId, $new_start, $units, $r->capacity, $id );
+				if ( self::isBusy( $r->productId, $r->resourceId, $new_start, $units, 'customer' === $by ? 'customer' : 'admin', array( $r ), array( $id ) ) ) {
+					$taken = new SlotTakenException( array( $new_start ) );
+					throw $taken;
+				}
 
 				self::deleteUnits( $id );
-				self::insertUnits( Units::RESOURCE_ID, $id, $units, $seat );
-				self::sweepStale( $units, array( $id ) );
+				self::insertUnits( $r->resourceId, $id, $units, $seat );
+				self::sweepStale( $r->resourceId, $units, array( $id ) );
 
 				$res = Schema::table( 'reservations' );
 				self::guard(
@@ -589,13 +653,64 @@ final class ReservationRepository {
 				return true;
 			},
 			static fn(): array => array( $new_start ),
-			array( self::resourceLock( Units::RESOURCE_ID ) )
+			array(),
+			array_merge( array( $row['calendar'] ), self::activeCalendars( $row['order_id'] ) )
 		);
 	}
 
 	/**
+	 * Satırın takvimi ve siparişi; kilitlerden ÖNCE okunur. İkisi de satır yazıldıktan sonra değişmez, bu yüzden bayatlamaz.
+	 *
+	 * @param int $id Rezervasyon.
+	 * @return array{calendar:int,order_id:?int}|null Satır yoksa null.
+	 * @throws \RuntimeException Veritabanı hatası.
+	 */
+	private static function placeOf( int $id ): ?array {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT resource_id, order_id FROM %i WHERE id = %d', Schema::table( 'reservations' ), $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; hangi kilidin alınacağı taze okumadan gelir.
+		if ( '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( 'mhmtemzilo_db_error: ' . esc_html( $wpdb->last_error ) );
+		}
+		return null === $row ? null : array(
+			'calendar' => (int) $row['resource_id'],
+			'order_id' => null === $row['order_id'] ? null : (int) $row['order_id'],
+		);
+	}
+
+	/**
+	 * Siparişin etkin satırlarının takvimleri (düz okuma): kilitlerden önce hangi kilitlerin alınacağı, kilitlerin altında
+	 * hepsinin alınmış olduğu.
+	 *
+	 * @param int|null $orderId Sipariş (null = siparişsiz randevu, kardeşi yok).
+	 * @return list<int>
+	 * @throws \RuntimeException Veritabanı hatası.
+	 */
+	private static function activeCalendars( ?int $orderId ): array {
+		global $wpdb;
+		if ( null === $orderId ) {
+			return array();
+		}
+		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT resource_id FROM %i WHERE order_id = %d AND FIND_IN_SET(status, %s) ORDER BY resource_id', Schema::table( 'reservations' ), $orderId, implode( ',', self::ACTIVE ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; hangi kilidin alınacağı taze okumadan gelir.
+		if ( '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( 'mhmtemzilo_db_error: ' . esc_html( $wpdb->last_error ) );
+		}
+		return array_map( 'intval', $ids );
+	}
+
+	/**
+	 * Satırların takvimleri.
+	 *
+	 * @param list<Reservation> $rows Satırlar.
+	 * @return list<int>
+	 */
+	private static function calendarsOf( array $rows ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		return array_map( static fn( Reservation $r ): int => $r->resourceId, $rows );
+	}
+
+	/**
 	 * Aynı siparişin DİĞER etkin satırlarından biri `$start`'ta başlıyor mu? Düz okuma (satır kilidi yok): başlangıç yazan her
-	 * yol kaynak kilidini alır; çağıran kaynak kilidini tutarken kardeşlerin başlangıçları değişemez (spec §3.2.4 adım 5).
+	 * yol satırın takvim kilidini alır; çağıran siparişin etkin satırlarının takvim kilitlerini tutarken kardeşlerin
+	 * başlangıçları değişemez. Kardeş hangi takvimde olursa olsun sayılır: müşteri aynı anda iki yerde olamaz.
 	 *
 	 * @param Reservation        $r     Taşınan rezervasyon.
 	 * @param \DateTimeImmutable $start Yeni başlangıç (UTC).
@@ -610,13 +725,23 @@ final class ReservationRepository {
 	}
 
 	/**
-	 * Tek satır bırakan yolların kilitleri. Mola devri birimin sahibini değiştirir: aynı saate o anda katılan başka müşteri
-	 * (birden çok koltuk) eski sahibe göre kabul edilmesin diye kaynak kilidi ister. Mola yoksa devir de yoktur.
+	 * Tek satır bırakan yolların kilitleyeceği takvim. Mola devri birimin sahibini değiştirir: aynı saate o anda katılan başka
+	 * müşteri (birden çok koltuk) eski sahibe göre kabul edilmesin diye satırın takvim kilidi istenir. Mola yoksa devir de
+	 * yoktur, takvim okunmaz.
 	 *
-	 * @return list<string>
+	 * @param int $id Bırakılacak rezervasyon.
+	 * @return list<int>
+	 * @throws \LogicException Rezervasyon yok.
 	 */
-	private static function handOverLocks(): array {
-		return Rules::load()->bufferMin > 0 ? array( self::resourceLock( Units::RESOURCE_ID ) ) : array();
+	private static function handOverCalendars( int $id ): array {
+		if ( Rules::load()->bufferMin <= 0 ) {
+			return array();
+		}
+		$row = self::placeOf( $id );
+		if ( null === $row ) {
+			throw new \LogicException( 'mhmtemzilo_reservation_not_found' );
+		}
+		return array( $row['calendar'] );
 	}
 
 	/**
@@ -625,6 +750,7 @@ final class ReservationRepository {
 	 * Siparişin tamamını bırakan yollar ve tembel süre dolumu (isteyen o birimi alıyor) çağırmaz.
 	 *
 	 * @param Reservation $freed Boşalan satır.
+	 * @throws LockBusyException Satırın takvim kilidi tutulmuyor (mola, kilit kararından sonra açılmış).
 	 */
 	private static function handOverBreak( Reservation $freed ): void {
 		global $wpdb;
@@ -641,8 +767,9 @@ final class ReservationRepository {
 		if ( null === $to || ! self::isOccupying( $to ) || $to->endsAt->getTimestamp() !== $plan['to']->endsAt->getTimestamp() ) {
 			return;
 		}
+		self::assertLocked( $freed->resourceId );
 		$in = implode( ',', array_fill( 0, count( $plan['units'] ), '%s' ) );
-		self::guard( $wpdb->query( $wpdb->prepare( "UPDATE %i SET reservation_id = %d WHERE resource_id = %d AND reservation_id = %d AND unit_start IN ({$in})", array_merge( array( Schema::table( 'occupancy' ), $to->id, Units::RESOURCE_ID, $freed->id ), $plan['units'] ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- `$in` yalnız yer tutucu; kendi doluluk tablomuza yazma, WordPress API'si yok.
+		self::guard( $wpdb->query( $wpdb->prepare( "UPDATE %i SET reservation_id = %d WHERE resource_id = %d AND reservation_id = %d AND unit_start IN ({$in})", array_merge( array( Schema::table( 'occupancy' ), $to->id, $freed->resourceId, $freed->id ), $plan['units'] ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- `$in` yalnız yer tutucu; kendi doluluk tablomuza yazma, WordPress API'si yok.
 	}
 
 	/**
@@ -695,7 +822,8 @@ final class ReservationRepository {
 				return true;
 			},
 			static fn(): array => array(),
-			in_array( $status, self::FREEING, true ) ? self::handOverLocks() : array()
+			array(),
+			in_array( $status, self::FREEING, true ) ? self::handOverCalendars( $id ) : array()
 		);
 	}
 
@@ -726,14 +854,16 @@ final class ReservationRepository {
 				return true;
 			},
 			static fn(): array => array(),
-			self::handOverLocks()
+			array(),
+			self::handOverCalendars( $id )
 		);
 	}
 
 	/**
 	 * Sipariş geneli, atomik yeniden alma (spec §6.4 "süre dolduktan sonra ödeme geldi"): verilen rezervasyonun
 	 * siparişindeki TÜM expired|conflict satırları kendi saatlerinde birimlerini geri alır ve `confirmed` olur — ya hepsi
-	 * ya hiçbiri. Siparişsiz satırda yalnız o satır. Sipariş kilidi + satır kilitleri altında.
+	 * ya hiçbiri. Siparişsiz satırda yalnız o satır. Her satır kendi takvimine döner. Sipariş kilidi + satırların takvim
+	 * kilitleri + satır kilitleri altında.
 	 *
 	 * @param int                 $id  Siparişin herhangi bir rezervasyonu.
 	 * @param array<string,mixed> $ctx notify, reason, payment_state (isteğe bağlı), buffer (dk; vars. Rules::bufferMin),
@@ -788,7 +918,7 @@ final class ReservationRepository {
 				// Taşımada kabul (K4; K5 muafiyeti YOK: koltuk bırakılmış): her satır kendi `capacity`'siyle, ürün kapasitesi
 				// yazma başına bir kez (D4). Ret → hiçbiri yazılmaz; çağıran `conflict` yazar (D5(b)).
 				$units   = array();
-				$all     = array();
+				$swept   = array();
 				$refused = array();
 				$current = array();
 				$stay    = array_values( array_filter( $rows, array( self::class, 'isOccupying' ) ) );
@@ -803,15 +933,16 @@ final class ReservationRepository {
 				foreach ( $targets as $r ) {
 					$span                       = $spans[ $r->id ];
 					$current[ $r->productId ] ??= Capacity::forProduct( $r->productId );
+					self::assertLocked( $r->resourceId ); // Ret de kilit altında görülen doluluktan gelir.
 					try {
-						$seat = SeatPolicy::admit( Units::RESOURCE_ID, $r->productId, $r->startsAt, $span, $r->capacity, $r->id, null, $current[ $r->productId ] );
+						$seat = SeatPolicy::admit( $r->resourceId, $r->productId, $r->startsAt, $span, $r->capacity, $r->id, null, $current[ $r->productId ] );
 					} catch ( SlotTakenException $e ) {
 						$refused = array_merge( $refused, $e->taken );
 						continue;
 					}
 					foreach ( $span as $u ) {
-						$units[] = array( $u, $r, $seat );
-						$all[]   = $u;
+						$units[]                   = array( $r->resourceId, $u, $r->id, $seat );
+						$swept[ $r->resourceId ][] = $u;
 					}
 				}
 				if ( $refused ) {
@@ -819,11 +950,8 @@ final class ReservationRepository {
 					$taken = new SlotTakenException( $refused );
 					throw $taken;
 				}
-				usort( $units, static fn( array $a, array $b ): int => $a[0] <=> $b[0] );
-				foreach ( $units as [ $u, $r, $seat ] ) {
-					self::insertUnits( Units::RESOURCE_ID, $r->id, array( $u ), $seat );
-				}
-				self::sweepStale( $all, array_map( static fn( Reservation $r ): int => $r->id, $targets ) );
+				self::insertSorted( $units );
+				self::sweepAll( $swept, array_map( static fn( Reservation $r ): int => $r->id, $targets ) );
 				$res = Schema::table( 'reservations' );
 				foreach ( $targets as $r ) {
 					// `.ics` sürümü: yeniden etkinleşen satırın sonraki REQUEST'i, daha önce gitmiş olabilecek CANCEL'dan
@@ -833,8 +961,9 @@ final class ReservationRepository {
 				}
 				return true;
 			},
-			static fn( string $unit ): array => self::takenFromSpans( array_map( null, array_map( static fn( Reservation $r ): \DateTimeImmutable => $r->startsAt, $for_err ), Breaks::spans( $for_err, $stayed, $buffer ) ), $unit, array_map( static fn( Reservation $r ): int => $r->id, $known ) ),
-			null === $orderId ? array( self::resourceLock( Units::RESOURCE_ID ) ) : array( self::orderLock( $orderId ), self::resourceLock( Units::RESOURCE_ID ) )
+			static fn( string $unit, int $calendar ): array => self::takenFromSpans( array_map( null, array_map( static fn( Reservation $r ): \DateTimeImmutable => $r->startsAt, $for_err ), Breaks::spans( $for_err, $stayed, $buffer ), self::calendarsOf( $for_err ) ), $unit, $calendar, array_map( static fn( Reservation $r ): int => $r->id, $known ) ),
+			null === $orderId ? array() : array( self::orderLock( $orderId ) ),
+			self::calendarsOf( $known )
 		);
 	}
 
@@ -887,7 +1016,9 @@ final class ReservationRepository {
 				self::guard( $wpdb->query( $wpdb->prepare( 'UPDATE %i SET sequence = sequence + 1 WHERE id = %d', $res, $id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
 				return self::lockById( $id );
 			},
-			static fn(): array => array()
+			static fn(): array => array(),
+			array(),
+			array()
 		);
 	}
 
@@ -1003,24 +1134,27 @@ final class ReservationRepository {
 				return count( $live );
 			},
 			static fn(): array => array(),
-			array( self::orderLock( $orderId ) )
+			array( self::orderLock( $orderId ) ),
+			array()
 		);
 	}
 
 	/**
 	 * Rezervasyon satırı olmayan doluluk birimlerini siler (süpürücü): alma sırasında kopan bağlantıdan kalırlar ve saati
 	 * süresiz dolu gösterirler. Satır ve birimleri aynı işlemde COMMIT'lendiği için süren bir alma ya bütün görünür ya da hiç;
-	 * yaş sınırı gerekmez. Yine de her kimlik kaynak kilidi altında yeniden denetlenir.
+	 * yaş sınırı gerekmez. Yine de her kimlik silinirken yeniden denetlenir, okunan satırların takvim kilitleri altında. Sınır bir
+	 * kimliğin iki takviminin arasına düşerse kimliğin birimleri yine hepsinden silinir, okunmayan takvimin kilidi alınmadan:
+	 * birim silmek kilit istemez, denetim ile silme de tek ifadededir.
 	 *
-	 * @param int $limit En çok bu kadar kimlik (kalanı sonraki tur).
+	 * @param int $limit En çok bu kadar kimlik + takvim (kalanı sonraki tur).
 	 * @return int Birimleri silinen kimlik sayısı.
 	 * @throws LockBusyException Kaynak kilidi alınamadı.
 	 * @throws \RuntimeException Veritabanı hatası.
 	 */
 	public static function dropOrphanUnits( int $limit = 200 ): int {
 		global $wpdb;
-		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT o.reservation_id FROM %i o LEFT JOIN %i r ON r.id = o.reservation_id WHERE r.id IS NULL ORDER BY o.reservation_id ASC LIMIT %d', Schema::table( 'occupancy' ), Schema::table( 'reservations' ), $limit ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımız; süpürücü (cron) taze durumu okumalı.
-		$ids = self::ids( $ids );
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT DISTINCT o.reservation_id, o.resource_id FROM %i o LEFT JOIN %i r ON r.id = o.reservation_id WHERE r.id IS NULL ORDER BY o.reservation_id ASC, o.resource_id ASC LIMIT %d', Schema::table( 'occupancy' ), Schema::table( 'reservations' ), $limit ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımız; süpürücü (cron) taze durumu okumalı.
+		$ids  = array_values( array_unique( self::ids( array_column( (array) $rows, 'reservation_id' ) ) ) );
 		if ( ! $ids ) {
 			return 0;
 		}
@@ -1037,7 +1171,8 @@ final class ReservationRepository {
 				return $n;
 			},
 			static fn(): array => array(),
-			array( self::resourceLock( Units::RESOURCE_ID ) )
+			array(),
+			self::ids( array_column( (array) $rows, 'resource_id' ) )
 		);
 	}
 
@@ -1090,12 +1225,12 @@ final class ReservationRepository {
 	}
 
 	/**
-	 * Dolu koltuk sayısı: (ürün, başlangıç) grubu başına, sayılan durumdaki rezervasyonlar (`held` yalnız süresi dolmamışsa).
+	 * Dolu koltuk sayısı: (ürün, başlangıç, takvim) grubu başına, sayılan durumdaki rezervasyonlar (`held` yalnız süresi dolmamışsa).
 	 * Yönetim listesi sayfanın gruplarını TEK sorguyla sorar (N+1 yok).
 	 *
-	 * @param list<array{0:int,1:\DateTimeImmutable}> $groups   [ürün, başlangıç] çiftleri.
-	 * @param list<string>                            $statuses Sayılan durumlar.
-	 * @return array<string,array{booked:int,capacity:int}> "ürün|Y-m-d H:i:s (UTC)" → dolu koltuk ve gruptaki `capacity` anlık görüntülerinin en küçüğü (K4 etkin kapasitenin grup tarafı).
+	 * @param list<array{0:int,1:\DateTimeImmutable,2:int}> $groups   [ürün, başlangıç, takvim] üçlüleri.
+	 * @param list<string>                                  $statuses Sayılan durumlar.
+	 * @return array<string,array{booked:int,capacity:int}> "ürün|Y-m-d H:i:s (UTC)|takvim" → dolu koltuk ve gruptaki `capacity` anlık görüntülerinin en küçüğü (K4 etkin kapasitenin grup tarafı).
 	 */
 	public static function seatsBooked( array $groups, array $statuses = array( 'held', 'confirmed', 'completed', 'no_show' ) ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		global $wpdb;
@@ -1113,7 +1248,7 @@ final class ReservationRepository {
 		// (en küçük/en büyük başlangıç) dizinden daraltır, küme kesin süzgeçtir.
 		$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi tablomuz; güncel doluluk gerekir.
 			$wpdb->prepare(
-				"SELECT product_id, starts_at, COUNT(*) AS n, MIN(capacity) AS cap FROM %i WHERE FIND_IN_SET(status, %s) AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) AND starts_at BETWEEN %s AND %s AND FIND_IN_SET(product_id, %s) AND FIND_IN_SET(starts_at, %s) GROUP BY product_id, starts_at",
+				"SELECT product_id, starts_at, resource_id, COUNT(*) AS n, MIN(capacity) AS cap FROM %i WHERE FIND_IN_SET(status, %s) AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) AND starts_at BETWEEN %s AND %s AND FIND_IN_SET(product_id, %s) AND FIND_IN_SET(starts_at, %s) GROUP BY product_id, starts_at, resource_id",
 				$res,
 				implode( ',', $statuses ),
 				$now,
@@ -1126,7 +1261,7 @@ final class ReservationRepository {
 		);
 		$out  = array();
 		foreach ( (array) $rows as $r ) {
-			$out[ (int) $r['product_id'] . '|' . $r['starts_at'] ] = array(
+			$out[ (int) $r['product_id'] . '|' . $r['starts_at'] . '|' . (int) $r['resource_id'] ] = array(
 				'booked'   => (int) $r['n'],
 				'capacity' => max( 1, (int) $r['cap'] ),
 			);
@@ -1136,7 +1271,7 @@ final class ReservationRepository {
 
 	/**
 	 * Ürünün, şimdiden sonraki saatlerinden kaçının dolu koltuğu `$capacity`'yi aşıyor (kapasite düşürme uyarısı).
-	 * Yalnız etkin rezervasyonlar (`held` süresi dolmamış, `confirmed`) sayılır.
+	 * Yalnız etkin rezervasyonlar (`held` süresi dolmamış, `confirmed`) sayılır; her takvim ayrı sayılır.
 	 *
 	 * @param int $productId Ürün (ebeveyn).
 	 * @param int $capacity  Yeni kapasite.
@@ -1147,7 +1282,7 @@ final class ReservationRepository {
 		$now = Clock::now()->setTimezone( new \DateTimeZone( 'UTC' ) )->format( self::FMT );
 		return (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi tablomuz; güncel doluluk gerekir.
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM ( SELECT starts_at FROM %i WHERE product_id = %d AND FIND_IN_SET(status, %s) AND starts_at >= %s AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) GROUP BY starts_at HAVING COUNT(*) > %d ) AS over_capacity",
+				"SELECT COUNT(*) FROM ( SELECT starts_at FROM %i WHERE product_id = %d AND FIND_IN_SET(status, %s) AND starts_at >= %s AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) GROUP BY starts_at, resource_id HAVING COUNT(*) > %d ) AS over_capacity",
 				$res,
 				$productId,
 				implode( ',', self::ACTIVE ),
@@ -1233,18 +1368,20 @@ final class ReservationRepository {
 	 * @param int                     $limit      Sayfa boyu.
 	 * @param \DateTimeImmutable|null $afterStart Önceki sayfanın son başlangıcı (null = ilk sayfa).
 	 * @param int                     $afterId    Önceki sayfanın son kimliği.
+	 * @param int|null                $productId  Yalnız bu ebeveyn ürünün randevuları (null = hepsi).
 	 * @return list<Reservation>
 	 */
-	public static function upcomingActive( int $limit = 500, ?\DateTimeImmutable $afterStart = null, int $afterId = 0 ): array {
+	public static function upcomingActive( int $limit = 500, ?\DateTimeImmutable $afterStart = null, int $afterId = 0, ?int $productId = null ): array {
 		global $wpdb;
-		$res    = Schema::table( 'reservations' );
-		$now    = Clock::now()->setTimezone( new \DateTimeZone( 'UTC' ) )->format( self::FMT );
-		$active = implode( ',', self::ACTIVE );
+		$res     = Schema::table( 'reservations' );
+		$now     = Clock::now()->setTimezone( new \DateTimeZone( 'UTC' ) )->format( self::FMT );
+		$active  = implode( ',', self::ACTIVE );
+		$product = $productId ?? 0; // 0 = bütün ürünler.
 		if ( null === $afterStart ) {
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE FIND_IN_SET(status, %s) AND starts_at >= %s AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) ORDER BY starts_at ASC, id ASC LIMIT %d", $res, $active, $now, $now, max( 1, $limit ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE FIND_IN_SET(status, %s) AND starts_at >= %s AND ( 0 = %d OR product_id = %d ) AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) ORDER BY starts_at ASC, id ASC LIMIT %d", $res, $active, $now, $product, $product, $now, max( 1, $limit ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
 		} else {
 			$after = $afterStart->setTimezone( new \DateTimeZone( 'UTC' ) )->format( self::FMT );
-			$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE FIND_IN_SET(status, %s) AND starts_at >= %s AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) AND ( starts_at > %s OR ( starts_at = %s AND id > %d ) ) ORDER BY starts_at ASC, id ASC LIMIT %d", $res, $active, $now, $now, $after, $after, $afterId, max( 1, $limit ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
+			$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE FIND_IN_SET(status, %s) AND starts_at >= %s AND ( 0 = %d OR product_id = %d ) AND NOT ( status = 'held' AND hold_expires_at IS NOT NULL AND hold_expires_at <= %s ) AND ( starts_at > %s OR ( starts_at = %s AND id > %d ) ) ORDER BY starts_at ASC, id ASC LIMIT %d", $res, $active, $now, $product, $product, $now, $after, $after, $afterId, max( 1, $limit ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
 		}
 		return self::hydrate( $rows );
 	}
@@ -1252,16 +1389,20 @@ final class ReservationRepository {
 	// ----------------------------------------------------------------- iç işleyiş
 
 	/**
-	 * İşlem çerçevesi: adlı kilitler (verilen sırayla) → START TRANSACTION → iş → COMMIT; çakışmada ROLLBACK. 1213/1205'te
+	 * İşlem çerçevesi: adlı kilitler (verilen sırayla, sonra takvimler) → START TRANSACTION → iş → COMMIT; çakışmada ROLLBACK. 1213/1205'te
 	 * TÜM iş (supersede/kaldırma dahil) bir kez baştan koşar; kilitler denemeler boyunca tutulur ve `finally`de ters
 	 * sırayla bırakılır. Her ROLLBACK'in sonucu denetlenir: başarısızsa yeniden deneme yapılmaz, bağlantı atılır ve
 	 * LockBusyException (rollback()). Hata gösterimi işlem süresince bastırılır ve önceki hâline döndürülür. Olaylar yalnız COMMIT
 	 * başarılıysa, kilitler ve bastırma geri alındıktan sonra tetiklenir.
 	 *
+	 * Takvim kilitleri HER ZAMAN sondadır ve artan numarayla alınır (oturum → IP → sipariş → takvimler): iki yazma birbirini
+	 * ters sırayla bekleyemez. Hepsi tek bekleme süresini paylaşır; aday sayısı müşterinin bekleyişini uzatmaz.
+	 *
 	 * @template T
-	 * @param callable():T                              $work  İşlem içi iş.
-	 * @param callable(string):list<\DateTimeImmutable> $taken Çakışan birimden dolu dilim listesini üretir (ROLLBACK sonrası).
-	 * @param list<string>                              $locks Adlı kilitler, alınma sırasıyla.
+	 * @param callable():T                                  $work      İşlem içi iş.
+	 * @param callable(string,int):list<\DateTimeImmutable> $taken     Çakışan birim ve takviminden dolu dilim listesini üretir (ROLLBACK sonrası).
+	 * @param list<string>                                  $locks     Adlı kilitler, alınma sırasıyla.
+	 * @param array<int>                                    $calendars Birim eklenecek ya da sahibi değişecek takvimler (yinelenebilir, sırasız).
 	 * @return T
 	 * @throws SlotTakenException Birim çakışması (1062).
 	 * @throws LockBusyException Adlı kilit alınamadı/okunamadı, iki kez 1213/1205 ya da ROLLBACK başarısız.
@@ -1269,7 +1410,7 @@ final class ReservationRepository {
 	 * @throws \RuntimeException İşlem açılamadı, bağlantı değişti ya da COMMIT başarısız.
 	 * @throws \Throwable İş içinden gelen diğer hatalar (ROLLBACK sonrası yeniden atılır).
 	 */
-	private static function transact( callable $work, callable $taken, array $locks = array() ) { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+	private static function transact( callable $work, callable $taken, array $locks, array $calendars ) { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		global $wpdb;
 		if ( self::$in_tx ) {
 			throw new \LogicException( 'mhmtemzilo_nested_transaction' );
@@ -1285,8 +1426,18 @@ final class ReservationRepository {
 				throw new \RuntimeException( 'mhmtemzilo_connection_lost' );
 			}
 			foreach ( $locks as $name ) {
-				self::acquire( $name );
+				self::acquire( $name, self::lockTimeout() );
 				$acquired[] = $name;
+			}
+			$calendars = array_unique( $calendars );
+			sort( $calendars );
+			$budget = $calendars ? self::lockTimeout() : 0;
+			$since  = hrtime( true );
+			foreach ( $calendars as $calendar ) {
+				// Kalan süre yukarı yuvarlanır: ilk kilit tam süreyi bekler, toplam en çok bir saniye aşar.
+				self::acquire( self::resourceLock( $calendar ), (int) ceil( max( 0, $budget - ( hrtime( true ) - $since ) / 1e9 ) ) );
+				$acquired[]                = self::resourceLock( $calendar );
+				self::$locked[ $calendar ] = true;
 			}
 			for ( $attempt = 1; ; $attempt++ ) {
 				self::$pending = array();
@@ -1313,7 +1464,7 @@ final class ReservationRepository {
 						// Kilitlenme/kilit bekleme iki kez: karar verilemedi (409), "saat dolu" DEĞİL.
 						throw new LockBusyException( self::ER_DEADLOCK === $c->errno ? 'innodb_deadlock' : 'innodb_lock_wait' );
 					}
-					$slots = $taken( $c->unit );
+					$slots = $taken( $c->unit, $c->calendar );
 					if ( ! $slots ) {
 						throw new \RuntimeException( 'mhmtemzilo_unexpected_conflict' );
 					}
@@ -1327,7 +1478,8 @@ final class ReservationRepository {
 			foreach ( array_reverse( $acquired ) as $name ) {
 				$wpdb->query( $wpdb->prepare( 'DO RELEASE_LOCK(%s)', $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- işlem/adlandırılmış kilit denetimi; WordPress API'si yok.
 			}
-			self::$in_tx = false;
+			self::$locked = array();
+			self::$in_tx  = false;
 			$wpdb->suppress_errors( $suppress );
 		}
 
@@ -1341,25 +1493,45 @@ final class ReservationRepository {
 	 * Adlı kilidi alır. 1 = alındı; 0 (zaman aşımı), NULL ya da hata (ör. 3058 kullanıcı kilidi kilitlenmesi) = karar
 	 * verilemedi → LockBusyException. Asla "boş" sayılmaz.
 	 *
-	 * @param string $name Kilit adı (≤ 64 karakter).
+	 * @param string $name    Kilit adı (≤ 64 karakter).
+	 * @param int    $timeout En çok bekleme (sn).
 	 * @throws LockBusyException Alınamadı.
 	 */
-	private static function acquire( string $name ): void {
+	private static function acquire( string $name, int $timeout ): void {
 		global $wpdb;
-		/**
-		 * Adlı kilit bekleme süresi (saniye, 0–60). Varsayılan 10 (spec §15.1).
-		 *
-		 * @param int $seconds Saniye.
-		 */
-		$timeout = max( 0, min( 60, (int) apply_filters( 'mhmtemzilo_lock_timeout', self::LOCK_TIMEOUT ) ) );
-		$got     = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $name, $timeout ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- işlem/adlandırılmış kilit denetimi; WordPress API'si yok.
+		$got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $name, $timeout ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- işlem/adlandırılmış kilit denetimi; WordPress API'si yok.
 		if ( '' !== $wpdb->last_error || '1' !== (string) $got ) {
 			throw new LockBusyException( esc_html( $name ) );
 		}
 	}
 
 	/**
-	 * Alma/değiştirme kilitleri, sabit sırayla: oturum → IP → sipariş.
+	 * Adlı kilit bekleme süresi (sn).
+	 */
+	private static function lockTimeout(): int {
+		/**
+		 * Adlı kilit bekleme süresi (saniye, 0–60). Varsayılan 10 (spec §15.1). Takvim kilitleri bu süreyi paylaşır.
+		 *
+		 * @param int $seconds Saniye.
+		 */
+		return max( 0, min( 60, (int) apply_filters( 'mhmtemzilo_lock_timeout', self::LOCK_TIMEOUT ) ) );
+	}
+
+	/**
+	 * Takvimin kilidi bu işlemde tutuluyor mu? Kilitlenecek takvimler kilitlerden önce okunur; o okumayla kilit arasında
+	 * beliren satır başka takvimdeyse karar verilemez: yazılmaz, çağıran "yeniden dene" der.
+	 *
+	 * @param int $calendar Takvim.
+	 * @throws LockBusyException Tutulmuyor.
+	 */
+	private static function assertLocked( int $calendar ): void {
+		if ( ! isset( self::$locked[ $calendar ] ) ) {
+			throw new LockBusyException( esc_html( self::resourceLock( $calendar ) ) );
+		}
+	}
+
+	/**
+	 * Alma/değiştirme kilitleri, sabit sırayla: oturum → IP → sipariş. Takvim kilitlerini `transact` ekler.
 	 *
 	 * @param array<string,mixed> $req Normalleştirilmiş istek.
 	 * @return list<string>
@@ -1375,16 +1547,14 @@ final class ReservationRepository {
 		if ( null !== $req['order_id'] ) {
 			$locks[] = self::orderLock( (int) $req['order_id'] );
 		}
-		// K1: kaynak kilidi HER ZAMAN son (oturum → IP → sipariş → kaynak); `insertClaim` aynı kaynağa yazar (R14).
-		$locks[] = self::resourceLock( Units::RESOURCE_ID );
 		return $locks;
 	}
 
 	/**
-	 * Kaynak kilidinin adı (K1): birim yazan her yol, işlemden ÖNCE ve diğer kilitlerden SONRA alır; böylece farklı oturumlar
-	 * aynı dilimde yarışamaz (çok koltuklu kapasite bunun üstüne kurulur).
+	 * Takvim kilidinin adı (K1): birim ekleyen ya da sahibini değiştiren her yol, işlemden ÖNCE ve diğer
+	 * kilitlerden SONRA alır; böylece farklı oturumlar aynı dilimde yarışamaz (çok koltuklu kapasite bunun üstüne kurulur).
 	 *
-	 * @param int $resourceId Kaynak.
+	 * @param int $resourceId Takvim.
 	 */
 	private static function resourceLock( int $resourceId ): string {
 		return self::lockName( 'mhmtemzilo_res_' . $resourceId );
@@ -1526,12 +1696,14 @@ final class ReservationRepository {
 
 	/**
 	 * Kilitli etkin satırlar istekle birebir aynı mı (yeniden kullanım şartı): aynı sayı, ürün/varyasyon, dilim, durum ve
-	 * ödeme durumu; hedef `held` ise her satırın süresi geçmemiş olmalı (geçmişse takım yeniden alınır).
+	 * ödeme durumu; hedef `held` ise her satırın süresi geçmemiş olmalı (geçmişse takım yeniden alınır). Ana ödeme yolunda
+	 * satırların takvimi hâlâ adaylarda olmalı: müşteri seçimini değiştirdiyse yeni alma gerekir.
 	 *
 	 * @param list<Reservation>   $active Kilitli etkin satırlar (başlangıca göre artan).
 	 * @param array<string,mixed> $req    Normalleştirilmiş istek.
+	 * @param list<int>|null      $among  Adaylar (null = takvime bakılmaz: order-pay).
 	 */
-	private static function reusable( array $active, array $req ): bool { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+	private static function reusable( array $active, array $req, ?array $among ): bool { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		if ( ! $active || count( $active ) !== count( $req['slots'] ) ) {
 			return false;
 		}
@@ -1539,7 +1711,8 @@ final class ReservationRepository {
 		foreach ( $active as $i => $r ) {
 			if ( $r->productId !== $req['product_id'] || $r->variationId !== $req['variation_id']
 				|| $r->startsAt->getTimestamp() !== $req['slots'][ $i ]->getTimestamp()
-				|| $r->status !== $req['status'] || $r->paymentState !== $req['payment_state'] ) {
+				|| $r->status !== $req['status'] || $r->paymentState !== $req['payment_state']
+				|| ( null !== $among && ! in_array( $r->resourceId, $among, true ) ) ) {
 				return false;
 			}
 			if ( 'held' === $r->status && ( null === $r->holdExpiresAt || $r->holdExpiresAt <= $now ) ) {
@@ -1723,38 +1896,138 @@ final class ReservationRepository {
 	}
 
 	/**
-	 * İşlem içinde, kaynak kilidi altında: her dilimin kabulü (SeatPolicy) — koltuk ve damgalanacak kapasite. Ürün kapasitesi
-	 * bu yazmada BİR kez okunur (D4). Reddedilen dilimler toplanır; biri bile varsa hiçbir şey yazılmadan SlotTakenException.
+	 * Her aday her dilimi sunuyor (çalışma saatini çağıran denetlemiştir: yönetici).
 	 *
-	 * @param array<string,mixed> $req         Normalleştirilmiş istek.
-	 * @param int|null            $sameOrderId Aynı işlemde satırları yerine yenisi yazılan sipariş (K5; null = yeni alma).
-	 * @param int|null            $carry       Yeniden eklemede taşınan kapasite (K4; null = yeni katılım, etkin kapasite damgalanır).
-	 * @return list<array{seat:int,capacity:int}> Dilim sırasıyla.
-	 * @throws SlotTakenException Bir ya da daha çok dilim dolu.
+	 * @param array<string,mixed> $req Normalleştirilmiş istek.
+	 * @return array<int,list<int>> Takvim → sunduğu dilimlerin sıra numaraları.
 	 */
-	private static function planClaim( array $req, ?int $sameOrderId, ?int $carry ): array {
-		$current = Capacity::forProduct( $req['product_id'] );
-		$plan    = array();
-		$refused = array();
-		$spans   = Units::runs( $req['slots'], $req['duration'], $req['buffer'] );
-		foreach ( $req['slots'] as $i => $slot ) {
-			try {
-				$p = SeatPolicy::place( Units::RESOURCE_ID, $req['product_id'], $slot, $spans[ $i ], $carry ?? $current, null, $sameOrderId, $current );
-			} catch ( SlotTakenException $e ) {
-				$refused = array_merge( $refused, $e->taken );
-				continue;
+	private static function offeredByAll( array $req ): array {
+		return array_fill_keys( $req['calendars'], array_keys( $req['slots'] ) );
+	}
+
+	/**
+	 * Yeni almanın denenecek yerleşimleri: bütün dilimleri sunan her aday için hepsi o takvimde, adayların sırasıyla.
+	 *
+	 * @param array<string,mixed>  $req    Normalleştirilmiş istek.
+	 * @param array<int,list<int>> $offers Takvim → sunduğu dilimlerin sıra numaraları.
+	 * @return list<list<int>> Dilim başına takvim listeleri.
+	 */
+	private static function uniform( array $req, array $offers ): array {
+		$count = count( $req['slots'] );
+		$out   = array();
+		foreach ( $req['calendars'] as $calendar ) {
+			if ( count( $offers[ $calendar ] ?? array() ) === $count ) {
+				$out[] = array_fill( 0, $count, $calendar );
 			}
-			$plan[] = array(
-				'seat'     => $p['seat'],
-				'capacity' => null !== $carry && ! $p['exempt'] ? $carry : $p['stamp'],
-			);
 		}
-		if ( $refused ) {
-			// İleti sabit kod (`mhmtemzilo_slot_taken`); taşınan veri DateTimeImmutable listesidir, metin değil.
-			$taken = new SlotTakenException( $refused );
-			throw $taken;
+		return $out;
+	}
+
+	/**
+	 * İşlem içinde, takvim kilitleri altında: verilen yerleşimlerden her dilimi kabul eden (SeatPolicy, sonra `isBusy`) İLKİ, dilim
+	 * başına koltuk ve damgalanacak kapasiteyle. Ürün kapasitesi bu yazmada BİR kez okunur (D4). Hiçbiri kabul etmezse hiçbir şey yazılmadan:
+	 * her dilim onu sunan bir takvimde tek başına boşsa NotTogetherException; değilse SlotTakenException, en az reddi olan
+	 * yerleşimin dolu dilimleriyle (denenecek yerleşim yoksa hiçbir takvimde boş olmayanlarla).
+	 *
+	 * @param array<string,mixed>  $req         Normalleştirilmiş istek.
+	 * @param list<list<int>>      $assignments Denenecek yerleşimler: dilim başına takvim.
+	 * @param array<int,list<int>> $offers      Takvim → sunduğu dilimlerin sıra numaraları.
+	 * @param int|null             $sameOrderId Aynı işlemde satırları yerine yenisi yazılan sipariş (K5; null = yeni alma).
+	 * @param int|null             $carry       Yeniden eklemede taşınan kapasite (K4; null = yeni katılım, etkin kapasite damgalanır).
+	 * @param list<Reservation>    $own         Siparişin kilitli satırları: hâlâ tuttukları saat meşgul mü diye sorulmaz.
+	 * @param list<int>            $exclude     Soranın kendi randevuları (siparişin satırları, oturumun yerine geçilecek taslakları).
+	 * @return array{assignment:list<int>,plan:list<array{seat:int,capacity:int}>} Dilim sırasıyla.
+	 * @throws SlotTakenException Bir ya da daha çok dilim dolu.
+	 * @throws NotTogetherException Dilimler tek tek boş, birlikte değil.
+	 */
+	private static function planClaim( array $req, array $assignments, array $offers, ?int $sameOrderId, ?int $carry, array $own, array $exclude ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$current = Capacity::forProduct( $req['product_id'] );
+		// Tek takvimlik yerleşimlerin hepsinde dilimlerin süresi aynıdır; satır satır yerleşim zaten tektir.
+		$spans = Units::runs( $req['slots'], $req['duration'], $req['buffer'], $assignments[0] ?? array_fill( 0, count( $req['slots'] ), 0 ) );
+		// Kilitlerden sonra yeniden okunan satırlar da soranındır.
+		$exclude = array_merge( $exclude, array_map( static fn( Reservation $r ): int => $r->id, $own ) );
+		$known   = array();
+		$place   = static function ( int $i, int $calendar ) use ( $req, $spans, $current, $sameOrderId, $carry, $own, $exclude, &$known ): ?array {
+			$key = $i . '|' . $calendar;
+			if ( ! array_key_exists( $key, $known ) ) {
+				self::assertLocked( $calendar ); // Ret de kilit altında görülen doluluktan gelir.
+				try {
+					$p             = SeatPolicy::place( $calendar, $req['product_id'], $req['slots'][ $i ], $spans[ $i ], $carry ?? $current, null, $sameOrderId, $current );
+					$known[ $key ] = array(
+						'seat'     => $p['seat'],
+						'capacity' => null !== $carry && ! $p['exempt'] ? $carry : $p['stamp'],
+					);
+				} catch ( SlotTakenException $e ) {
+					$known[ $key ] = null;
+				}
+				if ( null !== $known[ $key ] && self::isBusy( $req['product_id'], $calendar, $req['slots'][ $i ], $spans[ $i ], $req['purpose'], $own, $exclude ) ) {
+					$known[ $key ] = null;
+				}
+			}
+			return $known[ $key ];
+		};
+		$least   = null;
+		foreach ( $assignments as $assignment ) {
+			$plan    = array();
+			$refused = array();
+			foreach ( $assignment as $i => $calendar ) {
+				$seat = $place( $i, $calendar );
+				if ( null === $seat ) {
+					$refused[] = $req['slots'][ $i ];
+				} else {
+					$plan[] = $seat;
+				}
+			}
+			if ( ! $refused ) {
+				return array(
+					'assignment' => $assignment,
+					'plan'       => $plan,
+				);
+			}
+			$least = null === $least || count( $refused ) < count( $least ) ? $refused : $least;
 		}
-		return $plan;
+		$nowhere = array();
+		foreach ( $req['slots'] as $i => $slot ) {
+			foreach ( $offers as $calendar => $positions ) {
+				if ( in_array( $i, $positions, true ) && null !== $place( $i, $calendar ) ) {
+					continue 2;
+				}
+			}
+			$nowhere[] = $slot;
+		}
+		if ( ! $nowhere ) {
+			throw new NotTogetherException();
+		}
+		// İleti sabit kod (`mhmtemzilo_slot_taken`); taşınan veri DateTimeImmutable listesidir, metin değil.
+		$taken = new SlotTakenException( $least ?? $nowhere );
+		throw $taken;
+	}
+
+	/**
+	 * İşlem içinde, takvim kilidi altında, yeri olan YENİ bir başlangıç için: takvim başka yerde meşgul mü (`BusyTimes`)? Soranın o
+	 * takvimde zaten tuttuğu saat sorulmaz. Geç ödeme (`reclaim`) bunu hiç çağırmaz: ödenmiş randevu meşgul saat yüzünden
+	 * reddedilmez.
+	 *
+	 * @param int                      $productId Ebeveyn ürün.
+	 * @param int                      $calendar  Takvim.
+	 * @param \DateTimeImmutable       $start     Başlangıç (UTC).
+	 * @param list<\DateTimeImmutable> $units     Yazılacak birimler (süre + randevunun taşıyacağı mola).
+	 * @param string                   $purpose   customer|admin.
+	 * @param list<Reservation>        $own       Soranın kilitli satırları.
+	 * @param list<int>                $exclude   Süzgece bildirilen, soranın kendi randevuları.
+	 */
+	private static function isBusy( int $productId, int $calendar, \DateTimeImmutable $start, array $units, string $purpose, array $own, array $exclude ): bool { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		if ( ! BusyTimes::known() ) {
+			return false;
+		}
+		self::assertLocked( $calendar );
+		foreach ( $own as $r ) {
+			if ( BusyTimes::holds( $r, $start, $calendar ) ) {
+				return false;
+			}
+		}
+		$end = $start->modify( '+' . ( count( $units ) * Rules::STEP ) . ' minutes' );
+		return BusyTimes::load( $productId, $calendar, $start, $end, $purpose, $exclude )->hits( $start, $end );
 	}
 
 	/**
@@ -1771,14 +2044,15 @@ final class ReservationRepository {
 	 * İşlem içinde: verilen birimlerde kalan süresi geçmiş `held` tutmaları bırakır (hangi koltukta olursa olsun, K2).
 	 * Seçilen koltuktaki tutma 1062 yolunda zaten bırakılmıştır; burada çok koltuklu birimin diğer koltukları kalır.
 	 *
-	 * @param list<\DateTimeImmutable> $units  Birimler.
-	 * @param list<int>                $except Bırakılmayacak rezervasyonlar (yazan taraf).
+	 * @param int                      $resourceId Takvim.
+	 * @param list<\DateTimeImmutable> $units      Birimler.
+	 * @param list<int>                $except     Bırakılmayacak rezervasyonlar (yazan taraf).
 	 */
-	private static function sweepStale( array $units, array $except ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+	private static function sweepStale( int $resourceId, array $units, array $except ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$keys  = array_values( array_unique( array_map( static fn( \DateTimeImmutable $u ): string => $u->format( self::FMT ), $units ) ) );
 		$now   = Clock::now()->getTimestamp();
 		$stale = array();
-		foreach ( Units::occupants( $keys ) as $row ) {
+		foreach ( Units::occupants( $keys, $resourceId ) as $row ) {
 			if ( 'held' === $row['status'] && null !== $row['hold_expires_at'] && $row['hold_expires_at'] < $now && ! in_array( $row['reservation_id'], $except, true ) ) {
 				$stale[ $row['reservation_id'] ] = true;
 			}
@@ -1791,30 +2065,56 @@ final class ReservationRepository {
 	}
 
 	/**
+	 * `sweepStale`, birden çok takvimde.
+	 *
+	 * @param array<int,list<\DateTimeImmutable>> $units  Takvim → birimler.
+	 * @param list<int>                           $except Bırakılmayacak rezervasyonlar.
+	 */
+	private static function sweepAll( array $units, array $except ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		ksort( $units );
+		foreach ( $units as $calendar => $list ) {
+			self::sweepStale( $calendar, $list, $except );
+		}
+	}
+
+	/**
+	 * Birimleri dilimden bağımsız, küresel artan sırayla (takvim, birim) ekler: kilitlenme önlemi.
+	 *
+	 * @param list<array{0:int,1:\DateTimeImmutable,2:int,3:int}> $units Takvim, birim, rezervasyon, koltuk.
+	 */
+	private static function insertSorted( array $units ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		usort( $units, static fn( array $a, array $b ): int => array( $a[0], $a[1] ) <=> array( $b[0], $b[1] ) );
+		foreach ( $units as [ $calendar, $u, $id, $seat ] ) {
+			self::insertUnits( $calendar, $id, array( $u ), $seat );
+		}
+	}
+
+	/**
 	 * İşlem içinde: rezervasyon satırlarını, sonra TÜM birimleri artan sırayla yazar.
 	 *
-	 * @param array<string,mixed>                     $req  Normalleştirilmiş istek.
-	 * @param list<array{seat:int,capacity:int}>|null $plan Kabul planı (null = burada, yeni alma olarak).
+	 * @param array<string,mixed>                                                 $req    Normalleştirilmiş istek.
+	 * @param array{assignment:list<int>,plan:list<array{seat:int,capacity:int}>} $placed Kabul (`planClaim`): dilim başına takvim, koltuk, kapasite.
 	 * @return list<int>
 	 */
-	private static function insertClaim( array $req, ?array $plan = null ): array {
+	private static function insertClaim( array $req, array $placed ): array {
 		global $wpdb;
-		$plan     = $plan ?? self::planClaim( $req, null, null );
+		$plan     = $placed['plan'];
 		$now      = Clock::now()->format( self::FMT );
 		$res      = Schema::table( 'reservations' );
 		$ids      = array();
-		$units    = array(); // Birim + sahibi rezervasyon + koltuk.
-		$all      = array();
+		$units    = array();
+		$swept    = array();
 		$customer = $req['customer'];
-		$spans    = Units::runs( $req['slots'], $req['duration'], $req['buffer'] );
+		$spans    = Units::runs( $req['slots'], $req['duration'], $req['buffer'], $placed['assignment'] );
 		// Şema v5 sütunu yalnız göç bittiyse yazılır; aksi hâlde 1.2.1 sütun kümesi (spec §3.0.1).
 		$answers = Schema::columnsReady() ? array( 'answers' => self::encodeAnswers( $req['answers'] ) ) : array();
 		foreach ( $req['slots'] as $i => $slot ) {
+			$calendar = $placed['assignment'][ $i ];
 			self::guard(
 				$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablolarımıza yazma; WordPress API'si yok.
 					$res,
 					array(
-						'resource_id'      => Units::RESOURCE_ID,
+						'resource_id'      => $calendar,
 						'product_id'       => $req['product_id'],
 						'variation_id'     => $req['variation_id'],
 						'order_id'         => $req['order_id'],
@@ -1847,8 +2147,8 @@ final class ReservationRepository {
 			$id    = (int) $wpdb->insert_id;
 			$ids[] = $id;
 			foreach ( $spans[ $i ] as $u ) {
-				$units[] = array( $u, $id, $plan[ $i ]['seat'] );
-				$all[]   = $u;
+				$units[]              = array( $calendar, $u, $id, $plan[ $i ]['seat'] );
+				$swept[ $calendar ][] = $u;
 			}
 			self::logEvent(
 				$id,
@@ -1863,12 +2163,8 @@ final class ReservationRepository {
 			self::queueSaved( $id, 'claim' );
 		}
 
-		// Kilitlenme önlemi: birimler dilimden bağımsız, küresel artan sırayla.
-		usort( $units, static fn( array $a, array $b ): int => $a[0] <=> $b[0] );
-		foreach ( $units as [ $u, $id, $seat ] ) {
-			self::insertUnits( Units::RESOURCE_ID, $id, array( $u ), $seat );
-		}
-		self::sweepStale( $all, $ids );
+		self::insertSorted( $units );
+		self::sweepAll( $swept, $ids );
 		return $ids;
 	}
 
@@ -1882,18 +2178,20 @@ final class ReservationRepository {
 	 * @param list<\DateTimeImmutable> $units      Birimler (artan).
 	 * @param int                      $seat       Koltuk (kabulün seçtiği; kapasite 1'de hep 1).
 	 * @throws UnitConflict Çakışma ya da kilitlenme.
+	 * @throws LockBusyException Takvimin kilidi tutulmuyor.
 	 */
 	private static function insertUnits( int $resourceId, int $id, array $units, int $seat = 1 ): void { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		self::assertLocked( $resourceId );
 		foreach ( $units as $u ) {
 			$unit = $u->format( self::FMT );
 			$ok   = self::insertUnit( $resourceId, $id, $unit, $seat );
 			if ( false === $ok && self::ER_DUP === self::lastErrorCode() ) {
 				if ( ! self::lazyExpire( $resourceId, $unit, $seat, $id ) ) {
-					throw new UnitConflict( (int) self::ER_DUP, esc_html( $unit ) );
+					throw new UnitConflict( (int) self::ER_DUP, esc_html( $unit ), (int) $resourceId );
 				}
 				$ok = self::insertUnit( $resourceId, $id, $unit, $seat );
 			}
-			self::guard( $ok, $unit );
+			self::guard( $ok, array( $resourceId, $unit ) );
 		}
 	}
 
@@ -2152,19 +2450,19 @@ final class ReservationRepository {
 	/**
 	 * Yazma sonucunu denetler. false ise: 1213/1205 → UnitConflict; 1062 yalnız birim eklemesinde çakışmadır; diğerleri RuntimeException.
 	 *
-	 * @param int|bool    $ok   wpdb sonucu.
-	 * @param string|null $unit Birim eklemesiyse birim (Y-m-d H:i:s).
+	 * @param int|bool                   $ok   wpdb sonucu.
+	 * @param array{0:int,1:string}|null $unit Birim eklemesiyse takvim ve birim (Y-m-d H:i:s).
 	 * @throws UnitConflict Çakışma ya da kilitlenme.
 	 * @throws \RuntimeException Diğer veritabanı hataları.
 	 */
-	private static function guard( $ok, ?string $unit = null ): void {
+	private static function guard( $ok, ?array $unit = null ): void {
 		global $wpdb;
 		if ( false !== $ok ) {
 			return;
 		}
 		$errno = self::lastErrorCode();
 		if ( 'error' !== self::errorKind( $errno, null !== $unit ) ) {
-			throw new UnitConflict( (int) $errno, esc_html( (string) $unit ) );
+			throw new UnitConflict( (int) $errno, esc_html( $unit[1] ?? '' ), (int) ( $unit[0] ?? 0 ) );
 		}
 		throw new \RuntimeException( 'mhmtemzilo_db_error: ' . esc_html( $wpdb->last_error ) );
 	}
@@ -2191,39 +2489,46 @@ final class ReservationRepository {
 	/**
 	 * ROLLBACK sonrası: istenen dilimlerden hangileri başka bir rezervasyonun birimine çarpıyor?
 	 *
-	 * @param array<string,mixed> $req     Normalleştirilmiş istek.
-	 * @param string              $unit    Çakışan birim ('' = bilinmiyor).
-	 * @param list<int>           $exclude Sahibi sayılmayan rezervasyonlar (ör. değiştirilecek kendi satırları).
+	 * @param array<string,mixed>                                                      $req      Normalleştirilmiş istek.
+	 * @param array{assignment:list<int>,plan:list<array{seat:int,capacity:int}>}|null $placed   Denenen yerleşim (null = yerleşime gelinmedi).
+	 * @param string                                                                   $unit     Çakışan birim ('' = bilinmiyor).
+	 * @param int                                                                      $calendar Çakışan birimin takvimi.
+	 * @param list<int>                                                                $exclude  Sahibi sayılmayan rezervasyonlar (ör. değiştirilecek kendi satırları).
 	 * @return list<\DateTimeImmutable>
 	 */
-	private static function takenSlots( array $req, string $unit, array $exclude ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		return self::takenFromSpans( array_map( null, $req['slots'], Units::runs( $req['slots'], $req['duration'], $req['buffer'] ) ), $unit, $exclude );
+	private static function takenSlots( array $req, ?array $placed, string $unit, int $calendar, array $exclude ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		if ( null === $placed ) {
+			return array(); // Birim çakışması yalnız yerleşimden sonra olur; çağıran bunu beklenmeyen çakışma sayar.
+		}
+		$spans = Units::runs( $req['slots'], $req['duration'], $req['buffer'], $placed['assignment'] );
+		return self::takenFromSpans( array_map( null, $req['slots'], $spans, $placed['assignment'] ), $unit, $calendar, $exclude );
 	}
 
 	/**
-	 * Dilimlerden başka bir rezervasyonun birimine çarpanlar. Kimse çarpmıyorsa (istek kendi içinde örtüşüyor ya da
+	 * Dilimlerden, kendi takviminde başka bir rezervasyonun birimine çarpanlar. Kimse çarpmıyorsa (istek kendi içinde örtüşüyor ya da
 	 * kilitlenme) hatalı birimi içeren dilim(ler), o da yoksa hepsi.
 	 *
-	 * @param list<array{0:\DateTimeImmutable,1:list<\DateTimeImmutable>}> $spans   Dilim + birimleri.
-	 * @param string                                                       $unit    Çakışan birim ('' = bilinmiyor).
-	 * @param list<int>                                                    $exclude Sahibi sayılmayan rezervasyonlar.
+	 * @param list<array{0:\DateTimeImmutable,1:list<\DateTimeImmutable>,2:int}> $spans    Dilim, birimleri, takvimi.
+	 * @param string                                                             $unit     Çakışan birim ('' = bilinmiyor).
+	 * @param int                                                                $calendar Çakışan birimin takvimi.
+	 * @param list<int>                                                          $exclude  Sahibi sayılmayan rezervasyonlar.
 	 * @return list<\DateTimeImmutable>
 	 */
-	private static function takenFromSpans( array $spans, string $unit, array $exclude ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+	private static function takenFromSpans( array $spans, string $unit, int $calendar, array $exclude ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		global $wpdb;
 		$keys = array();
 		$all  = array();
 		foreach ( $spans as $i => $span ) {
-			$keys[ $i ] = array_map( static fn( \DateTimeImmutable $u ): string => $u->format( self::FMT ), $span[1] );
-			$all        = array_merge( $all, $keys[ $i ] );
+			$keys[ $i ]      = array_map( static fn( \DateTimeImmutable $u ): string => $u->format( self::FMT ), $span[1] );
+			$all[ $span[2] ] = array_merge( $all[ $span[2] ] ?? array(), $keys[ $i ] );
 		}
 		$busy = array();
-		if ( $all ) {
-			sort( $all );
+		foreach ( array_filter( $all ) as $on => $wanted ) {
+			sort( $wanted );
 			$occ  = Schema::table( 'occupancy' );
 			$res  = Schema::table( 'reservations' );
-			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT o.unit_start, o.reservation_id, r.capacity FROM %i o LEFT JOIN %i r ON r.id = o.reservation_id WHERE o.resource_id = %d AND o.unit_start >= %s AND o.unit_start <= %s', $occ, $res, Units::RESOURCE_ID, $all[0], $all[ count( $all ) - 1 ] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
-			$want = array_flip( $all );
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT o.unit_start, o.reservation_id, r.capacity FROM %i o LEFT JOIN %i r ON r.id = o.reservation_id WHERE o.resource_id = %d AND o.unit_start >= %s AND o.unit_start <= %s', $occ, $res, $on, $wanted[0], $wanted[ count( $wanted ) - 1 ] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
+			$want = array_flip( $wanted );
 			// Koltuk farkındalığı (K2): birim, diğer satırların sayısı onların en küçük kapasitesine ulaştıysa doludur (sahipsiz
 			// satır kapasite 1 sayılır; kapasite 1'de tek satır yeter, 1.0.3 ile aynı).
 			$count = array();
@@ -2237,17 +2542,17 @@ final class ReservationRepository {
 			}
 			foreach ( $count as $u => $n ) {
 				if ( $n >= $cap[ $u ] ) {
-					$busy[ $u ] = true;
+					$busy[ $on ][ $u ] = true;
 				}
 			}
 		}
 		$out      = array();
 		$fallback = array();
 		foreach ( $spans as $i => $span ) {
-			if ( array_intersect_key( array_flip( $keys[ $i ] ), $busy ) ) {
+			if ( array_intersect_key( array_flip( $keys[ $i ] ), $busy[ $span[2] ] ?? array() ) ) {
 				$out[] = $span[0];
 			}
-			if ( in_array( $unit, $keys[ $i ], true ) ) {
+			if ( $span[2] === $calendar && in_array( $unit, $keys[ $i ], true ) ) {
 				$fallback[] = $span[0];
 			}
 		}
@@ -2277,7 +2582,7 @@ final class ReservationRepository {
 	 * İsteği doğrular/normalleştirir: dilimler UTC'ye çevrilir ve artan sıralanır.
 	 *
 	 * @param array<string,mixed> $req Ham istek.
-	 * @return array{product_id:int,product_name:string,variation_id:int,order_id:?int,order_item_id:?int,slots:list<\DateTimeImmutable>,duration:int,buffer:int,status:string,payment_state:string,hold_expires_at:?\DateTimeImmutable,customer:array{name:string,email:string,phone:string},location:string,notify:bool,session_hash:?string,ip_hash:?string,answers:?array<string,mixed>}
+	 * @return array{calendars:list<int>,product_id:int,product_name:string,variation_id:int,order_id:?int,order_item_id:?int,slots:list<\DateTimeImmutable>,duration:int,buffer:int,status:string,payment_state:string,hold_expires_at:?\DateTimeImmutable,customer:array{name:string,email:string,phone:string},location:string,notify:bool,session_hash:?string,ip_hash:?string,answers:?array<string,mixed>}
 	 * @throws \InvalidArgumentException Geçersiz istek.
 	 */
 	private static function normalize( array $req ): array {
@@ -2296,9 +2601,16 @@ final class ReservationRepository {
 		if ( ! $slots || $duration <= 0 || $duration % Rules::STEP || $buffer < 0 || $buffer % Rules::STEP || ! in_array( $status, self::ACTIVE, true ) ) {
 			throw new \InvalidArgumentException( 'mhmtemzilo_invalid_claim' );
 		}
+		// Varsayılan takvim yoktur: takvimini bilmeyen çağıran, yanlış takvime yazmasın diye reddedilir. Boş liste geçerlidir
+		// (kimse hizmet edemiyor); ödenmiş ya da order-pay satırlarında listeye bakılmaz.
+		$calendars = $req['calendars'] ?? null;
+		if ( ! is_array( $calendars ) || ! array_is_list( $calendars ) || array_filter( $calendars, static fn( $c ): bool => ! is_int( $c ) || $c < 1 ) ) {
+			throw new \InvalidArgumentException( 'mhmtemzilo_invalid_claim' );
+		}
 		$hold     = $req['hold_expires_at'] ?? null;
 		$customer = (array) ( $req['customer'] ?? array() );
 		return array(
+			'calendars'       => $calendars,
 			'product_id'      => (int) ( $req['product_id'] ?? 0 ),
 			'product_name'    => mb_substr( (string) ( $req['product_name'] ?? '' ), 0, 255 ),
 			'variation_id'    => (int) ( $req['variation_id'] ?? 0 ),
@@ -2320,6 +2632,7 @@ final class ReservationRepository {
 			'session_hash'    => self::hashOrNull( $req['session_hash'] ?? null ),
 			'ip_hash'         => self::hashOrNull( $req['ip_hash'] ?? null ),
 			'answers'         => is_array( $req['answers'] ?? null ) ? $req['answers'] : null, // Kırpmaz: sınır doğrulamada (AnswerValidator).
+			'purpose'         => 'admin' === ( $req['purpose'] ?? '' ) ? 'admin' : 'customer',
 		);
 	}
 

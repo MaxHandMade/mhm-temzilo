@@ -43,6 +43,7 @@ class FreeOrderPaidGuardTest extends TemziloTestCase {
 			$oid,
 			array(
 				'product_id'      => $pid,
+				'calendars'       => array( 1 ),
 				'slots'           => array( new \DateTimeImmutable( '2026-11-17T08:00:00Z' ) ),
 				'duration'        => 30,
 				'buffer'          => 0,
@@ -50,7 +51,7 @@ class FreeOrderPaidGuardTest extends TemziloTestCase {
 				'payment_state'   => 'free',
 				'hold_expires_at' => null,
 			),
-			static fn( array $slots ): array => $slots
+			static fn( array $slots ): array => self::offered( $slots )
 		);
 
 		$this->assertTrue( $out['reused'] );

@@ -197,7 +197,7 @@ final class StoreApiExtension {
 
 	/**
 	 * `cart/extensions` geri çağrısı: `{ count:int }` → `per_slot` randevulu satırın adedi `max(1,min)..max` aralığına
-	 * kırpılarak `count` yapılır (0 satırı silmez). Adet değişince sepet özeti değişir ve WC eski bekleyen siparişi yeniden
+	 * kırpılarak `count` yapılır (0 satırı silmez); sabit fiyatlı satır ise her zaman 1 olur. Adet değişince sepet özeti değişir ve WC eski bekleyen siparişi yeniden
 	 * kullanmaz → aynı oturumun önceki ödenmemiş taslağının tutması hemen bırakılır (§15.3).
 	 *
 	 * @param array<string,mixed> $data İstek verisi.
@@ -214,12 +214,13 @@ final class StoreApiExtension {
 		}
 		$key = (string) array_key_first( $lines );
 		$bp  = $lines[ $key ];
-		if ( 'per_slot' !== $bp->pricing ) {
-			return;
+		if ( 'per_slot' === $bp->pricing ) {
+			$count = isset( $data['count'] ) && is_numeric( $data['count'] ) ? (int) $data['count'] : 0;
+			$count = max( max( 1, $bp->minSlots ), min( $bp->maxSlots, $count ) );
+		} else {
+			$count = 1; // Sabit fiyat: tek randevu alımı (`SlotValidator::assertQuantity`), ne gönderilirse gönderilsin.
 		}
-		$count = isset( $data['count'] ) && is_numeric( $data['count'] ) ? (int) $data['count'] : 0;
-		$count = max( max( 1, $bp->minSlots ), min( $bp->maxSlots, $count ) );
-		$line  = $cart->get_cart_item( $key );
+		$line = $cart->get_cart_item( $key );
 		if ( (int) ( $line['quantity'] ?? 0 ) === $count ) {
 			return;
 		}

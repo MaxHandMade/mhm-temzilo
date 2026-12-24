@@ -2,9 +2,9 @@
 /**
  * Plugin Name:          MHM Temzilo – Service Appointments for WooCommerce
  * Description:          WooCommerce service appointment booking: time slots chosen at checkout, payment-aware holds, an admin calendar and reminders.
- * Version:              1.5.2
+ * Version:              1.6.0
  * Requires at least:    7.0
- * Requires PHP:         8.1
+ * Requires PHP:         8.2
  * Requires Plugins:     woocommerce
  * WC requires at least: 11.2
  * WC tested up to:      11.4
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MHMTEMZILO_VERSION', '1.5.2' );
+define( 'MHMTEMZILO_VERSION', '1.6.0' );
 define( 'MHMTEMZILO_FILE', __FILE__ );
 define( 'MHMTEMZILO_DIR', __DIR__ );
 define( 'MHMTEMZILO_URL', plugin_dir_url( __FILE__ ) );
@@ -39,6 +39,7 @@ if ( ! is_readable( __DIR__ . '/vendor/autoload.php' ) ) {
 }
 
 require __DIR__ . '/vendor/autoload.php';
+require __DIR__ . '/includes/functions.php';
 
 // ui-core (yönetim kiti + React sayfa yükleyicisi): sürüm farkındalıklı kayıt; plugins_loaded/0'da en yüksek kopya açılır.
 // Sayı vendor/mhm/ui-core/bootstrap.php MHMUICORE_VERSION ile aynı olmalı (eksik bildirmek eski kopyayı kazandırır).

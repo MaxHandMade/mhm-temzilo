@@ -5,7 +5,7 @@
 #   bin/build-zip.sh            ZIP üretir: dist/mhm-temzilo-<sürüm>.zip, ardından doğrular
 #   bin/build-zip.sh --verify   dist/ altındaki mevcut ZIP'i doğrular
 #
-# Beyaz liste (kök): mhm-temzilo.php uninstall.php readme.txt LICENSE composer.json src/ build/ templates/ languages/
+# Beyaz liste (kök): mhm-temzilo.php uninstall.php readme.txt LICENSE composer.json includes/ src/ build/ templates/ languages/
 # composer.json gönderilir (R41): vendor/ taşıyan pakette WP.org incelemesi onu ister (Plugin Check missing_composer_json_file).
 # composer.lock gönderilmez.
 # vendor/: composer install --no-dev; mhm/ui-core kendi beyaz listesiyle + Pro/geliştirme dosyaları açıkça dışlanarak budanır (pro-kit yok).
@@ -17,7 +17,7 @@
 set -euo pipefail
 
 SLUG="mhm-temzilo"
-ROOT_ALLOW="mhm-temzilo.php uninstall.php readme.txt LICENSE composer.json src build templates languages"
+ROOT_ALLOW="mhm-temzilo.php uninstall.php readme.txt LICENSE composer.json includes src build templates languages"
 UICORE_ALLOW="bootstrap.php register.php src assets build composer.json LICENSE"
 # ui-core'dan açıkça dışlananlar (Rentiva Lite .distignore ile aynı): Pro yüzeyi + CI araçları, çalışma anında yolu yok.
 UICORE_EXCLUDE="src/Cli src/Seam/PurityScanner.php src-react assets/react/pro.css src/Kit/IconConceptScanner.php"

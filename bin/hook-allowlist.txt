@@ -2,6 +2,10 @@
 # Ölçüt: ayar:<ekran alanı> | nötr:<gerekçe> | silinecek:<görev>. Bkz. bin/check-hook-allowlist.php.
 admin_page_data	filter	nötr:yan veri ekler; ekranlar yalnız PHP'nin kendi koyduğu anahtarları okur (src-react pageData() taraması, 2026-11-29), süzgeç bir ekran davranışı açmaz
 availability_slot	filter	nötr:dilim yanıtına yan veri; çıktı REST ile TimeGrid.js'e gider (seatsText + slotMeta, src-react/extensions.js, JS süzgeci mhmtemzilo.picker.slotMeta) ve yalnız düz metin gösterir; koltuk/kapasite davranışı ürün sekmesindeki kapasite alanından gelir, saat doğrulaması sunucuda ızgaraya karşı yapılır, süzgeç davranış açmaz
+calendars	filter	nötr:bir isteğe hangi takvimlerin hizmet edeceğini söyler; eklentisiz tek takvimdir, ücretsiz eklentinin hiçbir sınırını genişletmez, arkasında kapalı ya da gizli işlev yoktur
+weekly_hours	filter	nötr:bir hizmetin bir takvimdeki haftalık saatlerini söyler; eklentisiz ekrandaki çalışma saatleridir, geçersiz yanıt yok sayılır, arkasında kapalı ya da gizli işlev yoktur
+date_exceptions	filter	nötr:aynı saatlerin tarih istisnaları; eklentisiz ekrandaki istisnalardır, arkasında kapalı ya da gizli işlev yoktur
+busy_times	filter	nötr:yalnız saat eksiltir (takvim başka yerde meşgul); eklentisiz boştur, yetenek açmaz
 outside_hours_batch	filter	nötr:toplu işlem boyutu, yetenek açmaz
 contact_url	filter	nötr:iletişim bağlantısı, yetenek açmaz
 card_hold_minutes	filter	ayar:ödeme ekranı kart tutma süresi
@@ -18,3 +22,4 @@ customer_changed	action	nötr:COMMIT sonrası bilgi olayı, yetenek açmaz
 product_questions	filter	nötr:soru listesini değiştirir, yetenek açmaz
 validate_answers	filter	nötr:yalnız ek doğrulama hatası döndürür
 csv_columns	filter	nötr:CSV'ye sütun ekler, yetenek açmaz
+reminder_due	action	nötr:hatırlatma anını bildirir; eklentinin kendi e-postası ve işareti bundan bağımsızdır, arkasında kapalı ya da gizli işlev yoktur

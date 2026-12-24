@@ -24,6 +24,8 @@
  * @package MhmTemzilo
  */
 
+use MhmTemzilo\Availability\Calendars;
+use MhmTemzilo\Availability\HoursSource;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Checkout\CheckoutFlow;
 use MhmTemzilo\Checkout\SlotValidator;
@@ -260,8 +262,7 @@ $busy  = array();
 foreach ( (array) $wpdb->get_results( "SELECT starts_at, ends_at FROM $res_t WHERE status IN ('held','confirmed')", ARRAY_A ) as $row ) {
 	$busy[] = array( strtotime( $row['starts_at'] . ' UTC' ), strtotime( $row['ends_at'] . ' UTC' ) );
 }
-$weekly = WeeklySchedule::load();
-$pick   = static function ( array $b, int $duration ) use ( &$busy, $today, $now, $tz, $weekly, $extra ): DateTimeImmutable {
+$pick = static function ( array $b, int $duration, int $product_id ) use ( &$busy, $today, $now, $extra ): DateTimeImmutable {
 	$past = $b['offset'] < 0;
 	$dir  = $past ? -1 : 1;
 	$lead = $now->getTimestamp() + ( ! empty( $b['manual'] ) ? 3600 : 25 * HOUR_IN_SECONDS );
@@ -271,7 +272,8 @@ $pick   = static function ( array $b, int $duration ) use ( &$busy, $today, $now
 		if ( $off > 13 || $off < -14 ) {
 			continue;
 		}
-		$grid = SlotCalculator::gridStarts( $duration, $day, $weekly, ExceptionRepository::between( $day->format( 'Y-m-d' ), $day->format( 'Y-m-d' ) ) );
+		$date = $day->format( 'Y-m-d' );
+		$grid = ( new HoursSource( $date, $date ) )->for( $product_id, Calendars::DEFAULT_ID )->starts( $duration, $day );
 		$n    = count( $grid );
 		for ( $k = 0; $k < $n; $k++ ) {
 			$s  = $grid[ ( $b['idx'] + $k ) % $n ];
@@ -306,12 +308,12 @@ foreach ( $data['bookings'] as $i => $b ) {
 	$name = array( $cust['first'], sprintf( $cust['last'], $n ) );
 	$mail = sprintf( $cust['email'], $n );
 	$tel  = sprintf( $data['phone'][ $lang ], $n );
-	$slot = $pick( $b + array( 'manual' => 'manual' === $kind ), $svc['duration'] );
+	$slot = $pick( $b + array( 'manual' => 'manual' === $kind ), $svc['duration'], $prod->get_id() );
 	$utc  = $slot->setTimezone( new DateTimeZone( 'UTC' ) );
 
 	if ( 'manual' === $kind ) {
 		// Yonetici REST rotasiyla (create_appointment) ayni dogrulama ve ayni depo cagrisi.
-		if ( ! SlotCalculator::isAdminBookable( $svc['duration'], $utc ) ) {
+		if ( ! SlotCalculator::isAdminBookable( $svc['duration'], $utc, $prod->get_id(), Calendars::DEFAULT_ID ) ) {
 			WP_CLI::error( 'elle ekleme icin saat uygun degil' );
 		}
 		$ids = ReservationRepository::claim(
@@ -320,6 +322,7 @@ foreach ( $data['bookings'] as $i => $b ) {
 				'product_name'  => $prod->get_name(),
 				'variation_id'  => 0,
 				'order_id'      => null,
+				'calendars'     => array( Calendars::DEFAULT_ID ),
 				'slots'         => array( $utc ),
 				'duration'      => $svc['duration'],
 				'buffer'        => Rules::load()->bufferMin,

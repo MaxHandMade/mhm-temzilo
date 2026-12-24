@@ -3,6 +3,10 @@
 src/Admin/Csv.php
 src/Admin/Menu.php
 src/Admin/RestController.php
+src/Availability/BusyTimes.php
+src/Availability/Calendars.php
+src/Availability/HoursSource.php
+src/Availability/OpenHours.php
 src/Availability/RestController.php
 src/Availability/SlotCalculator.php
 src/Availability/Units.php
@@ -42,14 +46,17 @@ src/Privacy/Owner.php
 src/Privacy/Retention.php
 src/Product/BookableProduct.php
 src/Product/CapacityNotice.php
+src/Product/HoursNotice.php
 src/Product/ProductTab.php
 src/Product/Questions.php
+src/Reservation/Appointments.php
 src/Reservation/Breaks.php
 src/Reservation/Capacity.php
 src/Reservation/ChangesUsedException.php
 src/Reservation/EventLog.php
 src/Reservation/HoldQuotaException.php
 src/Reservation/LockBusyException.php
+src/Reservation/NotTogetherException.php
 src/Reservation/OrderCancelledException.php
 src/Reservation/OrderSupersededException.php
 src/Reservation/RefundHint.php
@@ -60,6 +67,7 @@ src/Reservation/SeatPolicy.php
 src/Reservation/SlotTakenException.php
 src/Reservation/UnitConflict.php
 src/Schedule/ExceptionRepository.php
+src/Schedule/OwnHours.php
 src/Schedule/Rules.php
 src/Schedule/WeeklySchedule.php
 src/SelfService/Access.php

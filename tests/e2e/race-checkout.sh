@@ -3,7 +3,8 @@
 # Beklenen: tam bir başarılı talep (200) ve bir 409 mhmtemzilo_slot_taken; veritabanında o dilim için tek etkin rezervasyon.
 #
 # Gerçek HTTP: yerel Docker yığını (docker/docker-compose.yml, http://localhost:8110). Her oturum kendi çerez kavanozu +
-# Store API Nonce'u ile; iki POST arka planda eşzamanlı başlatılır. Betik kendi ürününü kurar ve sonunda siler.
+# Store API Nonce'u ve kendi IP'siyle (docker/mu-plugins/temzilo-dev-ip.php); aynı IP olsa IP kilidi iki alıcıyı sıraya
+# dizer, takvim kilidi hiç sınanmazdı. İki POST arka planda eşzamanlı başlatılır. Betik kendi ürününü kurar ve sonunda siler.
 #
 # Kullanım (depo kökünden): bash tests/e2e/race-checkout.sh   — pakete girmez (tests/).
 set -euo pipefail
@@ -71,19 +72,27 @@ prepare 2
 
 # Gövde ASCII: Windows curl komut satırındaki UTF-8 argümanı kod sayfasıyla bozar (rest_invalid_json).
 BODY=$(printf '{"billing_address":{"first_name":"Yaris","last_name":"Testi","email":"yaris%%s@example.test","phone":"05550000000","address_1":"x","city":"Istanbul","postcode":"34000","country":"TR","state":"TR34"},"payment_method":"bacs","extensions":{"mhmtemzilo":{"slots":["%s"]}}}' "$SLOT")
+# fire <oturum> <IP>
 fire() {
-	local n="$1"
+	local n="$1" ip="$2"
 	# shellcheck disable=SC2059
-	curl -s -o "$TMP/out$n" -w '%{http_code}' -c "$TMP/jar$n" -b "$TMP/jar$n" -H "Nonce: $(cat "$TMP/nonce$n")" \
+	curl -s -o "$TMP/out$n" -w '%{http_code}' -c "$TMP/jar$n" -b "$TMP/jar$n" -H "Nonce: $(cat "$TMP/nonce$n")" -H "X-Temzilo-Test-IP: $ip" \
 		-H 'Content-Type: application/json' -d "$(printf "$BODY" "$n")" "$BASE/wp-json/wc/store/v1/checkout" > "$TMP/code$n"
 }
-fire 1 & fire 2 & wait
+fire 1 203.0.113.1 & fire 2 203.0.113.2 & wait
 
 C1=$(cat "$TMP/code1"); C2=$(cat "$TMP/code2")
 echo "Oturum 1: $C1 $(head -c 160 "$TMP/out1")"
 echo "Oturum 2: $C2 $(head -c 160 "$TMP/out2")"
 ACTIVE=$(wp eval "global \$wpdb; echo (int) \$wpdb->get_var( \$wpdb->prepare( 'SELECT COUNT(*) FROM ' . MhmTemzilo\Db\Schema::table( 'reservations' ) . \" WHERE product_id = %d AND status IN ('held','confirmed')\", $PID ) );")
 echo "Etkin rezervasyon: $ACTIVE"
+# Kazanan satırın IP özeti iki alıcı adresinden biri olmalı; değilse başlık işlememiştir ve IP kilidi alıcıları sıraya
+# dizmiştir: sonuç yine 200 + 409 çıkar ama takvim kilidi sınanmamış olur.
+IPOK=$(wp eval "global \$wpdb; echo (int) \$wpdb->get_var( \$wpdb->prepare( 'SELECT COUNT(*) FROM ' . MhmTemzilo\Db\Schema::table( 'reservations' ) . \" WHERE product_id = %d AND status IN ('held','confirmed') AND ip_hash IN (%s, %s)\", $PID, md5( '203.0.113.1' ), md5( '203.0.113.2' ) ) );")
+if [ "$ACTIVE" != "0" ] && [ "$IPOK" != "$ACTIVE" ]; then
+	echo "KALDI: rezervasyonun ip_hash değeri alıcı adreslerinden biri değil; docker/mu-plugins/temzilo-dev-ip.php işlemiyor (bağlı mı, ortam local mi, başlık adı doğru mu)." >&2
+	exit 1
+fi
 
 codes=$(printf '%s\n%s\n' "$C1" "$C2" | sort | tr '\n' ' ')
 if [ "$codes" = "200 409 " ] && [ "$ACTIVE" = "1" ] && grep -q mhmtemzilo_slot_taken "$TMP/out1" "$TMP/out2"; then

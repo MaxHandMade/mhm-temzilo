@@ -30,6 +30,7 @@ export const REFRESH_CODES = [
 /** Selection kept, own message. `mhmtemzilo_qty_mismatch` also re-syncs the cart quantity. */
 export const MESSAGE_CODES = [
 	'mhmtemzilo_busy',
+	'mhmtemzilo_not_together',
 	'mhmtemzilo_hold_quota',
 	'mhmtemzilo_overlap',
 	'mhmtemzilo_qty_mismatch',

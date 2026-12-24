@@ -197,6 +197,8 @@ function mhmtemzilo_css_hits( string $css, bool $scss ): array {
 	$clean = preg_replace_callback( '#/\*.*?\*/|url\([^)]*\)|"(?:[^"\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\n]|\\\\.)*\'#s', $blank, $css ) ?? $css;
 	if ( $scss ) {
 		$clean = preg_replace_callback( '#(?<!:)//[^\n]*#', $blank, $clean ) ?? $clean;
+		// `@include modul.ad` bir mixin çağrısıdır, `.ad` sınıfı değil.
+		$clean = preg_replace_callback( '#@include\s+[A-Za-z_][\w-]*\.[A-Za-z_][\w-]*#', $blank, $clean ) ?? $clean;
 	}
 	$out = array();
 	if ( preg_match_all( '/(?<!\d)\.(-?[A-Za-z_][\w-]*)(?![\w-]*\()|(?<![\w&-])#([A-Za-z_][\w-]*[-_][\w-]*)/'.'', $clean, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) ) {

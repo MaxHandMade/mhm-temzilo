@@ -447,6 +447,49 @@ test( 'done_with_no_open_day_does_not_claim_ready', async () => {
 	).toHaveTextContent( /closed/ );
 } );
 
+test( 'done_step_with_own_hours_only', async () => {
+	const hoursRow = () =>
+		screen
+			.getByText( 'Working hours', {
+				selector: '.mhmtemzilo-done__label',
+			} )
+			.closest( '.mhmtemzilo-done__row' );
+	setup.schedule = { days: [ [], [], [], [], [], [], [] ] };
+	setup.products[ 0 ].own_hours = true;
+	const { unmount } = openStep( 5 );
+	expect(
+		await screen.findByRole( 'heading', { name: /ready to take bookings/ } )
+	).toBeInTheDocument();
+	expect( hoursRow() ).toHaveTextContent( 'Set per service' );
+	expect( hoursRow() ).not.toHaveTextContent( /closed/ );
+	expect( hoursRow().querySelector( '.is-warn' ) ).toBeNull();
+	unmount();
+
+	// A draft cannot be booked: the checklist says "No working hours yet." and this screen must not contradict it.
+	setup.products[ 0 ].status = 'draft';
+	const draft = openStep( 5 );
+	expect(
+		await screen.findByRole( 'heading', { name: /open at least one day/i } )
+	).toBeInTheDocument();
+	expect( hoursRow() ).toHaveTextContent( /closed/ );
+	draft.unmount();
+
+	// General hours are not the hours of a service that has its own, so they are not shown next to it.
+	setup.products[ 0 ].status = 'publish';
+	setup.schedule = { days: WEEK };
+	const both = openStep( 5 );
+	await screen.findByRole( 'heading', { name: /ready to take bookings/ } );
+	expect( hoursRow() ).toHaveTextContent( 'Set per service' );
+	expect( hoursRow() ).not.toHaveTextContent( 'Mon–Sat' );
+	both.unmount();
+
+	// Without own hours the general week is shown.
+	setup.products[ 0 ].own_hours = false;
+	openStep( 5 );
+	await screen.findByRole( 'heading', { name: /ready to take bookings/ } );
+	expect( hoursRow() ).toHaveTextContent( 'Mon–Sat 16:00–22:00' );
+} );
+
 test( 'done_summary_rows_have_change_buttons', async () => {
 	openStep( 5 );
 	await screen.findByRole( 'link', { name: /Try a booking/ } );

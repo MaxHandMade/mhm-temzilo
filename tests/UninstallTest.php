@@ -77,6 +77,7 @@ class UninstallTest extends TemziloTestCase {
 		set_transient( 'mhmappt_avail_x', 1, 600 );
 		$pid = self::factory()->post->create( array( 'post_type' => 'product' ) );
 		update_post_meta( $pid, '_mhmappt_enabled', 'yes' );
+		update_post_meta( $pid, '_mhmappt_hours', '[[],[{"from":"14:00","to":"18:00"}],[],[],[],[],[]]' );
 		update_post_meta( $pid, '_price', '100' );
 		// Kalacaklar.
 		update_option( 'mhmtemzilo_keep', 1 );
@@ -99,6 +100,7 @@ class UninstallTest extends TemziloTestCase {
 			$this->assertFalse( get_option( 'woocommerce_mhmappt_admin_new_settings' ) );
 			$this->assertFalse( get_transient( 'mhmappt_avail_x' ) );
 			$this->assertSame( '', get_post_meta( $pid, '_mhmappt_enabled', true ) );
+			$this->assertFalse( metadata_exists( 'post', $pid, '_mhmappt_hours' ), 'hizmetin kendi saatleri de gider' );
 			$this->assertFalse( $this->table_exists( 'reservations' ) );
 
 			$this->assertSame( '100', get_post_meta( $pid, '_price', true ) );

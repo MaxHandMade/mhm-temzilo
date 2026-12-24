@@ -178,12 +178,12 @@ class NoProMentionInLiteTest extends TestCase {
 	}
 
 	/**
-	 * Yayınlanan PHP dosyaları (src, templates).
+	 * Yayınlanan PHP dosyaları (includes, src, templates).
 	 *
 	 * @return iterable<int, string>
 	 */
 	private function shipped_php_files(): iterable {
-		foreach ( array( 'src', 'templates' ) as $dir ) {
+		foreach ( array( 'includes', 'src', 'templates' ) as $dir ) {
 			$root = dirname( __DIR__, 2 ) . '/' . $dir;
 			if ( ! is_dir( $root ) ) {
 				continue;

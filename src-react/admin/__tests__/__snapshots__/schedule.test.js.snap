@@ -1,0 +1,787 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`schedule_week_markup_is_unchanged 1`] = `
+<div
+  class="mhmtemzilo-schedule"
+>
+  <div
+    class="mhmui-page-header"
+  >
+    <div
+      class="mhmui-page-header__title-row"
+    >
+      <h1
+        class="mhmui-page-header__title"
+      >
+        Working hours
+      </h1>
+    </div>
+  </div>
+  <div
+    class="mhmtemzilo-schedule__grid"
+  >
+    <div
+      class="mhmtemzilo-schedule__main"
+    >
+      <section
+        class="mhmui-widget mhmui-widget--level-2"
+      >
+        <header
+          class="mhmui-widget__header"
+        >
+          <h2
+            class="mhmui-widget__title"
+          >
+            Weekly schedule
+          </h2>
+        </header>
+        <div
+          class="mhmui-widget__body"
+        >
+          <p
+            class="mhmtemzilo-widget-intro"
+          >
+            One or more ranges per day. A gap between ranges is a break.
+          </p>
+          <div
+            class="mhmtemzilo-week"
+          >
+            <div
+              aria-label="Monday"
+              class="mhmtemzilo-day"
+              role="group"
+            >
+              <label
+                class="mhmtemzilo-day__toggle"
+                for="mhmtemzilo-day-0"
+              >
+                <input
+                  checked=""
+                  id="mhmtemzilo-day-0"
+                  type="checkbox"
+                />
+                <span
+                  class="mhmtemzilo-day__name"
+                >
+                  Monday
+                </span>
+              </label>
+              <div
+                class="mhmtemzilo-day__ranges"
+              >
+                <span
+                  class="mhmtemzilo-range"
+                >
+                  <input
+                    aria-label="Monday range 1 start"
+                    step="900"
+                    type="time"
+                    value="10:00"
+                  />
+                  <span
+                    aria-hidden="true"
+                  >
+                    –
+                  </span>
+                  <input
+                    aria-label="Monday range 1 end"
+                    step="900"
+                    type="time"
+                    value="12:00"
+                  />
+                  <button
+                    aria-label="Remove Monday range 1"
+                    class="mhmtemzilo-range__remove"
+                    type="button"
+                  >
+                    ×
+                  </button>
+                </span>
+                <span
+                  class="mhmtemzilo-range"
+                >
+                  <input
+                    aria-label="Monday range 2 start"
+                    step="900"
+                    type="time"
+                    value="13:00"
+                  />
+                  <span
+                    aria-hidden="true"
+                  >
+                    –
+                  </span>
+                  <input
+                    aria-label="Monday range 2 end"
+                    step="900"
+                    type="time"
+                    value="17:00"
+                  />
+                  <button
+                    aria-label="Remove Monday range 2"
+                    class="mhmtemzilo-range__remove"
+                    type="button"
+                  >
+                    ×
+                  </button>
+                </span>
+                <button
+                  aria-label="Add a range to Monday"
+                  class="button-link mhmtemzilo-day__add"
+                  type="button"
+                >
+                  + range
+                </button>
+              </div>
+            </div>
+            <div
+              aria-label="Tuesday"
+              class="mhmtemzilo-day"
+              role="group"
+            >
+              <label
+                class="mhmtemzilo-day__toggle"
+                for="mhmtemzilo-day-1"
+              >
+                <input
+                  checked=""
+                  id="mhmtemzilo-day-1"
+                  type="checkbox"
+                />
+                <span
+                  class="mhmtemzilo-day__name"
+                >
+                  Tuesday
+                </span>
+              </label>
+              <div
+                class="mhmtemzilo-day__ranges"
+              >
+                <span
+                  class="mhmtemzilo-range"
+                >
+                  <input
+                    aria-label="Tuesday range 1 start"
+                    step="900"
+                    type="time"
+                    value="10:00"
+                  />
+                  <span
+                    aria-hidden="true"
+                  >
+                    –
+                  </span>
+                  <input
+                    aria-label="Tuesday range 1 end"
+                    step="900"
+                    title="Midnight (end of day)"
+                    type="time"
+                    value="23:59"
+                  />
+                  <button
+                    aria-label="Remove Tuesday range 1"
+                    class="mhmtemzilo-range__remove"
+                    type="button"
+                  >
+                    ×
+                  </button>
+                </span>
+                <button
+                  aria-label="Add a range to Tuesday"
+                  class="button-link mhmtemzilo-day__add"
+                  disabled=""
+                  type="button"
+                >
+                  + range
+                </button>
+              </div>
+            </div>
+            <div
+              aria-label="Wednesday"
+              class="mhmtemzilo-day"
+              role="group"
+            >
+              <label
+                class="mhmtemzilo-day__toggle"
+                for="mhmtemzilo-day-2"
+              >
+                <input
+                  checked=""
+                  id="mhmtemzilo-day-2"
+                  type="checkbox"
+                />
+                <span
+                  class="mhmtemzilo-day__name"
+                >
+                  Wednesday
+                </span>
+              </label>
+              <div
+                class="mhmtemzilo-day__ranges"
+              >
+                <span
+                  class="mhmtemzilo-range"
+                >
+                  <input
+                    aria-label="Wednesday range 1 start"
+                    step="900"
+                    type="time"
+                    value="10:00"
+                  />
+                  <span
+                    aria-hidden="true"
+                  >
+                    –
+                  </span>
+                  <input
+                    aria-label="Wednesday range 1 end"
+                    step="900"
+                    type="time"
+                    value="12:00"
+                  />
+                  <button
+                    aria-label="Remove Wednesday range 1"
+                    class="mhmtemzilo-range__remove"
+                    type="button"
+                  >
+                    ×
+                  </button>
+                </span>
+                <button
+                  aria-label="Add a range to Wednesday"
+                  class="button-link mhmtemzilo-day__add"
+                  type="button"
+                >
+                  + range
+                </button>
+              </div>
+            </div>
+            <div
+              aria-label="Thursday"
+              class="mhmtemzilo-day"
+              role="group"
+            >
+              <label
+                class="mhmtemzilo-day__toggle"
+                for="mhmtemzilo-day-3"
+              >
+                <input
+                  checked=""
+                  id="mhmtemzilo-day-3"
+                  type="checkbox"
+                />
+                <span
+                  class="mhmtemzilo-day__name"
+                >
+                  Thursday
+                </span>
+              </label>
+              <div
+                class="mhmtemzilo-day__ranges"
+              >
+                <span
+                  class="mhmtemzilo-range"
+                >
+                  <input
+                    aria-label="Thursday range 1 start"
+                    step="900"
+                    type="time"
+                    value="10:00"
+                  />
+                  <span
+                    aria-hidden="true"
+                  >
+                    –
+                  </span>
+                  <input
+                    aria-label="Thursday range 1 end"
+                    step="900"
+                    type="time"
+                    value="12:00"
+                  />
+                  <button
+                    aria-label="Remove Thursday range 1"
+                    class="mhmtemzilo-range__remove"
+                    type="button"
+                  >
+                    ×
+                  </button>
+                </span>
+                <button
+                  aria-label="Add a range to Thursday"
+                  class="button-link mhmtemzilo-day__add"
+                  type="button"
+                >
+                  + range
+                </button>
+              </div>
+            </div>
+            <div
+              aria-label="Friday"
+              class="mhmtemzilo-day"
+              role="group"
+            >
+              <label
+                class="mhmtemzilo-day__toggle"
+                for="mhmtemzilo-day-4"
+              >
+                <input
+                  checked=""
+                  id="mhmtemzilo-day-4"
+                  type="checkbox"
+                />
+                <span
+                  class="mhmtemzilo-day__name"
+                >
+                  Friday
+                </span>
+              </label>
+              <div
+                class="mhmtemzilo-day__ranges"
+              >
+                <span
+                  class="mhmtemzilo-range"
+                >
+                  <input
+                    aria-label="Friday range 1 start"
+                    step="900"
+                    type="time"
+                    value="10:00"
+                  />
+                  <span
+                    aria-hidden="true"
+                  >
+                    –
+                  </span>
+                  <input
+                    aria-label="Friday range 1 end"
+                    step="900"
+                    type="time"
+                    value="12:00"
+                  />
+                  <button
+                    aria-label="Remove Friday range 1"
+                    class="mhmtemzilo-range__remove"
+                    type="button"
+                  >
+                    ×
+                  </button>
+                </span>
+                <button
+                  aria-label="Add a range to Friday"
+                  class="button-link mhmtemzilo-day__add"
+                  type="button"
+                >
+                  + range
+                </button>
+              </div>
+            </div>
+            <div
+              aria-label="Saturday"
+              class="mhmtemzilo-day is-closed"
+              role="group"
+            >
+              <label
+                class="mhmtemzilo-day__toggle"
+                for="mhmtemzilo-day-5"
+              >
+                <input
+                  id="mhmtemzilo-day-5"
+                  type="checkbox"
+                />
+                <span
+                  class="mhmtemzilo-day__name"
+                >
+                  Saturday
+                </span>
+              </label>
+              <span
+                class="mhmtemzilo-day__closed mhmtemzilo-muted"
+              >
+                Closed
+              </span>
+            </div>
+            <div
+              aria-label="Sunday"
+              class="mhmtemzilo-day is-closed"
+              role="group"
+            >
+              <label
+                class="mhmtemzilo-day__toggle"
+                for="mhmtemzilo-day-6"
+              >
+                <input
+                  id="mhmtemzilo-day-6"
+                  type="checkbox"
+                />
+                <span
+                  class="mhmtemzilo-day__name"
+                >
+                  Sunday
+                </span>
+              </label>
+              <span
+                class="mhmtemzilo-day__closed mhmtemzilo-muted"
+              >
+                Closed
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div
+      class="mhmtemzilo-schedule__aside"
+    >
+      <section
+        class="mhmui-widget mhmui-widget--level-2"
+      >
+        <header
+          class="mhmui-widget__header"
+        >
+          <h2
+            class="mhmui-widget__title"
+          >
+            Closed days and extra hours
+          </h2>
+        </header>
+        <div
+          class="mhmui-widget__body"
+        >
+          <ul
+            aria-label="Exceptions"
+            class="mhmtemzilo-exceptions"
+          >
+            <li
+              class="mhmtemzilo-exception"
+            >
+              <span
+                class="mhmtemzilo-exception__when"
+              >
+                Thursday, October 29 · all day
+                <span
+                  class="mhmtemzilo-muted"
+                >
+                   (Public holiday)
+                </span>
+              </span>
+              <span
+                class="mhmui-status mhmui-status--neutral"
+              >
+                Closed
+              </span>
+              <button
+                aria-label="Delete Thursday, October 29 · all day"
+                class="button-link button-link-delete mhmtemzilo-exception__delete"
+                type="button"
+              >
+                Delete
+              </button>
+            </li>
+            <li
+              class="mhmtemzilo-exception"
+            >
+              <span
+                class="mhmtemzilo-exception__when"
+              >
+                Wednesday, November 18 · 14:00–16:00
+              </span>
+              <span
+                class="mhmui-status mhmui-status--neutral"
+              >
+                Closed
+              </span>
+              <button
+                aria-label="Delete Wednesday, November 18 · 14:00–16:00"
+                class="button-link button-link-delete mhmtemzilo-exception__delete"
+                type="button"
+              >
+                Delete
+              </button>
+            </li>
+          </ul>
+          <p
+            class="mhmtemzilo-exceptions__add"
+          >
+            <button
+              class="mhmui-button mhmui-button--secondary mhmui-button--md"
+              type="button"
+            >
+              + Add closed or extra open time
+            </button>
+          </p>
+        </div>
+      </section>
+      <section
+        class="mhmui-widget mhmui-widget--level-2"
+      >
+        <header
+          class="mhmui-widget__header"
+        >
+          <h2
+            class="mhmui-widget__title"
+          >
+            Booking rules
+          </h2>
+        </header>
+        <div
+          class="mhmui-widget__body"
+        >
+          <div
+            class="mhmtemzilo-rule"
+          >
+            <label
+              class="mhmtemzilo-rule__label"
+              for="mhmtemzilo-durationDefault"
+            >
+              Appointment length
+            </label>
+            <div
+              class="mhmtemzilo-rule__control"
+            >
+              <select
+                id="mhmtemzilo-durationDefault"
+              >
+                <option
+                  value="15"
+                >
+                  15 minutes
+                </option>
+                <option
+                  value="30"
+                >
+                  30 minutes
+                </option>
+                <option
+                  value="45"
+                >
+                  45 minutes
+                </option>
+                <option
+                  value="60"
+                >
+                  60 minutes
+                </option>
+                <option
+                  value="75"
+                >
+                  75 minutes
+                </option>
+                <option
+                  value="90"
+                >
+                  90 minutes
+                </option>
+                <option
+                  value="120"
+                >
+                  120 minutes
+                </option>
+              </select>
+            </div>
+            <p
+              class="mhmtemzilo-rule__help"
+            >
+              A product can set its own length on its Temzilo tab.
+               
+              Number of hours per order and pricing are set on each product's Temzilo tab.
+            </p>
+          </div>
+          <div
+            class="mhmtemzilo-rule"
+          >
+            <label
+              class="mhmtemzilo-rule__label"
+              for="mhmtemzilo-leadHours"
+            >
+              Earliest booking
+            </label>
+            <div
+              class="mhmtemzilo-rule__control"
+            >
+              <input
+                id="mhmtemzilo-leadHours"
+                inputmode="numeric"
+                min="0"
+                type="number"
+                value="24"
+              />
+              <span
+                class="mhmtemzilo-muted"
+              >
+                hours ahead
+              </span>
+            </div>
+          </div>
+          <div
+            class="mhmtemzilo-rule"
+          >
+            <label
+              class="mhmtemzilo-rule__label"
+              for="mhmtemzilo-horizonDays"
+            >
+              Latest booking
+            </label>
+            <div
+              class="mhmtemzilo-rule__control"
+            >
+              <input
+                id="mhmtemzilo-horizonDays"
+                inputmode="numeric"
+                max="62"
+                min="1"
+                type="number"
+                value="14"
+              />
+              <span
+                class="mhmtemzilo-muted"
+              >
+                days ahead
+              </span>
+            </div>
+          </div>
+          <div
+            class="mhmtemzilo-rule"
+          >
+            <label
+              class="mhmtemzilo-rule__label"
+              for="mhmtemzilo-bufferMin"
+            >
+              Break between appointments
+            </label>
+            <div
+              class="mhmtemzilo-rule__control"
+            >
+              <input
+                id="mhmtemzilo-bufferMin"
+                inputmode="numeric"
+                min="0"
+                step="15"
+                type="number"
+                value="0"
+              />
+              <span
+                class="mhmtemzilo-muted"
+              >
+                minutes
+              </span>
+            </div>
+          </div>
+          <div
+            class="mhmtemzilo-rule"
+          >
+            <label
+              class="mhmtemzilo-rule__label"
+              for="mhmtemzilo-bankHoldHours"
+            >
+              Payment time for bank transfers
+            </label>
+            <div
+              class="mhmtemzilo-rule__control"
+            >
+              <input
+                id="mhmtemzilo-bankHoldHours"
+                inputmode="numeric"
+                min="1"
+                type="number"
+                value="24"
+              />
+              <span
+                class="mhmtemzilo-muted"
+              >
+                hours
+              </span>
+            </div>
+            <p
+              class="mhmtemzilo-rule__help"
+            >
+              When it runs out, the order is cancelled and the time opens again.
+            </p>
+          </div>
+          <div
+            class="mhmtemzilo-rule"
+          >
+            <label
+              class="mhmtemzilo-rule__label"
+              for="mhmtemzilo-cardHoldMin"
+            >
+              Hold time for card payments
+            </label>
+            <div
+              class="mhmtemzilo-rule__control"
+            >
+              <input
+                id="mhmtemzilo-cardHoldMin"
+                inputmode="numeric"
+                min="15"
+                type="number"
+                value="45"
+              />
+              <span
+                class="mhmtemzilo-muted"
+              >
+                minutes
+              </span>
+            </div>
+            <p
+              class="mhmtemzilo-rule__help"
+            >
+              If the payment does not arrive in this time, the time opens again (keep it longer than the payment provider's own time limit). The order itself is not cancelled.
+            </p>
+          </div>
+          <div
+            class="mhmtemzilo-rule mhmtemzilo-rule--reminder"
+          >
+            <p
+              class="mhmtemzilo-check"
+            >
+              <input
+                checked=""
+                id="mhmtemzilo-reminderOn"
+                type="checkbox"
+              />
+              <label
+                for="mhmtemzilo-reminderOn"
+              >
+                Send a reminder email before the appointment
+              </label>
+            </p>
+            <div
+              class="mhmtemzilo-rule__control"
+            >
+              <input
+                aria-label="Reminder: hours before the appointment"
+                id="mhmtemzilo-reminderHours"
+                inputmode="numeric"
+                min="1"
+                type="number"
+                value="24"
+              />
+              <span
+                class="mhmtemzilo-muted"
+              >
+                hours before
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div
+    class="mhmtemzilo-schedule__footer"
+  >
+    <button
+      class="mhmui-button mhmui-button--primary mhmui-button--md"
+      type="button"
+    >
+      Save changes
+    </button>
+    <p
+      class="mhmtemzilo-muted"
+    >
+      Time zone: Europe/Istanbul (UTC+03:00) (Settings → General). Temzilo releases expired holds itself.
+    </p>
+  </div>
+</div>
+`;

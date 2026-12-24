@@ -60,6 +60,7 @@ class TokenTest extends TemziloTestCase {
 				'product_id'    => $product_id,
 				'order_id'      => $order_id,
 				'order_item_id' => 1,
+				'calendars'     => array( 1 ),
 				'slots'         => array( self::utc( sprintf( '2027-%02d-%02d 10:00:00', 1 + intdiv( $day, 28 ), 1 + ( $day % 28 ) ) ) ),
 				'duration'      => 60,
 				'buffer'        => 0,

@@ -115,6 +115,41 @@ class RestControllerTest extends TemziloTestCase {
 		$this->assertSame( '10:30', $data['slots'][0]['end'] );
 	}
 
+	/** Saatlerin ileri alındığı gün: atlanan saatten kayan başlangıç ne listede ne sayıda ikinci kez yer alır. */
+	public function test_clock_forward_day_lists_and_counts_each_time_once(): void {
+		update_option( 'timezone_string', 'Europe/Berlin' );
+		Clock::freeze( new \DateTimeImmutable( '2031-03-24T06:00:00Z' ) );
+		WeeklySchedule::save(
+			array(
+				6 => array(
+					array(
+						'from' => '00:00',
+						'to'   => '06:00',
+					),
+				),
+			)
+		);
+		$data = $this->get(
+			array(
+				'product' => $this->make_product(),
+				'from'    => '2031-03-30',
+				'to'      => '2031-03-30',
+				'day'     => '2031-03-30',
+			)
+		)->get_data();
+		$this->assertSame( array( '00:00', '00:30', '01:00', '01:30', '03:00', '03:30', '04:00', '04:30', '05:00', '05:30' ), array_column( $data['slots'], 'label' ) );
+		$this->assertSame(
+			array(
+				array(
+					'date' => '2031-03-30',
+					'open' => true,
+					'free' => 10,
+				),
+			),
+			$data['days']
+		);
+	}
+
 	public function test_range_clamped_to_horizon(): void {
 		$id  = $this->make_product();
 		$res = $this->get(
@@ -215,6 +250,7 @@ class RestControllerTest extends TemziloTestCase {
 		ReservationRepository::claim(
 			array(
 				'product_id' => $id,
+				'calendars'  => array( 1 ),
 				'slots'      => array( new \DateTimeImmutable( '2026-11-17T07:00:00Z' ) ),
 				'duration'   => 30,
 				'buffer'     => 0,

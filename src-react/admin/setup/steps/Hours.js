@@ -2,11 +2,12 @@
  * Step 2 (artboard Step2): working hours with a live customer preview. A day row edits ONE range; days with more
  * ranges (lunch break preset, existing schedule) show them read-only and are saved untouched.
  */
+import { useState } from '@wordpress/element';
 import { _n, __, sprintf } from '@wordpress/i18n';
 
 import { api, pageData } from '../../shared/api';
 import { dayNames } from '../../shared/hours';
-import { toMinutes, weekError } from '../../schedule/validate';
+import { toMinutes, weekError } from '../../shared/validate';
 import { PRESETS, presetLabel } from '../presets';
 import { startsFor, timeText, weeklyCount } from '../preview';
 import PreviewPanel from '../ui/PreviewPanel';
@@ -55,21 +56,29 @@ export async function saveHours( wiz ) {
 	await api.put( '/schedule', { days: toApi( wiz.days ) } );
 }
 
-const shown = ( v, isEnd ) => ( isEnd && v === '24:00' ? '23:59' : v );
-
 function TimeInput( { label, value, isEnd, onChange } ) {
+	// A typed 00:00 shows 23:59 only once the field is left: 00:00 is also what a browser reports after the first key of
+	// "09:00", and a 23:59 put there would keep its minutes.
+	const [ typedMidnight, setTypedMidnight ] = useState( false );
+	let shown = value;
+	if ( isEnd && value === '24:00' ) {
+		shown = typedMidnight ? '00:00' : '23:59';
+	}
+
 	return (
 		<input
 			type="time"
 			step="900"
 			aria-label={ label }
-			value={ shown( value, isEnd ) }
+			value={ shown }
 			onChange={ ( e ) => {
 				const v = e.target.value;
+				setTypedMidnight( isEnd && v === '00:00' );
 				onChange(
 					isEnd && MIDNIGHT_INPUTS.includes( v ) ? '24:00' : v
 				);
 			} }
+			onBlur={ () => setTypedMidnight( false ) }
 		/>
 	);
 }

@@ -2,7 +2,7 @@
 /**
  * Crippleware kapısı: Lite'ta yapay sınır / deneme / kota / yükseltme yüzeyi olmasın (WP.org Yönerge 5).
  *
- * Tarar: src/ templates/ src-react/ (testler hariç) ve kök *.php. Temizse 0, bulgu varsa 1.
+ * Tarar: includes/ src/ templates/ src-react/ (testler hariç) ve kök *.php. Temizse 0, bulgu varsa 1.
  *
  * MUAFİYETLER (dosya => düşülecek TAM kimlikler; düşüldükten sonra satır yeniden taranır):
  *  - `quota`: Temzilo'nun kötüye kullanım önleme sınırı. Müşteri başına ödenmemiş bekleyen tutma (hold) sayısını
@@ -38,7 +38,7 @@ $exemptions = array(
 );
 
 $files = array();
-foreach ( array( 'src', 'templates', 'src-react' ) as $dir ) {
+foreach ( array( 'includes', 'src', 'templates', 'src-react' ) as $dir ) {
 	$base = $root . '/' . $dir;
 	if ( ! is_dir( $base ) ) {
 		continue;

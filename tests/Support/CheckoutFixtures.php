@@ -155,6 +155,17 @@ trait CheckoutFixtures {
 	}
 
 	/**
+	 * Kayıtlı oturum bu isteğin okuduğu oturumdur, gerçek HTTP'deki gibi. WC 11.3+ siparişten önce ikisini karşılaştırır; testte
+	 * kullanıcı değişince ya da önceki testin yazdığı geri alınınca fark, başka bir isteğin değişikliği sanılırdı.
+	 */
+	private function settle_session(): void {
+		$guard = 'Automattic\\WooCommerce\\StoreApi\\Utilities\\SessionConcurrencyGuard';
+		if ( class_exists( $guard ) ) {
+			$guard::capture( WC()->session, WC()->session->get_session_data_from_storage() );
+		}
+	}
+
+	/**
 	 * Fatura adresi.
 	 *
 	 * @return array<string,string>

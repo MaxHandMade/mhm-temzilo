@@ -22,6 +22,7 @@ use MhmTemzilo\Tests\Support\CheckoutFixtures;
 use MhmTemzilo\Tests\Support\LifecycleFixtures;
 use MhmTemzilo\Tests\Support\MailFixtures;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
+use MhmTemzilo\Tests\Support\WcLogCapture;
 
 // phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Reservation alanları sözleşmeyle camelCase.
 // phpcs:disable WordPress.DB.RestrictedFunctions -- bağımsız ikinci bağlantı (mysqli) yalnız kilit testi için.
@@ -29,6 +30,7 @@ use MhmTemzilo\Tests\Support\TemziloTestCase;
 class RestControllerTest extends TemziloTestCase {
 
 	use CheckoutFixtures;
+	use WcLogCapture;
 	use LifecycleFixtures;
 	use MailFixtures;
 
@@ -333,7 +335,7 @@ class RestControllerTest extends TemziloTestCase {
 
 		// DTO şekli.
 		$item = $today['items'][0];
-		$this->assertSame( array( 'id', 'starts_at', 'ends_at', 'local_date', 'local_time', 'product', 'customer', 'status', 'payment_state', 'order', 'location', 'booked', 'capacity' ), array_keys( $item ) );
+		$this->assertSame( array( 'id', 'starts_at', 'ends_at', 'local_date', 'local_time', 'product', 'customer', 'status', 'payment_state', 'order', 'location', 'booked', 'capacity', 'calendar' ), array_keys( $item ) );
 		$this->assertSame( '2026-11-16T07:00:00Z', $item['starts_at'] );
 		$this->assertSame( '2026-11-16T07:30:00Z', $item['ends_at'] );
 		$this->assertSame( '2026-11-16', $item['local_date'] );
@@ -801,6 +803,35 @@ class RestControllerTest extends TemziloTestCase {
 		$res    = $this->call( 'PUT', '/schedule', array( 'days' => array( $evil => $day ) ) );
 		$this->assertSame( 400, $res->get_status(), 'dizgi gün anahtarı reddedilir' );
 		$this->assertSame( $before, get_option( \MhmTemzilo\Schedule\WeeklySchedule::OPTION ) );
+		// Ters aralık: yanıt yalnız kod, ileti ve durum taşır.
+		$res = $this->call(
+			'PUT',
+			'/schedule',
+			array(
+				'days' => array(
+					array(),
+					array(
+						array(
+							'from' => '12:00',
+							'to'   => '10:00',
+						),
+					),
+					array(),
+					array(),
+					array(),
+					array(),
+					array(),
+				),
+			)
+		);
+		$this->assertSame(
+			array(
+				'code'    => 'mhmtemzilo_invalid_range',
+				'message' => 'A range must start before it ends.',
+				'data'    => array( 'status' => 400 ),
+			),
+			$res->get_data()
+		);
 		// Aralık nesnesinde fazladan anahtar → 400 (additionalProperties: false).
 		$res = $this->call(
 			'PUT',
@@ -944,6 +975,56 @@ class RestControllerTest extends TemziloTestCase {
 		);
 	}
 
+	/** Kendi saatleri olan hizmetler: ada göre, yalnız randevulu ve çöpte olmayanlar. */
+	public function test_schedule_lists_services_with_own_hours(): void {
+		$get = self::data( $this->call( 'GET', '/schedule' ) );
+		$this->assertSame( array( 'days', 'services' ), array_keys( $get ) );
+		$this->assertSame( array(), $get['services'] );
+
+		$own  = '[[],[{"from":"14:00","to":"18:00"}],[],[],[],[],[]]';
+		$make = function ( string $name, array $meta ) use ( $own ): int {
+			$id = $this->bookable( $meta + array( '_mhmappt_hours' => $own ) );
+			wp_update_post(
+				array(
+					'ID'         => $id,
+					'post_title' => $name,
+				)
+			);
+			return $id;
+		};
+		$make( 'Kapalı hizmet', array( '_mhmappt_enabled' => 'no' ) );
+		$make( 'Genel hizmet', array( '_mhmappt_hours' => '' ) );
+		$make( 'Bozuk hizmet', array( '_mhmappt_hours' => '[]' ) );
+		wp_trash_post( $make( 'Çöpteki hizmet', array() ) );
+		$second = $make( 'Yüz bakımı', array() );
+		$first  = $make( 'Ders & atölye', array() );
+		wp_update_post(
+			array(
+				'ID'          => $first,
+				'post_status' => 'draft',
+			)
+		);
+
+		$expected = array(
+			array(
+				'id'       => $first,
+				'name'     => 'Ders & atölye',
+				'days'     => json_decode( $own, true ),
+				'edit_url' => admin_url( 'post.php?post=' . $first . '&action=edit#mhmtemzilo_product_data' ),
+			),
+			array(
+				'id'       => $second,
+				'name'     => 'Yüz bakımı',
+				'days'     => json_decode( $own, true ),
+				'edit_url' => admin_url( 'post.php?post=' . $second . '&action=edit#mhmtemzilo_product_data' ),
+			),
+		);
+		$this->assertSame( $expected, self::data( $this->call( 'GET', '/schedule' ) )['services'] );
+		$put = self::data( $this->call( 'PUT', '/schedule', array( 'days' => $get['days'] ) ) );
+		$this->assertSame( array( 'days', 'services', 'outside_hours', 'affected' ), array_keys( $put ) );
+		$this->assertSame( $expected, $put['services'] );
+	}
+
 	/**
 	 * Review Focus 5: a schedule change that leaves booked appointments outside the open hours is not blocked; the
 	 * bookings are kept and `affected` counts the upcoming confirmed and held ones (held rows are confirmed on payment
@@ -989,6 +1070,64 @@ class RestControllerTest extends TemziloTestCase {
 		$this->assertSame( array(), $back['outside_hours'] );
 	}
 
+	/** The hours are saved before the warning is worked out: a callback that throws there must not turn the save into an error. */
+	public function test_a_throwing_hours_callback_does_not_fail_a_finished_save(): void {
+		$this->manual_id( $this->bookable(), '2026-11-17T08:00:00Z' );
+		$logger = self::capture_wc_log();
+		$boom   = static function (): never {
+			throw new \Error( 'callback broke' );
+		};
+		add_filter( 'mhmtemzilo_weekly_hours', $boom );
+		try {
+			$day  = array(
+				array(
+					'from' => '10:00',
+					'to'   => '11:00',
+				),
+			);
+			$days = array( $day, $day, array(), array(), array(), array(), array() );
+			$put  = $this->call( 'PUT', '/schedule', array( 'days' => $days ) );
+			$this->assertSame( 200, $put->get_status(), (string) wp_json_encode( $put->get_data() ) );
+			$this->assertSame( array(), self::data( $put )['outside_hours'] );
+			$this->assertSame( 0, self::data( $put )['affected'] );
+			$this->assertSame( $days, array_values( WeeklySchedule::load() ) );
+			$this->assert_one_callback_error( $logger );
+
+			$post = $this->call(
+				'POST',
+				'/exceptions',
+				array(
+					'date' => '2026-11-17',
+					'type' => 'closed',
+				)
+			);
+			$this->assertSame( 201, $post->get_status(), (string) wp_json_encode( $post->get_data() ) );
+			$this->assertSame( array(), self::data( $post )['outside_hours'] );
+			$this->assert_one_callback_error( $logger );
+
+			$delete = $this->call( 'DELETE', '/exceptions/' . self::data( $post )['id'] );
+			$this->assertSame( 200, $delete->get_status(), (string) wp_json_encode( $delete->get_data() ) );
+			$this->assertSame( array(), self::data( $delete )['outside_hours'] );
+			$this->assert_one_callback_error( $logger );
+		} finally {
+			remove_filter( 'mhmtemzilo_weekly_hours', $boom );
+			self::release_wc_log();
+		}
+	}
+
+	/**
+	 * Tek hata satırı; sonraki adım için günlük boşaltılır.
+	 *
+	 * @param \WC_Logger $logger Yakalayıcı.
+	 */
+	private function assert_one_callback_error( \WC_Logger $logger ): void {
+		$this->assertCount( 1, $logger->lines );
+		$this->assertSame( 'error', $logger->lines[0]['level'] );
+		$this->assertSame( 'mhm-temzilo', $logger->lines[0]['context']['source'] );
+		$this->assertStringContainsString( 'callback broke', $logger->lines[0]['message'] );
+		$logger->lines = array();
+	}
+
 	/**
 	 * Fix round 1 (I1): there is no row cap. `outside_hours` pages through every upcoming row in batches (batch size
 	 * lowered by the filter here) and loads the exceptions once, so the query count does not grow per row.
@@ -1024,6 +1163,51 @@ class RestControllerTest extends TemziloTestCase {
 		$res = array_filter( $sql, static fn( string $q ): bool => false !== strpos( $q, 'mhmappt_reservations' ) && 0 === stripos( ltrim( $q ), 'SELECT' ) );
 		$this->assertCount( 1, $exc, 'istisnalar bir kez okunur (satır başına değil)' );
 		$this->assertLessThanOrEqual( 4, count( $res ), 'rezervasyonlar sayfa sayfa: ceil(5/2) + boş son sayfa' );
+	}
+
+	/**
+	 * Yerel gece yarısından hemen sonraki randevu UTC'de önceki gündedir: her sayfa yerel günlerine daraltılır, sonraki
+	 * sayfanın kapalı günü de görülür.
+	 */
+	public function test_outside_hours_pages_by_local_day(): void {
+		$week = array_fill(
+			0,
+			7,
+			array(
+				array(
+					'from' => '00:00',
+					'to'   => '02:00',
+				),
+				array(
+					'from' => '10:00',
+					'to'   => '12:00',
+				),
+			)
+		);
+		$this->assertSame( 200, $this->call( 'PUT', '/schedule', array( 'days' => $week ) )->get_status() );
+		$pid = $this->bookable();
+		$this->manual_id( $pid, self::TOMORROW_10 );
+		$this->manual_id( $pid, '2026-11-17T21:00:00Z' ); // 18 Kasım 00:00.
+		$closed = $this->manual_id( $pid, '2026-11-18T21:00:00Z' ); // 19 Kasım 00:00.
+		$this->assertSame(
+			201,
+			$this->call(
+				'POST',
+				'/exceptions',
+				array(
+					'date' => '2026-11-19',
+					'type' => 'closed',
+				)
+			)->get_status()
+		);
+		foreach ( array( 1, 2 ) as $size ) {
+			$batch = static fn(): int => $size;
+			add_filter( 'mhmtemzilo_outside_hours_batch', $batch );
+			$res   = $this->call( 'PUT', '/schedule', array( 'days' => $week ) );
+			remove_filter( 'mhmtemzilo_outside_hours_batch', $batch );
+			$this->assertSame( 200, $res->get_status() );
+			$this->assertSame( array( $closed ), self::data( $res )['outside_hours'], 'sayfa boyu ' . $size );
+		}
 	}
 
 	/**
