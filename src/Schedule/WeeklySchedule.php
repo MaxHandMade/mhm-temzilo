@@ -82,8 +82,10 @@ final class WeeklySchedule {
 			}
 			$list = array();
 			foreach ( $ranges as $r ) {
-				$from = self::normalize_time( is_array( $r ) ? (string) ( $r['from'] ?? '' ) : '' );
-				$to   = self::normalize_time( is_array( $r ) ? (string) ( $r['to'] ?? '' ) : '' );
+				$from = is_array( $r ) ? ( $r['from'] ?? '' ) : '';
+				$to   = is_array( $r ) ? ( $r['to'] ?? '' ) : '';
+				$from = is_scalar( $from ) ? self::normalize_time( (string) $from ) : null;
+				$to   = is_scalar( $to ) ? self::normalize_time( (string) $to ) : null;
 				if ( null === $from || null === $to ) {
 					return new \WP_Error( 'mhmtemzilo_invalid_time', __( 'Times must be HH:MM on a 15-minute step.', 'mhm-temzilo' ), array( 'day' => (int) $day ) );
 				}

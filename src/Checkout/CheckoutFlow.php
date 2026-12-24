@@ -194,7 +194,7 @@ final class CheckoutFlow {
 		$state = self::targetState( $order );
 
 		try {
-			// Kilitlerden ÖNCE sorulur: süzgeç hiçbir zaman kilit altında çalışmaz.
+			// Kilitlerden ÖNCE sorulur: takvim süzgeci hiçbir zaman kilit altında çalışmaz (saat ve meşgul saat süzgeçleri çalışır).
 			$calendars = self::calendars( $bp, $order, null );
 			$claimer   = $orderPay ? array( ReservationRepository::class, 'claimForOrderPay' ) : array( ReservationRepository::class, 'claimForCheckoutDraft' );
 			$claimer(
@@ -245,9 +245,9 @@ final class CheckoutFlow {
 			throw new RouteException( 'mhmtemzilo_cancelled', esc_html__( 'This booking was cancelled by the shop and can no longer be paid. Please contact the shop or place a new order.', 'mhm-temzilo' ), 409 );
 		} catch ( RouteException $e ) {
 			throw $e; // Takvim doğrulaması (SlotValidator) kendi iletisiyle.
-		} catch ( \RuntimeException | \LogicException | \Error $e ) {
+		} catch ( \Throwable $e ) {
 			// Final review F4 (T8 M-2, Codex M1): eşlenmemiş depo/veritabanı hatası müşteriye ham metinle (500) gitmez.
-			// Pre-ZIP gate G3: PHP `\Error` (ör. TypeError) da aynı yoldan. Hiçbir şey yazılmadı (işlem geri alındı);
+			// Pre-ZIP gate G3: PHP `\Error` (ör. TypeError) ve süzgecin attığı her istisna da aynı yoldan. Hiçbir şey yazılmadı (işlem geri alındı);
 			// ayrıntı yalnız günlükte.
 			self::logError( $order->get_id(), $e );
 			throw new RouteException( 'mhmtemzilo_busy', esc_html( self::unavailableMessage() ), 503 );

@@ -31,6 +31,7 @@
 
 namespace MhmTemzilo\Reservation;
 
+use MhmTemzilo\Availability\BusyTimes;
 use MhmTemzilo\Availability\Units;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Notify\Contact;
@@ -125,7 +126,8 @@ final class ReservationRepository {
 	 *                                 slots (list<\DateTimeImmutable>), duration, buffer, status (held|confirmed),
 	 *                                 payment_state, hold_expires_at, customer {name,email,phone}, location, notify (vars. true),
 	 *                                 session_hash, ip_hash (32 hex ya da null), answers (cevap kopyası ya da null;
-	 *                                 yalnız `Schema::columnsReady()` iken yazılır).
+	 *                                 yalnız `Schema::columnsReady()` iken yazılır), purpose (customer|admin, vars. customer:
+	 *                                 meşgul saat süzgecine söylenir).
 	 * @return list<int> Yeni rezervasyon kimlikleri, dilim başlangıcına göre artan.
 	 * @throws SlotTakenException Bir birim dolu; hiçbir satır yazılmadı.
 	 * @throws NotTogetherException Her dilim bir takvimde boş, hepsi birden hiçbirinde değil; hiçbir satır yazılmadı.
@@ -139,9 +141,9 @@ final class ReservationRepository {
 		$offers  = self::offeredByAll( $req );
 		$placed  = null;
 		return self::transact(
-			static function () use ( $req, $except, $offers, &$placed ): array {
+			static function () use ( $req, $except, $exclude, $offers, &$placed ): array {
 				self::sessionPhase( $req, $except );
-				$placed = self::planClaim( $req, self::uniform( $req, $offers ), $offers, null, null );
+				$placed = self::planClaim( $req, self::uniform( $req, $offers ), $offers, null, null, array(), $exclude );
 				return self::insertClaim( $req, $placed );
 			},
 			static function ( string $unit, int $calendar ) use ( $req, $exclude, &$placed ): array {
@@ -309,11 +311,11 @@ final class ReservationRepository {
 		$offers  = self::offeredByAll( $req );
 		$placed  = null;
 		return self::transact(
-			static function () use ( $orderId, $req, $offers, &$placed ): array {
+			static function () use ( $orderId, $req, $exclude, $offers, &$placed ): array {
 				self::sessionPhase( $req, $orderId );
 				$rows = self::lockOrder( $orderId, self::REPLACEABLE, true );
 				// Kabul, siparişin satırları silinmeden ÖNCE: aynı başlangıcın yeniden alımı kendi koltuğunu tanır (K5).
-				$placed = self::planClaim( $req, self::uniform( $req, $offers ), $offers, $orderId, self::carried( $rows ) );
+				$placed = self::planClaim( $req, self::uniform( $req, $offers ), $offers, $orderId, self::carried( $rows ), $rows, $exclude );
 				foreach ( $rows as $r ) {
 					self::deleteUnits( $r->id );
 					self::writeStatus(
@@ -419,7 +421,7 @@ final class ReservationRepository {
 		$placed  = null;
 		$tried   = $req; // Çakışma iletisi, gerçekten denenen dilimleri anlatır.
 		return self::transact(
-			static function () use ( $orderId, $req, $validate, $rejectSuperseded, &$placed, &$tried ): array {
+			static function () use ( $orderId, $req, $exclude, $validate, $rejectSuperseded, &$placed, &$tried ): array {
 				$rows   = self::lockOrder( $orderId, self::STATUSES, true );
 				$active = array_values( array_filter( $rows, static fn( Reservation $r ): bool => in_array( $r->status, self::ACTIVE, true ) ) );
 				// Ödenmiş satır asla supersede edilmez (final review F13): bellekteki sipariş ağ geçidi geri çağrısından önce
@@ -464,7 +466,7 @@ final class ReservationRepository {
 				$tried = $req;
 				self::sessionPhase( $req, $orderId );
 				// Kabul, siparişin satırları silinmeden ÖNCE (K5); yeniden ekleme mevcut kapasiteyi taşır (K4).
-				$placed = self::planClaim( $req, null === $assigned ? self::uniform( $req, $valid['offers'] ) : array( $assigned ), $valid['offers'], $orderId, self::carried( array_values( array_filter( $rows, static fn( Reservation $r ): bool => in_array( $r->status, self::REPLACEABLE, true ) ) ) ) );
+				$placed = self::planClaim( $req, null === $assigned ? self::uniform( $req, $valid['offers'] ) : array( $assigned ), $valid['offers'], $orderId, self::carried( array_values( array_filter( $rows, static fn( Reservation $r ): bool => in_array( $r->status, self::REPLACEABLE, true ) ) ) ), $rows, $exclude );
 				foreach ( $rows as $r ) {
 					if ( ! in_array( $r->status, self::REPLACEABLE, true ) ) {
 						continue;
@@ -546,7 +548,7 @@ final class ReservationRepository {
 	 * @return bool Uygulandı mı (false = bayat karar, hiçbir şey yazılmadı).
 	 * @throws SameOrderStartException Müşteri taşıması: kardeş randevu aynı başlangıçta.
 	 * @throws ChangesUsedException Müşteri taşıması: değişiklik hakkı bitti.
-	 * @throws SlotTakenException Yeni saat dolu.
+	 * @throws SlotTakenException Yeni saat dolu ya da takvim o saatte başka yerde meşgul.
 	 * @throws LockBusyException Takvim kilidi alınamadı ya da siparişe bu arada başka takvimde satır eklendi.
 	 * @throws \LogicException Rezervasyon yok ya da etkin değil.
 	 */
@@ -598,6 +600,10 @@ final class ReservationRepository {
 				$units = Units::span( $new_start, $minutes, 0 );
 				// Taşımada kabul (K4): kendi satırları sayılmaz, satırın `capacity`'si sınıra girer ve yeniden damgalanmaz.
 				$seat = SeatPolicy::admit( $r->resourceId, $r->productId, $new_start, $units, $r->capacity, $id );
+				if ( self::isBusy( $r->productId, $r->resourceId, $new_start, $units, 'customer' === $by ? 'customer' : 'admin', array( $r ), array( $id ) ) ) {
+					$taken = new SlotTakenException( array( $new_start ) );
+					throw $taken;
+				}
 
 				self::deleteUnits( $id );
 				self::insertUnits( $r->resourceId, $id, $units, $seat );
@@ -1914,8 +1920,8 @@ final class ReservationRepository {
 	}
 
 	/**
-	 * İşlem içinde, takvim kilitleri altında: verilen yerleşimlerden her dilimi kabul eden (SeatPolicy) İLKİ, dilim başına koltuk
-	 * ve damgalanacak kapasiteyle. Ürün kapasitesi bu yazmada BİR kez okunur (D4). Hiçbiri kabul etmezse hiçbir şey yazılmadan:
+	 * İşlem içinde, takvim kilitleri altında: verilen yerleşimlerden her dilimi kabul eden (SeatPolicy, sonra `isBusy`) İLKİ, dilim
+	 * başına koltuk ve damgalanacak kapasiteyle. Ürün kapasitesi bu yazmada BİR kez okunur (D4). Hiçbiri kabul etmezse hiçbir şey yazılmadan:
 	 * her dilim onu sunan bir takvimde tek başına boşsa NotTogetherException; değilse SlotTakenException, en az reddi olan
 	 * yerleşimin dolu dilimleriyle (denenecek yerleşim yoksa hiçbir takvimde boş olmayanlarla).
 	 *
@@ -1924,16 +1930,20 @@ final class ReservationRepository {
 	 * @param array<int,list<int>> $offers      Takvim → sunduğu dilimlerin sıra numaraları.
 	 * @param int|null             $sameOrderId Aynı işlemde satırları yerine yenisi yazılan sipariş (K5; null = yeni alma).
 	 * @param int|null             $carry       Yeniden eklemede taşınan kapasite (K4; null = yeni katılım, etkin kapasite damgalanır).
+	 * @param list<Reservation>    $own         Siparişin kilitli satırları: hâlâ tuttukları saat meşgul mü diye sorulmaz.
+	 * @param list<int>            $exclude     Soranın kendi randevuları (siparişin satırları, oturumun yerine geçilecek taslakları).
 	 * @return array{assignment:list<int>,plan:list<array{seat:int,capacity:int}>} Dilim sırasıyla.
 	 * @throws SlotTakenException Bir ya da daha çok dilim dolu.
 	 * @throws NotTogetherException Dilimler tek tek boş, birlikte değil.
 	 */
-	private static function planClaim( array $req, array $assignments, array $offers, ?int $sameOrderId, ?int $carry ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+	private static function planClaim( array $req, array $assignments, array $offers, ?int $sameOrderId, ?int $carry, array $own, array $exclude ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$current = Capacity::forProduct( $req['product_id'] );
 		// Tek takvimlik yerleşimlerin hepsinde dilimlerin süresi aynıdır; satır satır yerleşim zaten tektir.
 		$spans = Units::runs( $req['slots'], $req['duration'], $req['buffer'], $assignments[0] ?? array_fill( 0, count( $req['slots'] ), 0 ) );
-		$known = array();
-		$place = static function ( int $i, int $calendar ) use ( $req, $spans, $current, $sameOrderId, $carry, &$known ): ?array {
+		// Kilitlerden sonra yeniden okunan satırlar da soranındır.
+		$exclude = array_merge( $exclude, array_map( static fn( Reservation $r ): int => $r->id, $own ) );
+		$known   = array();
+		$place   = static function ( int $i, int $calendar ) use ( $req, $spans, $current, $sameOrderId, $carry, $own, $exclude, &$known ): ?array {
 			$key = $i . '|' . $calendar;
 			if ( ! array_key_exists( $key, $known ) ) {
 				self::assertLocked( $calendar ); // Ret de kilit altında görülen doluluktan gelir.
@@ -1946,10 +1956,13 @@ final class ReservationRepository {
 				} catch ( SlotTakenException $e ) {
 					$known[ $key ] = null;
 				}
+				if ( null !== $known[ $key ] && self::isBusy( $req['product_id'], $calendar, $req['slots'][ $i ], $spans[ $i ], $req['purpose'], $own, $exclude ) ) {
+					$known[ $key ] = null;
+				}
 			}
 			return $known[ $key ];
 		};
-		$least = null;
+		$least   = null;
 		foreach ( $assignments as $assignment ) {
 			$plan    = array();
 			$refused = array();
@@ -1984,6 +1997,33 @@ final class ReservationRepository {
 		// İleti sabit kod (`mhmtemzilo_slot_taken`); taşınan veri DateTimeImmutable listesidir, metin değil.
 		$taken = new SlotTakenException( $least ?? $nowhere );
 		throw $taken;
+	}
+
+	/**
+	 * İşlem içinde, takvim kilidi altında, yeri olan YENİ bir başlangıç için: takvim başka yerde meşgul mü (`BusyTimes`)? Soranın o
+	 * takvimde zaten tuttuğu saat sorulmaz. Geç ödeme (`reclaim`) bunu hiç çağırmaz: ödenmiş randevu meşgul saat yüzünden
+	 * reddedilmez.
+	 *
+	 * @param int                      $productId Ebeveyn ürün.
+	 * @param int                      $calendar  Takvim.
+	 * @param \DateTimeImmutable       $start     Başlangıç (UTC).
+	 * @param list<\DateTimeImmutable> $units     Yazılacak birimler (süre + randevunun taşıyacağı mola).
+	 * @param string                   $purpose   customer|admin.
+	 * @param list<Reservation>        $own       Soranın kilitli satırları.
+	 * @param list<int>                $exclude   Süzgece bildirilen, soranın kendi randevuları.
+	 */
+	private static function isBusy( int $productId, int $calendar, \DateTimeImmutable $start, array $units, string $purpose, array $own, array $exclude ): bool { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		if ( ! BusyTimes::known() ) {
+			return false;
+		}
+		self::assertLocked( $calendar );
+		foreach ( $own as $r ) {
+			if ( BusyTimes::holds( $r, $start, $calendar ) ) {
+				return false;
+			}
+		}
+		$end = $start->modify( '+' . ( count( $units ) * Rules::STEP ) . ' minutes' );
+		return BusyTimes::load( $productId, $calendar, $start, $end, $purpose, $exclude )->hits( $start, $end );
 	}
 
 	/**
@@ -2588,6 +2628,7 @@ final class ReservationRepository {
 			'session_hash'    => self::hashOrNull( $req['session_hash'] ?? null ),
 			'ip_hash'         => self::hashOrNull( $req['ip_hash'] ?? null ),
 			'answers'         => is_array( $req['answers'] ?? null ) ? $req['answers'] : null, // Kırpmaz: sınır doğrulamada (AnswerValidator).
+			'purpose'         => 'admin' === ( $req['purpose'] ?? '' ) ? 'admin' : 'customer',
 		);
 	}
 

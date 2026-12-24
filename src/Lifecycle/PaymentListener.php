@@ -124,6 +124,9 @@ final class PaymentListener {
 			self::retryLater( $orderId, $e );
 		} catch ( \LogicException $e ) {
 			self::log( $orderId, $e );
+		} catch ( \Throwable $e ) {
+			// Saat süzgecinin hatası (gruba katılım denetimi sorar): ödenmiş sipariş randevusuz kalmasın, yeniden denenir.
+			self::retryLater( $orderId, $e );
 		}
 	}
 

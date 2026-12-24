@@ -589,6 +589,7 @@ final class RestController {
 					),
 					'location'      => $bp->location,
 					'notify'        => (bool) $request['notify'],
+					'purpose'       => 'admin',
 				)
 			);
 		} catch ( SlotTakenException | LockBusyException | HoldQuotaException $e ) {

@@ -37,7 +37,8 @@ final class SlotCalculator {
 	 *
 	 * `open` = takvim (haftalık düzen + istisnalar + ön süre/ufuk) sonrası aday dilim var; doluluktan BAĞIMSIZ.
 	 * `free` = en az 1 yeri kalan aday dilim sayısı (kural 8; kapasite 1'de dolu birime değmeyenler). Tam dolu açık gün:
-	 * open=true, free=0. Birden çok takvimde `open` = en az birinde aday var, `free` = birleşen saatler (`unite()`).
+	 * open=true, free=0. Birden çok takvimde `open` = en az birinde aday var, `free` = birleşen saatler (`unite()`). Meşgul saat
+	 * yalnız `free`'yi azaltır; takvim başına bütün aralık için bir kez sorulur.
 	 *
 	 * @param BookableProduct $p         Ürün.
 	 * @param list<int>       $calendars Takvimler; boş liste = hiç saat yok.
@@ -70,22 +71,29 @@ final class SlotCalculator {
 		}
 		$capacity = $capacity ?? Capacity::forProduct( $p->productId );
 
-		$out = array();
+		$out   = array();
+		$slots = array_fill_keys( $calendars, array() );
 		foreach ( self::each_day( $from, $to ) as $d ) {
-			$open  = false;
-			$slots = array();
+			$open = false;
 			foreach ( $calendars as $calendar ) {
 				$candidates = self::candidates( $p, $d, $hours[ $calendar ] );
 				$open       = $open || count( $candidates ) > 0;
-				$slots[]    = self::with_seats( $p, $calendar, $rules, $candidates, $occupancy[ $calendar ], $capacity );
+				array_push( $slots[ $calendar ], ...self::with_seats( $p, $calendar, $rules, $candidates, $occupancy[ $calendar ], $capacity ) );
 			}
-			$out[] = array(
-				'date' => $d->format( 'Y-m-d' ),
+			$date         = $d->format( 'Y-m-d' );
+			$out[ $date ] = array(
+				'date' => $date,
 				'open' => $open,
-				'free' => count( self::unite( $slots ) ),
+				'free' => 0,
 			);
 		}
-		return $out;
+		foreach ( $slots as $calendar => $list ) {
+			$slots[ $calendar ] = self::without_busy( $list, $p->productId, $calendar, 'customer', null );
+		}
+		foreach ( self::unite( array_values( $slots ) ) as $slot ) {
+			++$out[ $slot[0]->setTimezone( $tz )->format( 'Y-m-d' ) ]['free'];
+		}
+		return array_values( $out );
 	}
 
 	/**
@@ -111,7 +119,8 @@ final class SlotCalculator {
 		$slots    = array();
 		foreach ( $calendars as $calendar ) {
 			$candidates = self::candidates( $p, $day, $source->for( $p->productId, $calendar ) );
-			$slots[]    = self::with_seats( $p, $calendar, $rules, $candidates, Units::occupancy( $day, $until, $calendar ), $capacity );
+			$seats      = self::with_seats( $p, $calendar, $rules, $candidates, Units::occupancy( $day, $until, $calendar ), $capacity );
+			$slots[]    = self::without_busy( $seats, $p->productId, $calendar, 'customer', null );
 		}
 		$utc = new \DateTimeZone( 'UTC' );
 		$out = array();
@@ -151,23 +160,26 @@ final class SlotCalculator {
 			$skip[ $sibling->getTimestamp() ] = true;
 		}
 		$source = self::day_source( $day );
-		$utc    = new \DateTimeZone( 'UTC' );
-		$out    = array();
+		$free   = array();
 		foreach ( self::candidates( $p, $day, $source->for( $p->productId, $r->resourceId ) ) as $start ) {
 			if ( isset( $skip[ $start->getTimestamp() ] ) ) {
 				continue;
 			}
 			[ $keys, $occupancy ] = $moves( $start );
 			$left                 = SeatPolicy::seatsLeft( $p->productId, $r->resourceId, $start, $keys, $occupancy, $limit, true, $source );
-			if ( $left <= 0 ) {
-				continue;
+			if ( $left > 0 ) {
+				$free[] = array( $start, $left, count( $keys ) * Rules::STEP );
 			}
+		}
+		$utc = new \DateTimeZone( 'UTC' );
+		$out = array();
+		foreach ( self::without_busy( $free, $p->productId, $r->resourceId, 'customer', $r ) as $c ) {
 			$slot = array(
-				'start' => $start->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
-				'label' => self::timeLabel( $start ),
+				'start' => $c[0]->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
+				'label' => self::timeLabel( $c[0] ),
 			);
 			if ( $limit > 1 ) {
-				$slot['seatsLeft'] = $left;
+				$slot['seatsLeft'] = $c[1];
 			}
 			$out[] = $slot;
 		}
@@ -283,11 +295,11 @@ final class SlotCalculator {
 					[ $keys, $taken ] = $moves && ! $stays ? $moves( $start ) : array( self::unit_keys( $start, $durationMin, $stays ? 0 : $bufferMin ), $occupancy );
 					$left             = SeatPolicy::seatsLeft( $productId, $calendar, $start, $keys, $taken, $limit, true, $source );
 					if ( $left > 0 ) {
-						$free[] = array( $start, $left );
+						$free[] = array( $start, $left, count( $keys ) * Rules::STEP );
 					}
 				}
 			}
-			$slots[] = $free;
+			$slots[] = self::without_busy( $free, $productId, $calendar, 'admin', $moving );
 		}
 		$utc = new \DateTimeZone( 'UTC' );
 		$out = array();
@@ -390,11 +402,44 @@ final class SlotCalculator {
 	}
 
 	/**
+	 * Yeri olan saatlerden, takvimi başka yerde meşgul olanları çıkarır (`BusyTimes`). Bir kez, bu saatlerin tuttuğu aralık için
+	 * sorulur. Taşınan randevunun kendi saati sorulmaz (`BusyTimes::holds`, yazmayla aynı karar).
+	 *
+	 * @param list<array{0:\DateTimeImmutable,1:int,2:int}> $slots     [başlangıç, kalan yer, randevunun tutacağı dakika: süre + mola].
+	 * @param int                                           $productId Ebeveyn ürün.
+	 * @param int                                           $calendar  Takvim.
+	 * @param string                                        $purpose   customer|admin.
+	 * @param Reservation|null                              $moving    Taşınan randevu.
+	 * @return list<array{0:\DateTimeImmutable,1:int,2:int}>
+	 */
+	private static function without_busy( array $slots, int $productId, int $calendar, string $purpose, ?Reservation $moving ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		if ( ! $slots || ! BusyTimes::known() ) {
+			return $slots;
+		}
+		$ends = array();
+		$from = null;
+		$to   = null;
+		foreach ( $slots as $i => [ $start, , $minutes ] ) {
+			if ( $moving && BusyTimes::holds( $moving, $start, $calendar ) ) {
+				continue;
+			}
+			$ends[ $i ] = $start->modify( '+' . $minutes . ' minutes' );
+			$from       = null === $from ? $start : min( $from, $start );
+			$to         = null === $to ? $ends[ $i ] : max( $to, $ends[ $i ] );
+		}
+		if ( null === $from || null === $to ) {
+			return $slots;
+		}
+		$busy = BusyTimes::load( $productId, $calendar, $from, $to, $purpose, $moving ? array( $moving->id ) : array() );
+		return array_values( array_filter( $slots, static fn( array $slot, int $i ): bool => ! isset( $ends[ $i ] ) || ! $busy->hits( $slot[0], $ends[ $i ] ), ARRAY_FILTER_USE_BOTH ) );
+	}
+
+	/**
 	 * Takvimlerin yeri olan saatlerini tek listede birleştirir: her saat bir kez, artan. Kalan yer en iyi TEK takvimindir,
 	 * toplam değil: bir alım iki takvime bölünmez.
 	 *
-	 * @param list<list<array{0:\DateTimeImmutable,1:int}>> $slots Takvim başına [başlangıç, kalan yer].
-	 * @return list<array{0:\DateTimeImmutable,1:int}>
+	 * @param list<list<array{0:\DateTimeImmutable,1:int,2:int}>> $slots Takvim başına [başlangıç, kalan yer, dakika].
+	 * @return list<array{0:\DateTimeImmutable,1:int,2:int}>
 	 */
 	private static function unite( array $slots ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$best = array();
@@ -419,15 +464,16 @@ final class SlotCalculator {
 	 * @param list<\DateTimeImmutable>                                                             $candidates Aday başlangıçlar.
 	 * @param array<string,list<array{product_id:?int,starts_at:?string,capacity:?int,seats:int}>> $occupancy  `Units::occupancy`.
 	 * @param int                                                                                  $capacity   Ürünün şimdiki kapasitesi.
-	 * @return list<array{0:\DateTimeImmutable,1:int}>
+	 * @return list<array{0:\DateTimeImmutable,1:int,2:int}> [başlangıç, kalan yer, tutacağı dakika].
 	 */
 	private static function with_seats( BookableProduct $p, int $calendar, Rules $rules, array $candidates, array $occupancy, int $capacity ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$limit = SeatPolicy::limit( $capacity, $capacity );
 		$out   = array();
 		foreach ( $candidates as $start ) {
-			$left = SeatPolicy::seatsLeft( $p->productId, $calendar, $start, self::unit_keys( $start, $p->durationMin, $rules->bufferMin ), $occupancy, $limit, false );
+			$keys = self::unit_keys( $start, $p->durationMin, $rules->bufferMin );
+			$left = SeatPolicy::seatsLeft( $p->productId, $calendar, $start, $keys, $occupancy, $limit, false );
 			if ( $left > 0 ) {
-				$out[] = array( $start, $left );
+				$out[] = array( $start, $left, count( $keys ) * Rules::STEP );
 			}
 		}
 		return $out;
