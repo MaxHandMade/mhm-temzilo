@@ -2,6 +2,7 @@
  * Weekly ranges, one row per day: the Working hours screen and the product tab ("Own hours for this service").
  * The screen owns the week and its messages; this component only turns clicks and typing into the next week.
  */
+import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { fromMinutes, toMinutes } from './validate';
@@ -53,6 +54,10 @@ export default function WeekEditor( {
 	describedBy,
 	detached = false,
 } ) {
+	// The end field that holds a typed 00:00. It shows 23:59 only once it is left: 00:00 is also what a browser reports
+	// after the first key of "09:00", and a 23:59 put there would keep its minutes.
+	const [ typedMidnight, setTypedMidnight ] = useState( null );
+
 	const updateDay = ( i, change ) =>
 		onChange(
 			days.map( ( d, k ) => ( k === i ? change( d ) : d ) ),
@@ -87,12 +92,22 @@ export default function WeekEditor( {
 		// An end of 00:00 (or the 23:59 a time input shows for it) means midnight, stored as 24:00.
 		const value =
 			key === 'to' && MIDNIGHT_INPUTS.includes( raw ) ? '24:00' : raw;
+		setTypedMidnight(
+			key === 'to' && raw === '00:00' ? `${ i }-${ k }` : null
+		);
 		updateDay( i, ( d ) => ( {
 			...d,
 			ranges: d.ranges.map( ( x, j ) =>
 				j === k ? { ...x, [ key ]: value } : x
 			),
 		} ) );
+	};
+
+	const shownEnd = ( i, k, to ) => {
+		if ( to !== '24:00' ) {
+			return to;
+		}
+		return typedMidnight === `${ i }-${ k }` ? '00:00' : '23:59';
 	};
 
 	return (
@@ -162,11 +177,7 @@ export default function WeekEditor( {
 										<span aria-hidden="true">–</span>
 										<input
 											{ ...time }
-											value={
-												x.to === '24:00'
-													? '23:59'
-													: x.to
-											}
+											value={ shownEnd( i, k, x.to ) }
 											title={
 												x.to === '24:00'
 													? __(
@@ -191,6 +202,9 @@ export default function WeekEditor( {
 													'to',
 													e.target.value
 												)
+											}
+											onBlur={ () =>
+												setTypedMidnight( null )
 											}
 										/>
 										<button

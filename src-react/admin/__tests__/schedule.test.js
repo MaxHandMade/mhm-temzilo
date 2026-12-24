@@ -537,6 +537,29 @@ test( 'add_range_disabled_when_day_full_and_midnight_end_kept', async () => {
 	] );
 } );
 
+// Typing 09:00 over 18:00 passes through 00:00: the field must not show 23:59 under the hands of the person typing.
+test( 'typed_midnight_is_shown_as_2359_only_after_leaving_the_field', async () => {
+	await ready();
+	const end = screen.getByLabelText( 'Monday range 2 end' );
+	const type = ( value ) => fireEvent.change( end, { target: { value } } );
+	end.focus();
+	type( '00:00' );
+	expect( end ).toHaveValue( '00:00' );
+	type( '09:00' );
+	expect( end ).toHaveValue( '09:00' );
+	type( '00:00' );
+	expect( end ).toHaveValue( '00:00' );
+	fireEvent.blur( end );
+	expect( end ).toHaveValue( '23:59' );
+	// Only what the field shows waits; the week holds midnight at once.
+	type( '00:00' );
+	fireEvent.click( screen.getByRole( 'button', { name: 'Save changes' } ) );
+	await screen.findByText( 'Changes saved.' );
+	expect( puts( '/schedule' )[ 0 ].data.days[ 0 ][ 1 ] ).toEqual(
+		r( '13:00', '24:00' )
+	);
+} );
+
 test( 'schedule_duration_help_mentions_product_tab', async () => {
 	await ready();
 	expect(
