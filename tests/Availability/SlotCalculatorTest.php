@@ -13,6 +13,7 @@ use MhmTemzilo\Availability\Units;
 use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Product\BookableProduct;
 use MhmTemzilo\Schedule\ExceptionRepository;
+use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Schedule\WeeklySchedule;
 use MhmTemzilo\Support\Clock;
@@ -351,6 +352,20 @@ class SlotCalculatorTest extends TemziloTestCase {
 
 	/** Saatlerin değiştiği günler: yönetici ızgarasında her saat bir kez; iki seçicinin gösterdiği her saat kabul edilir. */
 	public function test_clock_change_days_in_both_pickers(): void {
+		$this->assert_clock_change_days_in_both_pickers( false );
+	}
+
+	/** Aynı günler, hizmetin kendi saatleriyle (`_mhmappt_hours`); genel hafta boş. */
+	public function test_clock_change_days_in_both_pickers_with_own_hours(): void {
+		$this->assert_clock_change_days_in_both_pickers( true );
+	}
+
+	/**
+	 * İki saat değişimi günü, iki seçici.
+	 *
+	 * @param bool $own Saatler ürünün kendi saatleri mi (genel hafta boş) yoksa genel saatler mi.
+	 */
+	private function assert_clock_change_days_in_both_pickers( bool $own ): void {
 		update_option( 'timezone_string', 'Europe/Berlin' );
 		$night = array(
 			array(
@@ -358,7 +373,14 @@ class SlotCalculatorTest extends TemziloTestCase {
 				'to'   => '06:00',
 			),
 		);
-		WeeklySchedule::save( array( 6 => $night ) );
+		WeeklySchedule::save( $own ? array() : array( 6 => $night ) );
+		$product  = function ( int $duration ) use ( $own, $night ): BookableProduct {
+			$p = $this->product( $duration );
+			if ( $own ) {
+				update_post_meta( $p->productId, OwnHours::META, wp_json_encode( array_replace( array_fill( 0, 7, array() ), array( 6 => $night ) ) ) );
+			}
+			return $p;
+		};
 		$quarters = static function ( array $hours ): array {
 			$out = array();
 			foreach ( $hours as $h ) {
@@ -373,16 +395,20 @@ class SlotCalculatorTest extends TemziloTestCase {
 			'2031-10-26' => $quarters( array( '00', '01', '02', '03', '04', '05' ) ),
 		) as $date => $admin ) {
 			Clock::freeze( ( new \DateTimeImmutable( $date . 'T06:00:00Z' ) )->modify( '-6 days' ) );
-			$this->assertSame( $admin, array_column( SlotCalculator::adminSlots( 30, 0, $date, 0, array( Calendars::DEFAULT_ID ) ), 'label' ), $date );
+			$pid = $own ? $product( 30 )->productId : 0;
+			$this->assertSame( $admin, array_column( SlotCalculator::adminSlots( 30, 0, $date, $pid, array( Calendars::DEFAULT_ID ) ), 'label' ), $date );
 			foreach ( array( 30, 45 ) as $duration ) {
-				$p     = $this->product( $duration );
+				$p     = $product( $duration );
+				$pid   = $own ? $p->productId : 0;
 				$slots = SlotCalculator::seatSlots( $p, array( Calendars::DEFAULT_ID ), $date );
 				$this->assertNotEmpty( $slots );
 				foreach ( $slots as $slot ) {
 					$this->assertTrue( SlotCalculator::isBookable( $p, Calendars::DEFAULT_ID, new \DateTimeImmutable( $slot['start'] ) ), $duration . ' dk ' . $slot['start'] );
 				}
-				foreach ( SlotCalculator::adminSlots( $duration, 0, $date, 0, array( Calendars::DEFAULT_ID ) ) as $slot ) {
-					$this->assertTrue( SlotCalculator::isAdminBookable( $duration, new \DateTimeImmutable( $slot['start'] ), 0, Calendars::DEFAULT_ID ), $duration . ' dk ' . $slot['start'] );
+				$admin_slots = SlotCalculator::adminSlots( $duration, 0, $date, $pid, array( Calendars::DEFAULT_ID ) );
+				$this->assertNotEmpty( $admin_slots );
+				foreach ( $admin_slots as $slot ) {
+					$this->assertTrue( SlotCalculator::isAdminBookable( $duration, new \DateTimeImmutable( $slot['start'] ), $pid, Calendars::DEFAULT_ID ), $duration . ' dk ' . $slot['start'] );
 				}
 			}
 		}
