@@ -3,7 +3,7 @@ Contributors: maxhandmade
 Tags: woocommerce, appointments, booking, scheduling, time slots
 Requires at least: 7.0
 Tested up to: 7.2
-Requires PHP: 8.1
+Requires PHP: 8.2
 Requires Plugins: woocommerce
 WC requires at least: 11.2
 WC tested up to: 11.4
@@ -82,7 +82,7 @@ MHM Temzilo works with any payment method that supports the WooCommerce Checkout
 
 == Requirements ==
 
-* WordPress 7.0 or later, PHP 8.1 or later.
+* WordPress 7.0 or later, PHP 8.2 or later.
 * WooCommerce 11.2 or later, with the Checkout block on the checkout page (the classic checkout shortcode cannot sell
   bookable services; the plugin shows a notice).
 * MySQL or MariaDB with InnoDB.

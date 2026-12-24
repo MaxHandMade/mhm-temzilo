@@ -4,7 +4,7 @@
  * Description:          WooCommerce service appointment booking: time slots chosen at checkout, payment-aware holds, an admin calendar and reminders.
  * Version:              1.5.2
  * Requires at least:    7.0
- * Requires PHP:         8.1
+ * Requires PHP:         8.2
  * Requires Plugins:     woocommerce
  * WC requires at least: 11.2
  * WC tested up to:      11.4
