@@ -461,6 +461,12 @@ final class ProductTab {
 			return;
 		}
 
+		// Sabit fiyat kutuyu işaretler ve form onu geri gönderir: birden çok saat satan hizmette işaret kalkmalı, yoksa
+		// WooCommerce adedi 1'den büyük siparişi reddeder. En çok bir saatte mağazanın seçimine dokunulmaz.
+		if ( 'per_slot' === $pricing && $max_i > 1 ) {
+			$extra['sold_individually'] = false;
+		}
+
 		$capacity  = '' === $cap ? 1 : (int) $cap;
 		$old_cap   = Capacity::forProduct( $post_id );
 		$old_hours = OwnHours::of( $post_id );
