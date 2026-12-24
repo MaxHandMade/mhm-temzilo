@@ -12,6 +12,7 @@ use MhmTemzilo\Reservation\EventLog;
 use MhmTemzilo\Reservation\OrderCancelledException;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SlotTakenException;
+use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Support\Clock;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
 
@@ -1102,6 +1103,24 @@ class ReservationRepositoryTest extends TemziloTestCase {
 		$this->assertNull( $r?->ipHash );
 		$this->assertSame( 'held', $r?->status, 'kayıt kalır' );
 		$this->assertSame( 0, ReservationRepository::scrubPersonal( array() ) );
+	}
+
+	/** Mola ayarlıyken takvim kilitlerden önce okunur; olmayan rezervasyon yine bugünkü kodlarla reddedilir. */
+	public function test_missing_reservation_with_a_break(): void {
+		Rules::save( array( 'bufferMin' => 15 ) );
+		$calls = array(
+			'release'    => array( 'mhmtemzilo_reservation_not_found', static fn() => ReservationRepository::release( 999999, 'cancelled' ) ),
+			'setStatus'  => array( 'mhmtemzilo_reservation_not_found', static fn() => ReservationRepository::setStatus( 999999, 'cancelled' ) ),
+			'reschedule' => array( 'mhmtemzilo_reservation_not_active', static fn() => ReservationRepository::reschedule( 999999, Clock::now()->modify( '+1 day' ), false, false ) ),
+		);
+		foreach ( $calls as $what => [ $code, $call ] ) {
+			try {
+				$call();
+				$this->fail( $what );
+			} catch ( \LogicException $e ) {
+				$this->assertSame( $code, $e->getMessage(), $what );
+			}
+		}
 	}
 
 	/**

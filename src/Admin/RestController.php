@@ -560,7 +560,9 @@ final class RestController {
 				'request'      => $request,
 			)
 		);
-		$calendars   = array_values( array_filter( $asked, static fn( int $c ): bool => SlotCalculator::isAdminBookable( $bp->durationMin, $start, $bp->productId, $c ) ) );
+		$day         = $start->setTimezone( wp_timezone() )->format( 'Y-m-d' );
+		$hours       = new HoursSource( $day, $day );
+		$calendars   = array_values( array_filter( $asked, static fn( int $c ): bool => SlotCalculator::isAdminBookable( $bp->durationMin, $start, $bp->productId, $c, $hours ) ) );
 		if ( ! $calendars ) {
 			return self::invalid_slot();
 		}

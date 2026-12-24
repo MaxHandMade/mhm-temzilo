@@ -1142,7 +1142,9 @@ final class ReservationRepository {
 	/**
 	 * Rezervasyon satırı olmayan doluluk birimlerini siler (süpürücü): alma sırasında kopan bağlantıdan kalırlar ve saati
 	 * süresiz dolu gösterirler. Satır ve birimleri aynı işlemde COMMIT'lendiği için süren bir alma ya bütün görünür ya da hiç;
-	 * yaş sınırı gerekmez. Yine de her kimlik, birimlerinin takvim kilitleri altında yeniden denetlenir.
+	 * yaş sınırı gerekmez. Yine de her kimlik silinirken yeniden denetlenir, okunan satırların takvim kilitleri altında. Sınır bir
+	 * kimliğin iki takviminin arasına düşerse kimliğin birimleri yine hepsinden silinir, okunmayan takvimin kilidi alınmadan:
+	 * birim silmek kilit istemez, denetim ile silme de tek ifadededir.
 	 *
 	 * @param int $limit En çok bu kadar kimlik + takvim (kalanı sonraki tur).
 	 * @return int Birimleri silinen kimlik sayısı.

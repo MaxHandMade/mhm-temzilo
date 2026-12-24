@@ -356,10 +356,11 @@ final class SlotCalculator {
 	 * @param \DateTimeImmutable $startUtc    Başlangıç.
 	 * @param int                $productId   Ebeveyn ürün.
 	 * @param int                $calendar    Takvim.
+	 * @param HoursSource|null   $hours       Birden çok takvim denetleyenin paylaştığı kaynak (null = o gün burada okunur).
 	 */
-	public static function isAdminBookable( int $durationMin, \DateTimeImmutable $startUtc, int $productId, int $calendar ): bool {
+	public static function isAdminBookable( int $durationMin, \DateTimeImmutable $startUtc, int $productId, int $calendar, ?HoursSource $hours = null ): bool {
 		return $startUtc->getTimestamp() >= Clock::now()->getTimestamp()
-			&& self::withinOpenHours( $startUtc, $durationMin, self::day_source( $startUtc->setTimezone( wp_timezone() ) )->for( $productId, $calendar ) );
+			&& self::withinOpenHours( $startUtc, $durationMin, ( $hours ?? self::day_source( $startUtc->setTimezone( wp_timezone() ) ) )->for( $productId, $calendar ) );
 	}
 
 	/**
