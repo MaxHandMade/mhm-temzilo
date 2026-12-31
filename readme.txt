@@ -38,6 +38,9 @@ never booked by more customers than the product allows (one by default).
 
 * Appointments list with Today / Upcoming / Past / Cancelled tabs, payment badges and CSV export that opens correctly in
   Excel with Turkish settings (UTF-8 BOM, `;` separator, formula-safe cells).
+* CSV import: bring the upcoming appointments of another booking tool into the calendar in three steps. You match the
+  columns and services, see what happens to every row before anything is added, and can undo the import for 30 days. No
+  confirmation emails are sent.
 * Appointment detail: change the time (the new time is locked before the old one is released), cancel, mark completed or
   no-show, extend a bank-transfer payment window, full history.
 * Add appointments by hand (phone or walk-in bookings).

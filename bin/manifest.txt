@@ -1,6 +1,9 @@
 # Temzilo Lite: ZIP'e giren src/ PHP dosyalari (beyaz liste). Elle duzenlenmez:
 # php bin/check-manifest.php --write (once bin/build-zip.sh).
 src/Admin/Csv.php
+src/Admin/ImportController.php
+src/Admin/ImportState.php
+src/Admin/ManualBooking.php
 src/Admin/Menu.php
 src/Admin/RestController.php
 src/Availability/BusyTimes.php
@@ -53,6 +56,7 @@ src/Reservation/Appointments.php
 src/Reservation/Breaks.php
 src/Reservation/Capacity.php
 src/Reservation/ChangesUsedException.php
+src/Reservation/DuplicateException.php
 src/Reservation/EventLog.php
 src/Reservation/HoldQuotaException.php
 src/Reservation/LockBusyException.php

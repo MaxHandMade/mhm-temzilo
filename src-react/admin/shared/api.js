@@ -131,6 +131,24 @@ export function availability( { product, variation, day, exclude } ) {
 	return api.get( '/availability', params );
 }
 
+// POST /import: `{ import_id }`. Starting an import ends the one before (its appointments stay).
+export const startImport = ( total, notify ) =>
+	api.post( '/import', { total, notify } );
+
+/**
+ * POST /import/rows: at most 25 rows. Without an import id nothing is written (dry run).
+ *
+ * @param {Array<Object>} rows Rows { line, product_id, variation_id, start, end, name, phone, email }.
+ * @param {string}        id   Import id.
+ * @return {Promise<Object>} { rows: [ { line, result, reason, … } ] }.
+ */
+export const sendImportRows = ( rows, id = '' ) =>
+	api.post( '/import/rows', { import_id: id, dry_run: ! id, rows } );
+
+// DELETE /import/{id}: the next part of an undo, `{ deleted, kept, after, done }`.
+export const undoImport = ( id, after ) =>
+	api.del( `/import/${ id }`, { after } );
+
 export const getSchedule = () => api.get( '/schedule' );
 
 /**
@@ -369,6 +387,21 @@ export function dayLabels( ymd ) {
 		long: fmt( date, { day: 'numeric', month: 'long', weekday: 'long' } ),
 	};
 }
+
+/**
+ * A local calendar day written out with its year and weekday, e.g. "5 January 2027, Tuesday" in the page language.
+ *
+ * @param {string}         ymd     Local date.
+ * @param {'long'|'short'} weekday Weekday length.
+ * @return {string} Text.
+ */
+export const fullDate = ( ymd, weekday = 'long' ) =>
+	fmt( ymdDate( ymd ), {
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric',
+		weekday,
+	} );
 
 /**
  * `Y-m-d` plus n days.

@@ -127,8 +127,11 @@ final class ReservationRepository {
 	 *                                 payment_state, hold_expires_at, customer {name,email,phone}, location, notify (vars. true),
 	 *                                 session_hash, ip_hash (32 hex ya da null), answers (cevap kopyası ya da null;
 	 *                                 yalnız `Schema::columnsReady()` iken yazılır), purpose (customer|admin, vars. customer:
-	 *                                 meşgul saat süzgecine söylenir).
+	 *                                 meşgul saat süzgecine söylenir), import (içe aktarma kimliği, 32 hex: yazma olayına
+	 *                                 girer ve aynı müşterinin aynı randevusu ikinci kez yazılmaz), line (dosyadaki satır),
+	 *                                 quiet (onay e-postası işareti aynı işlemde yazılır: ne müşteriye ne mağazaya onay gider).
 	 * @return list<int> Yeni rezervasyon kimlikleri, dilim başlangıcına göre artan.
+	 * @throws DuplicateException Yalnız `import` ile: müşteri o hizmette, o saatte zaten kayıtlı; hiçbir satır yazılmadı.
 	 * @throws SlotTakenException Bir birim dolu; hiçbir satır yazılmadı.
 	 * @throws NotTogetherException Her dilim bir takvimde boş, hepsi birden hiçbirinde değil; hiçbir satır yazılmadı.
 	 * @throws LockBusyException Oturum/IP/sipariş/takvim kilidi alınamadı (→ 409 mhmtemzilo_busy).
@@ -143,6 +146,7 @@ final class ReservationRepository {
 		return self::transact(
 			static function () use ( $req, $except, $exclude, $offers, &$placed ): array {
 				self::sessionPhase( $req, $except );
+				self::assertNotRepeated( $req );
 				$placed = self::planClaim( $req, self::uniform( $req, $offers ), $offers, null, null, array(), $exclude );
 				return self::insertClaim( $req, $placed );
 			},
@@ -152,6 +156,148 @@ final class ReservationRepository {
 			self::claimLocks( $req ),
 			$req['calendars']
 		);
+	}
+
+	/**
+	 * İşlem içinde, takvim kilitleri altında, koltuk seçilmeden önce: içe aktarılan satır zaten kayıtlı mı? Benzersiz anahtar
+	 * müşteriyi tanımaz; grup hizmetinde yinelenen istek ikinci koltuğu alırdı.
+	 *
+	 * @param array<string,mixed> $req Normalleştirilmiş istek.
+	 * @throws DuplicateException Kayıtlı.
+	 */
+	private static function assertNotRepeated( array $req ): void {
+		if ( '' === $req['import'] ) {
+			return;
+		}
+		foreach ( $req['slots'] as $slot ) {
+			$known = self::sameBooking( $req['product_id'], $req['variation_id'], $slot, $req['customer'] );
+			if ( null !== $known ) {
+				throw new DuplicateException( (int) $known );
+			}
+		}
+	}
+
+	/**
+	 * Müşterinin o hizmette, o saatteki kaydı. İki tarafta da e-posta varsa e-posta karşılaştırılır; yoksa ikisinde de olan
+	 * telefon (yalnız rakamlar); o da yoksa ad. Saatini bırakmış satırlar (iptal, süresi dolmuş …) sayılmaz.
+	 *
+	 * @param int                  $productId   Ebeveyn ürün.
+	 * @param int                  $variationId Varyasyon.
+	 * @param \DateTimeImmutable   $start       Başlangıç.
+	 * @param array<string,string> $customer    name, phone, email.
+	 * @return int|null Rezervasyon.
+	 * @throws \RuntimeException Veritabanı hatası (kayıt yok sayılmaz).
+	 */
+	public static function sameBooking( int $productId, int $variationId, \DateTimeImmutable $start, array $customer ): ?int {
+		global $wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, customer_name, customer_phone, customer_email FROM %i WHERE starts_at = %s AND product_id = %d AND variation_id = %d AND NOT FIND_IN_SET(status, %s) ORDER BY id ASC', Schema::table( 'reservations' ), $start->setTimezone( new \DateTimeZone( 'UTC' ) )->format( self::FMT ), $productId, $variationId, implode( ',', self::FREEING ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuz; WordPress API'si yok, önbellek doluluk/kilit doğruluğunu bozar (taze okuma).
+		if ( '' !== $wpdb->last_error || ! is_array( $rows ) ) {
+			throw new \RuntimeException( 'mhmtemzilo_db_error: ' . esc_html( $wpdb->last_error ) );
+		}
+		$keys = static fn( array $who ): array => array(
+			mb_strtolower( trim( (string) ( $who['email'] ?? '' ) ) ),
+			(string) preg_replace( '/\D+/', '', (string) ( $who['phone'] ?? '' ) ),
+			// "ELİF" ile "Elif", "AYDIN" ile "Aydın" aynı addır: küçültmenin bıraktığı üst nokta atılır, ı ile i bir tutulur.
+			strtr(
+				mb_strtolower( trim( (string) preg_replace( '/\s+/u', ' ', (string) ( $who['name'] ?? '' ) ) ) ),
+				array(
+					"\u{0307}" => '',
+					'ı'        => 'i',
+				)
+			),
+		);
+		$mine = $keys( $customer );
+		foreach ( $rows as $row ) {
+			$theirs = $keys(
+				array(
+					'email' => $row['customer_email'],
+					'phone' => $row['customer_phone'],
+					'name'  => $row['customer_name'],
+				)
+			);
+			foreach ( $mine as $i => $value ) {
+				if ( '' === $value || '' === $theirs[ $i ] ) {
+					continue; // Bu bilgi ikisinde birden yok: sıradakine bakılır.
+				}
+				if ( $value === $theirs[ $i ] ) {
+					return (int) $row['id'];
+				}
+				break;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * İçe aktarılan ve o günden beri kimsenin dokunmadığı randevuyu siler (doluluk, olaylar, satır; tek işlem, takvim ve satır
+	 * kilidi altında). Dokunulmamış = `confirmed`, `sequence` 0, başlamamış, siparişsiz, geçmişinde yalnız bu içe aktarmanın
+	 * yazma olayı ile onay/hatırlatma işaretleri. Eksik ya da okunamayan geçmiş de satırı korur. Olay TETİKLENMEZ (iptal
+	 * e-postası gitmesin); hatırlatmayı ve müsaitlik önbelleğini çağıran temizler.
+	 *
+	 * @param int    $id     Rezervasyon.
+	 * @param string $import İçe aktarma.
+	 * @return bool Silindi mi (false = kaldı ya da zaten yok).
+	 * @throws LockBusyException Takvim kilidi alınamadı.
+	 */
+	public static function removeImported( int $id, string $import ): bool {
+		$place = '' === $import ? null : self::placeOf( $id );
+		if ( null === $place ) {
+			return false;
+		}
+		return self::transact(
+			static function () use ( $id, $import ): bool {
+				global $wpdb;
+				$r = self::lockById( $id );
+				if ( null === $r || null !== $r->orderId || 'confirmed' !== $r->status || 0 !== $r->sequence || $r->startsAt <= Clock::now() ) {
+					return false;
+				}
+				self::assertLocked( $r->resourceId );
+				$made = 0;
+				foreach ( EventLog::for( $id ) as $e ) {
+					if ( 'status' === $e['type'] && '' === ( $e['data']['from'] ?? null ) && ( $e['data']['import'] ?? null ) === $import ) {
+						++$made;
+					} elseif ( ! in_array( $e['type'], array( 'mailed_confirmed', 'reminder_sent' ), true ) || array() === $e['data'] ) {
+						return false;
+					}
+				}
+				if ( 1 !== $made ) {
+					return false;
+				}
+				self::deleteUnits( $id );
+				self::guard( $wpdb->delete( Schema::table( 'events' ), array( 'reservation_id' => $id ), array( '%d' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi olay tablomuza yazma; WordPress API'si yok.
+				self::guard( $wpdb->delete( Schema::table( 'reservations' ), array( 'id' => $id ), array( '%d' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuza yazma; WordPress API'si yok.
+				return true;
+			},
+			static fn(): array => array(),
+			array(),
+			array( $place['calendar'] )
+		);
+	}
+
+	/**
+	 * Tek içe aktarma kilidi altında çalıştırır: başlatma, satır yazma ve geri alma birbirini bekler. Kilit sırası: içe aktarma →
+	 * takvimler → işlem → satır; depo yazmaları bu kilidi hiç istemez.
+	 *
+	 * @template T
+	 * @param callable():T $work İş.
+	 * @return T
+	 * @throws LockBusyException Alınamadı.
+	 */
+	public static function underImportLock( callable $work ) {
+		global $wpdb;
+		$name = self::lockName( 'mhmtemzilo_import' );
+		self::acquire( $name, self::lockTimeout() );
+		try {
+			return $work();
+		} finally {
+			$wpdb->query( $wpdb->prepare( 'DO RELEASE_LOCK(%s)', $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- adlandırılmış kilit; WordPress API'si yok.
+		}
+	}
+
+	/** İçe aktarma kilidi hâlâ bu bağlantıda mı? wpdb kopan bağlantıyı sessizce yeniler; kilit o an kaybolur. */
+	public static function holdsImportLock(): bool {
+		global $wpdb;
+		return '1' === (string) $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK(%s) = CONNECTION_ID()', self::lockName( 'mhmtemzilo_import' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- adlandırılmış kilit; WordPress API'si yok.
 	}
 
 	/**
@@ -2159,8 +2305,22 @@ final class ReservationRepository {
 					'from'   => '',
 					'to'     => $req['status'],
 					'notify' => $req['notify'], // Müşteri bildirimi tercihi kalıcı (Task 11 I2): hatırlatma/saat değişimi/iptal buna uyar.
-				)
+				) + ( '' === $req['import'] ? array() : array(
+					'import' => $req['import'],
+					'line'   => $req['line'],
+				) )
 			);
+			if ( $req['quiet'] ) {
+				// `Emails::confirmed()` işareti (döngü başına) bulur ve hiçbir onay göndermez.
+				self::logEvent(
+					$id,
+					'mailed_confirmed',
+					array(
+						'sequence' => 0,
+						'quiet'    => true,
+					)
+				);
+			}
 			self::$pending[] = array( 'mhmtemzilo_reservation_status', array( $id, '', $req['status'], self::ctx( array( 'notify' => $req['notify'] ), $req['order_id'], 'claim' ) ) );
 			self::queueSaved( $id, 'claim' );
 		}
@@ -2584,7 +2744,7 @@ final class ReservationRepository {
 	 * İsteği doğrular/normalleştirir: dilimler UTC'ye çevrilir ve artan sıralanır.
 	 *
 	 * @param array<string,mixed> $req Ham istek.
-	 * @return array{calendars:list<int>,product_id:int,product_name:string,variation_id:int,order_id:?int,order_item_id:?int,slots:list<\DateTimeImmutable>,duration:int,buffer:int,status:string,payment_state:string,hold_expires_at:?\DateTimeImmutable,customer:array{name:string,email:string,phone:string},location:string,notify:bool,session_hash:?string,ip_hash:?string,answers:?array<string,mixed>}
+	 * @return array{calendars:list<int>,product_id:int,product_name:string,variation_id:int,order_id:?int,order_item_id:?int,slots:list<\DateTimeImmutable>,duration:int,buffer:int,status:string,payment_state:string,hold_expires_at:?\DateTimeImmutable,customer:array{name:string,email:string,phone:string},location:string,notify:bool,session_hash:?string,ip_hash:?string,answers:?array<string,mixed>,purpose:string,quiet:bool,import:string,line:int}
 	 * @throws \InvalidArgumentException Geçersiz istek.
 	 */
 	private static function normalize( array $req ): array {
@@ -2635,6 +2795,9 @@ final class ReservationRepository {
 			'ip_hash'         => self::hashOrNull( $req['ip_hash'] ?? null ),
 			'answers'         => is_array( $req['answers'] ?? null ) ? $req['answers'] : null, // Kırpmaz: sınır doğrulamada (AnswerValidator).
 			'purpose'         => 'admin' === ( $req['purpose'] ?? '' ) ? 'admin' : 'customer',
+			'quiet'           => true === ( $req['quiet'] ?? false ),
+			'import'          => (string) self::hashOrNull( $req['import'] ?? null ),
+			'line'            => (int) ( $req['line'] ?? 0 ),
 		);
 	}
 

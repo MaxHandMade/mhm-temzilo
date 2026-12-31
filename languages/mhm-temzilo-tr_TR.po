@@ -34,49 +34,54 @@ msgid "MHM Temzilo is missing its dependencies (vendor/). Run composer install."
 msgstr "MHM Temzilo'nun bağımlılıkları eksik (vendor/). composer install komutunu çalıştır."
 
 #: src/Admin/Csv.php:87
-#: src/Privacy/Exporter.php:277
+#: src/Privacy/Exporter.php:287
+#: build/admin/import.js:1
 #: build/admin/schedule.js:9
 msgid "Date"
 msgstr "Tarih"
 
 #: src/Admin/Csv.php:88
-#: src/Privacy/Exporter.php:278
+#: src/Privacy/Exporter.php:288
 #: build/admin/appointments.js:2
 #: build/admin/detail.js:4
 msgid "Time"
 msgstr "Saat"
 
 #: src/Admin/Csv.php:89
-#: src/Privacy/Exporter.php:279
+#: src/Privacy/Exporter.php:289
 #: templates/emails/mhmtemzilo-booking-details.php:26
 #: templates/emails/plain/mhmtemzilo-booking-details.php:20
 #: build/admin/appointments.js:3
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:19
+#: build/admin/import.js:1
+#: build/admin/import.js:3
 #: build/admin/setup.js:2
 #: build/admin/setup.js:10
 msgid "Service"
 msgstr "Hizmet"
 
 #: src/Admin/Csv.php:90
-#: src/Privacy/Exporter.php:280
+#: src/Privacy/Exporter.php:290
 msgid "Name"
 msgstr "Ad"
 
 #: src/Admin/Csv.php:91
-#: src/Privacy/Exporter.php:281
+#: src/Privacy/Exporter.php:291
 #: build/admin/appointments.js:3
+#: build/admin/import.js:1
 msgid "Phone"
 msgstr "Telefon"
 
 #: src/Admin/Csv.php:92
-#: src/Privacy/Exporter.php:282
+#: src/Privacy/Exporter.php:292
 #: build/admin/appointments.js:3
+#: build/admin/import.js:1
 msgid "Email"
 msgstr "E-posta"
 
 #: src/Admin/Csv.php:93
-#: src/Privacy/Exporter.php:283
+#: src/Privacy/Exporter.php:293
 msgid "Appointment status"
 msgstr "Randevu durumu"
 
@@ -85,8 +90,8 @@ msgid "Payment status"
 msgstr "Ödeme durumu"
 
 #: src/Admin/Csv.php:95
-#: src/Privacy/Exporter.php:251
-#: src/Privacy/Exporter.php:284
+#: src/Privacy/Exporter.php:261
+#: src/Privacy/Exporter.php:294
 msgid "Order no"
 msgstr "Sipariş no"
 
@@ -132,7 +137,7 @@ msgstr "İade edildi"
 msgid "Manual"
 msgstr "Elle eklendi"
 
-#: src/Admin/Menu.php:134
+#: src/Admin/Menu.php:142
 #: src/Product/ProductTab.php:191
 #: src/Product/ProductTab.php:534
 #: build/admin/appointments.js:6
@@ -142,26 +147,27 @@ msgstr "Elle eklendi"
 msgid "Working hours"
 msgstr "Çalışma saatleri"
 
-#: src/Admin/Menu.php:135
+#: src/Admin/Menu.php:143
 #: build/admin/settings.js:3
 msgid "Settings"
 msgstr "Ayarlar"
 
-#: src/Admin/Menu.php:151
-#: src/Admin/Menu.php:152
+#: src/Admin/Menu.php:159
+#: src/Admin/Menu.php:160
 #: src/Product/ProductTab.php:52
 #: build/admin/setup.js:2
 msgid "Temzilo"
 msgstr "Temzilo"
 
-#: src/Admin/Menu.php:248
+#: src/Admin/Menu.php:257
 #: src/Privacy/Exporter.php:86
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:12
+#: build/admin/import.js:23
 msgid "Appointments"
 msgstr "Randevular"
 
-#: src/Admin/Menu.php:464
+#: src/Admin/Menu.php:520
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/schedule.js:8
@@ -170,7 +176,7 @@ msgstr "Randevular"
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
-#: src/Admin/Menu.php:466
+#: src/Admin/Menu.php:522
 msgid "This screen needs JavaScript."
 msgstr "Bu ekran için JavaScript gerekir."
 
@@ -178,67 +184,67 @@ msgstr "Bu ekran için JavaScript gerekir."
 msgid "The download link has expired. Reload the page and try again."
 msgstr "İndirme bağlantısının süresi doldu. Sayfayı yenileyip yeniden dene."
 
-#: src/Admin/RestController.php:574
+#: src/Admin/RestController.php:564
 msgid "Customer name is required."
 msgstr "Müşteri adı gerekli."
 
-#: src/Admin/RestController.php:637
+#: src/Admin/RestController.php:617
 msgid "This appointment was changed in the meantime. Reload and try again."
 msgstr "Bu randevu bu arada değiştirildi. Sayfayı yenileyip yeniden dene."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:697
+#: src/Admin/RestController.php:677
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: #%1$d numaralı randevu (%2$s) %3$s tarafından iptal edildi. Saat yeniden boş. Siparişin kendisi değiştirilmedi; gerekirse WooCommerce'te iptal et ya da iade et."
 
 #. translators: 1: number of hours, 2: new deadline (local date and time), 3: administrator display name
-#: src/Admin/RestController.php:751
+#: src/Admin/RestController.php:731
 #, php-format
 msgid "MHM Temzilo: the bank-transfer payment deadline was extended by %1$d hours to %2$s by %3$s."
 msgstr "MHM Temzilo: havale ödeme süresi %3$s tarafından %1$d saat uzatıldı; yeni son: %2$s."
 
 #. translators: %s: parameter name
-#: src/Admin/RestController.php:796
+#: src/Admin/RestController.php:776
 #, php-format
 msgid "Missing parameter(s): %s"
 msgstr "Eksik parametre: %s"
 
 #. translators: %d: product ID
-#: src/Admin/RestController.php:1117
+#: src/Admin/RestController.php:1097
 #, php-format
 msgid "Product #%d"
 msgstr "Ürün #%d"
 
-#: src/Admin/RestController.php:1215
+#: src/Admin/RestController.php:1195
 msgid "an administrator"
 msgstr "bir yönetici"
 
-#: src/Admin/RestController.php:1318
+#: src/Admin/RestController.php:1298
 msgid "That time is no longer available."
 msgstr "Bu saat artık boş değil."
 
-#: src/Admin/RestController.php:1326
+#: src/Admin/RestController.php:1306
 msgid "Too many pending bookings."
 msgstr "Ödeme bekleyen randevu sayısı çok fazla."
 
-#: src/Admin/RestController.php:1328
+#: src/Admin/RestController.php:1308
 msgid "This booking is being updated. Please try again in a moment."
 msgstr "Bu randevu şu anda güncelleniyor. Lütfen biraz sonra yeniden dene."
 
-#: src/Admin/RestController.php:1346
+#: src/Admin/RestController.php:1326
 msgid "Not found."
 msgstr "Bulunamadı."
 
-#: src/Admin/RestController.php:1351
+#: src/Admin/RestController.php:1331
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr "Bu saat çalışma saatlerinin dışında ya da 15 dakikalık adıma uymuyor."
 
-#: src/Admin/RestController.php:1356
+#: src/Admin/RestController.php:1336
 msgid "This appointment cannot be changed in its current status."
 msgstr "Bu randevu şu anki durumunda değiştirilemez."
 
-#: src/Admin/RestController.php:1361
+#: src/Admin/RestController.php:1341
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr "Yalnız süresi dolmamış havale tutması uzatılabilir."
 
@@ -395,7 +401,7 @@ msgstr "Çakışma"
 msgid "Superseded"
 msgstr "Yeni siparişle değişti"
 
-#: src/Admin/Menu.php:180
+#: src/Admin/Menu.php:188
 #: src/Front/OrderDisplay.php:780
 #: src/Front/OrderDisplay.php:824
 #: src/Front/OrderDisplay.php:850
@@ -627,7 +633,7 @@ msgstr "Kayıt zamanı (UTC)"
 msgid "Details"
 msgstr "Ayrıntılar"
 
-#: src/Privacy/Exporter.php:285
+#: src/Privacy/Exporter.php:295
 msgid "Created (UTC)"
 msgstr "Oluşturulma (UTC)"
 
@@ -720,6 +726,7 @@ msgstr "Saat dilimi"
 #: templates/emails/plain/mhmtemzilo-booking-details.php:26
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:19
+#: build/admin/import.js:3
 msgid "Customer"
 msgstr "Müşteri"
 
@@ -804,6 +811,7 @@ msgstr "Google Takvim"
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "That time was just taken. Pick another time."
@@ -811,6 +819,7 @@ msgstr "Bu saat az önce alındı. Başka bir saat seç."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "This appointment was changed elsewhere. The latest version is shown now; check it and try again."
@@ -818,6 +827,7 @@ msgstr "Bu randevu başka bir yerde değiştirildi. Şimdi en güncel hâli gös
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "Another change to this order is in progress. Try again in a moment."
@@ -825,6 +835,7 @@ msgstr "Bu siparişte başka bir değişiklik sürüyor. Biraz sonra yeniden den
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "That time cannot be booked: it is in the past, off the 15-minute grid or outside opening hours."
@@ -832,6 +843,7 @@ msgstr "Bu saat alınamaz: geçmişte, 15 dakikalık adıma uymuyor ya da çalı
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "This appointment cannot be changed in its current state."
@@ -839,6 +851,7 @@ msgstr "Bu randevu şu anki hâliyle değiştirilemez."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "The payment window of this appointment cannot be extended."
@@ -846,6 +859,7 @@ msgstr "Bu randevunun ödeme süresi uzatılamaz."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "The appointment or service was not found."
@@ -854,6 +868,7 @@ msgstr "Randevu ya da hizmet bulunamadı."
 #: src/Schedule/WeeklySchedule.php:107
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "Ranges on the same day must not overlap."
@@ -861,6 +876,7 @@ msgstr "Aynı gündeki aralıklar çakışmamalı."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "Times must be on a 15-minute step (for example 09:00, 09:15, 09:30)."
@@ -868,6 +884,7 @@ msgstr "Saatler 15 dakikalık adımla girilmeli (ör. 09:00, 09:15, 09:30)."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "A range must end after it starts."
@@ -875,6 +892,7 @@ msgstr "Aralığın bitişi başlangıcından sonra olmalı."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "Lengths and breaks must be multiples of 15 minutes."
@@ -882,6 +900,7 @@ msgstr "Süreler ve aralar 15 dakikanın katı olmalı."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "One of the values is out of range. Check the numbers and try again."
@@ -889,6 +908,7 @@ msgstr "Değerlerden biri izin verilen aralığın dışında. Sayıları kontro
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "Something went wrong. Try again."
@@ -962,6 +982,7 @@ msgid "No bookable service"
 msgstr "Randevulu hizmet yok"
 
 #: build/admin/appointments.js:3
+#: build/admin/import.js:1
 msgid "Customer name"
 msgstr "Müşteri adı"
 
@@ -1049,6 +1070,7 @@ msgid "Appointment pages"
 msgstr "Randevu sayfaları"
 
 #: build/admin/appointments.js:8
+#: build/admin/import.js:3
 msgid "Date / time"
 msgstr "Tarih / saat"
 
@@ -1096,6 +1118,7 @@ msgstr "Randevuyu iptal et"
 
 #: build/admin/appointments.js:9
 #: build/admin/detail.js:20
+#: build/admin/import.js:20
 msgid "Keep"
 msgstr "Vazgeç"
 
@@ -1121,6 +1144,7 @@ msgstr "Randevu eklendi."
 
 #: build/admin/appointments.js:10
 #: build/admin/detail.js:20
+#: build/admin/import.js:28
 #: build/admin/schedule.js:15
 #: build/admin/settings.js:4
 #: build/admin/setup.js:25
@@ -1328,6 +1352,7 @@ msgid "Yes, mark completed"
 msgstr "Evet, tamamlandı işaretle"
 
 #: build/admin/detail.js:20
+#: build/admin/import.js:10
 #: build/admin/setup.js:2
 msgid "Back"
 msgstr "Geri"
@@ -1690,6 +1715,7 @@ msgstr "ay"
 msgid "Delete all Temzilo data when the plugin is deleted"
 msgstr "Eklenti silinince tüm Temzilo verilerini sil"
 
+#: build/admin/import.js:8
 #: build/admin/settings.js:4
 msgid "Emails"
 msgstr "E-postalar"
@@ -1916,7 +1942,7 @@ msgstr "%1$s · boş saatler (%2$d dk)"
 msgid "You can choose at most %d times; remove one to add another."
 msgstr "En fazla %d saat seçebilirsin; başka saat eklemek için birini çıkar."
 
-#: src/Admin/RestController.php:896
+#: src/Admin/RestController.php:876
 msgid "Only an administrator can change whether booking data is deleted on uninstall."
 msgstr "Kaldırmada randevu verisinin silinip silinmeyeceğini yalnız bir yönetici değiştirebilir."
 
@@ -1933,7 +1959,7 @@ msgid "We could not keep this time. The shop will contact you to arrange a new t
 msgstr "Bu saati tutamadık. İşletme yeni bir saat ya da iade için seninle iletişime geçecek."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:694
+#: src/Admin/RestController.php:674
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in conflict and held no time slot, so no time was freed. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: #%1$d numaralı randevu (%2$s) %3$s tarafından iptal edildi. Randevu çakışmadaydı ve saat tutmuyordu; boşalan bir saat yok. Siparişin kendisi değiştirilmedi; gerekirse WooCommerce'te iptal et ya da iade et."
@@ -1947,7 +1973,7 @@ msgstr "Bu randevu iptal edilsin mi? Randevu saat tutmuyor, boşa çıkan bir sa
 msgid "Your booking has been cancelled."
 msgstr "Randevun iptal edildi."
 
-#: src/Admin/Menu.php:181
+#: src/Admin/Menu.php:190
 #: build/admin/setup.js:2
 msgid "Setup"
 msgstr "Kurulum"
@@ -2150,6 +2176,7 @@ msgstr "(tamamlandı)"
 msgid "Step %1$d / %2$d"
 msgstr "Adım %1$d / %2$d"
 
+#: build/admin/import.js:22
 #: build/admin/setup.js:2
 msgid "Continue"
 msgstr "Devam"
@@ -2425,6 +2452,7 @@ msgstr "Deneme randevusu al"
 msgid "Edit the product"
 msgstr "Ürünü düzenle"
 
+#: build/admin/import.js:23
 #: build/admin/setup.js:10
 msgid "Go to appointments"
 msgstr "Randevulara git"
@@ -2788,7 +2816,7 @@ msgstr "İlk kurulum rehberi"
 msgid "How to fix"
 msgstr "Nasıl düzeltilir"
 
-#: src/Admin/RestController.php:671
+#: src/Admin/RestController.php:651
 msgid "An appointment can be marked completed or no-show only after it has started."
 msgstr "Randevu, başlamadan \"tamamlandı\" ya da \"gelmedi\" olarak işaretlenemez."
 
@@ -2915,8 +2943,8 @@ msgid "MHM Temzilo – Service Appointments for WooCommerce"
 msgstr "MHM Temzilo – WooCommerce için Hizmet Randevuları"
 
 #: src/Admin/Csv.php:96
-#: src/Privacy/Exporter.php:252
-#: src/Privacy/Exporter.php:292
+#: src/Privacy/Exporter.php:262
+#: src/Privacy/Exporter.php:302
 msgid "Answers"
 msgstr "Yanıtlar"
 
@@ -3021,7 +3049,7 @@ msgstr "Hayır"
 msgid "Some booking answers could not be removed from order #%d. Remove them manually."
 msgstr "Bazı randevu yanıtları #%d numaralı siparişten kaldırılamadı. Elle kaldır."
 
-#: src/Privacy/Exporter.php:248
+#: src/Privacy/Exporter.php:258
 msgid "Appointment answers (order without booking)"
 msgstr "Randevu yanıtları (randevusuz sipariş)"
 
@@ -3479,7 +3507,7 @@ msgid "Off by default: deleting the plugin keeps appointments, working hours and
 msgstr "Varsayılan olarak kapalı: eklenti silinse de randevular, çalışma saatleri ve ayarlar kalır. Açıkken eklentiyi silmek bunları kalıcı olarak kaldırır. WooCommerce siparişleri kalır; yalnız üzerlerinde saklanan randevu yanıtları kaldırılır."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name, 4: sentence about the payment.
-#: src/Admin/RestController.php:700
+#: src/Admin/RestController.php:680
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. %4$s"
 msgstr "MHM Temzilo: #%1$d numaralı randevu (%2$s) %3$s tarafından iptal edildi. Saat yeniden boş. %4$s"
@@ -3532,7 +3560,7 @@ msgstr "MHM Temzilo: randevusu bırakıldıktan sonra sipariş yeniden etkinleş
 msgid "The order became active again after its booking had been released, but the time slot is no longer available."
 msgstr "Randevusu bırakıldıktan sonra sipariş yeniden etkinleşti, ama saat artık uygun değil."
 
-#: src/Admin/RestController.php:931
+#: src/Admin/RestController.php:911
 msgid "The calendar subscription is switched off."
 msgstr "Takvim aboneliği kapalı."
 
@@ -3750,3 +3778,555 @@ msgstr "MHM Temzilo: bir hata nedeniyle randevu tekrarlanan denemelere rağmen g
 #, php-format
 msgid "The bookings of %s could not be compared with the new hours. Please check them yourself."
 msgstr "%s randevuları yeni saatlerle karşılaştırılamadı. Lütfen kendin kontrol et."
+
+#: src/Admin/ImportController.php:164
+msgid "Too much data in one request."
+msgstr "Tek istekte çok fazla veri var."
+
+#: src/Admin/ImportController.php:271
+msgid "The calendar is busy. Please try again in a moment."
+msgstr "Takvim şu an meşgul. Birazdan yeniden dene."
+
+#: src/Admin/ImportController.php:277
+msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
+msgstr "Bu içe aktarma artık güncel değil. Yeniden başlamak için sayfayı yenile; eklenmiş randevular ikinci kez eklenmez."
+
+#: src/Admin/Menu.php:189
+msgid "Import appointments"
+msgstr "Randevuları içe aktar"
+
+#: build/admin/appointments.js:6
+msgid "Import CSV"
+msgstr "CSV içe aktar"
+
+#: build/admin/detail.js:12
+msgid "Added by a CSV import, no confirmation email sent"
+msgstr "CSV dosyasından eklendi, onay e-postası gönderilmedi"
+
+#. translators: 1: minutes in the file, 2: minutes of the service.
+#: build/admin/import.js:2
+#, js-format
+msgid "%1$d min in the file, the service takes %2$d"
+msgstr "Dosyada %1$d dk, hizmet %2$d dk"
+
+#: build/admin/import.js:2
+msgid "The row has too many or too few cells"
+msgstr "Satırda hücre fazla ya da eksik"
+
+#: build/admin/import.js:2
+msgid "Date or time could not be read"
+msgstr "Tarih ya da saat okunamadı"
+
+#: build/admin/import.js:2
+msgid "End time could not be read"
+msgstr "Bitiş saati okunamadı"
+
+#: build/admin/import.js:2
+msgid "Customer name is missing"
+msgstr "Müşteri adı yok"
+
+#: build/admin/import.js:2
+msgid "Name or phone cannot be saved as it is"
+msgstr "Ad ya da telefon bu hâliyle kaydedilemez"
+
+#: build/admin/import.js:2
+msgid "Email address is not valid"
+msgstr "E-posta adresi geçersiz"
+
+#: build/admin/import.js:2
+msgid "Service cannot be booked"
+msgstr "Bu hizmete randevu alınamıyor"
+
+#: build/admin/import.js:2
+msgid "Outside working hours"
+msgstr "Çalışma saatlerinin dışında"
+
+#: build/admin/import.js:2
+msgid "Closed on that day"
+msgstr "O gün kapalı"
+
+#: build/admin/import.js:2
+msgid "Does not start on a quarter hour"
+msgstr "Çeyrek saatte başlamıyor"
+
+#: build/admin/import.js:2
+msgid "That time is taken"
+msgstr "Bu saat dolu"
+
+#: build/admin/import.js:2
+msgid "Row limit of the import reached"
+msgstr "İçe aktarmanın satır sınırına ulaşıldı"
+
+#: build/admin/import.js:2
+msgid "In the past"
+msgstr "Geçmiş randevu"
+
+#: build/admin/import.js:2
+msgid "Already in the calendar"
+msgstr "Takvimde zaten var"
+
+#: build/admin/import.js:2
+msgid "Not imported because of its status"
+msgstr "Durumu yüzünden alınmadı"
+
+#: build/admin/import.js:2
+msgid "Service is not imported"
+msgstr "Bu hizmet alınmıyor"
+
+#: build/admin/import.js:2
+msgid "Could not be added"
+msgstr "Eklenemedi"
+
+#. translators: %d: number of rows.
+#: build/admin/import.js:3
+#, js-format
+msgid "%d row"
+msgid_plural "%d rows"
+msgstr[0] "%d satır"
+msgstr[1] "%d satır"
+
+#: build/admin/import.js:3
+msgid "Cannot be added"
+msgstr "Eklenemeyen"
+
+#: build/admin/import.js:3
+msgid "To be added"
+msgstr "Eklenecek"
+
+#: build/admin/import.js:3
+msgid "To be skipped"
+msgstr "Atlanacak"
+
+#: build/admin/import.js:3
+msgid "Row"
+msgstr "Satır"
+
+#: build/admin/import.js:3
+msgid "Result"
+msgstr "Sonuç"
+
+#. translators: 1: rows that will be added, 2: all rows.
+#: build/admin/import.js:4
+#, js-format
+msgid "%1$d of %2$d rows will be added."
+msgstr "%2$d satırdan %1$d tanesi eklenecek."
+
+#. translators: 1: rows that cannot be added, 2: rows that are skipped.
+#: build/admin/import.js:5
+#, js-format
+msgid "Cannot be added: %1$d. Skipped: %2$d."
+msgstr "Eklenemeyen: %1$d. Atlanacak: %2$d."
+
+#: build/admin/import.js:5
+msgid "Row filter"
+msgstr "Satır süzgeci"
+
+#: build/admin/import.js:5
+msgid "No rows here."
+msgstr "Burada satır yok."
+
+#. translators: %d: row number.
+#: build/admin/import.js:6
+#, js-format
+msgid "May be taken by row %d"
+msgstr "Bu saati %d. satır alabilir"
+
+#: build/admin/import.js:6
+msgid "Will be added"
+msgstr "Eklenecek"
+
+#. translators: %d: rows not shown yet.
+#: build/admin/import.js:7
+#, js-format
+msgid "Show more (%d left)"
+msgstr "Daha fazla göster (%d kaldı)"
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:8
+#, js-format
+msgid "%d appointment is shorter in the file than the service. It is added with the length of the service."
+msgid_plural "%d appointments are shorter in the file than the service. They are added with the length of the service."
+msgstr[0] "%d randevu dosyada hizmetten kısa. Hizmetin süresiyle eklenir."
+msgstr[1] "%d randevu dosyada hizmetten kısa. Hizmetin süresiyle eklenir."
+
+#: build/admin/import.js:8
+msgid "No confirmation emails are sent during the import, neither to the customers nor to you."
+msgstr "İçe aktarırken müşteriye de sana da onay e-postası gitmez."
+
+#. translators: 1: appointments with an email address, 2: all appointments to be added.
+#: build/admin/import.js:9
+#, js-format
+msgid "Email customers the reminder before the appointment and any later change (%1$d of %2$d have an email address)"
+msgstr "Randevudan önceki hatırlatmayı ve sonraki değişiklikleri müşteriye e-postayla bildir (e-postası olan: %1$d / %2$d)"
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:10
+#, js-format
+msgid "Add %d appointment"
+msgid_plural "Add %d appointments"
+msgstr[0] "%d randevuyu ekle"
+msgstr[1] "%d randevuyu ekle"
+
+#: build/admin/import.js:10
+msgid "this day does not exist"
+msgstr "böyle bir gün yok"
+
+#: build/admin/import.js:10
+msgid "The dates in this file are written in two ways: some have the day first, some the month. Correct the file and choose it again."
+msgstr "Bu dosyada tarihler iki türlü yazılmış: bazılarında gün önce, bazılarında ay önce. Dosyayı düzeltip yeniden seç."
+
+#: build/admin/import.js:10
+#: build/admin/import.js:11
+msgid "Dates"
+msgstr "Tarihler"
+
+#. translators: %s: a date from the file, e.g. 05/01/2027.
+#: build/admin/import.js:11
+#, js-format
+msgid "Which day is “%s”?"
+msgstr "“%s” hangi gün?"
+
+#: build/admin/import.js:11
+msgid "Order in the file"
+msgstr "Dosyada sıra"
+
+#: build/admin/import.js:11
+msgid "Day, month, year"
+msgstr "Gün, ay, yıl"
+
+#: build/admin/import.js:11
+msgid "Month, day, year"
+msgstr "Ay, gün, yıl"
+
+#: build/admin/import.js:11
+msgid "(empty)"
+msgstr "(boş)"
+
+#: build/admin/import.js:11
+msgid "Column in the file"
+msgstr "Dosyadaki sütun"
+
+#: build/admin/import.js:11
+msgid "Value in the first row"
+msgstr "İlk satırdaki değer"
+
+#: build/admin/import.js:11
+msgid "In Temzilo"
+msgstr "Temzilo’daki karşılığı"
+
+#: build/admin/import.js:11
+msgid "In the file"
+msgstr "Dosyada"
+
+#: build/admin/import.js:11
+msgid "File"
+msgstr "Dosya"
+
+#: build/admin/import.js:11
+msgid "Choose another file"
+msgstr "Başka dosya seç"
+
+#: build/admin/import.js:11
+msgid "Choose a CSV file"
+msgstr "CSV dosyası seç"
+
+#: build/admin/import.js:11
+msgid "The file is read on your computer and is not stored on the server. If you have an Excel file, save it as CSV first."
+msgstr "Dosya bilgisayarında okunur, sunucuda saklanmaz. Excel dosyan varsa önce CSV olarak kaydet."
+
+#: build/admin/import.js:11
+msgid "The first row must hold the column names. Date, start time, service and customer name are needed; phone, email, end time and status are optional."
+msgstr "İlk satırda sütun adları olmalı. Tarih, başlangıç saati, hizmet ve müşteri adı gerekli; telefon, e-posta, bitiş saati ve durum isteğe bağlı."
+
+#: build/admin/import.js:11
+msgid "Columns"
+msgstr "Sütunlar"
+
+#. translators: %d: column number.
+#: build/admin/import.js:12
+#, js-format
+msgid "Column %d"
+msgstr "%d. sütun"
+
+#. translators: %s: column name in the file.
+#: build/admin/import.js:13
+#, js-format
+msgid "What the column “%s” holds"
+msgstr "“%s” sütununda ne var"
+
+#: build/admin/import.js:1
+msgid "Start time"
+msgstr "Başlangıç saati"
+
+#: build/admin/import.js:1
+msgid "End time"
+msgstr "Bitiş saati"
+
+#: build/admin/import.js:1
+msgid "Date and time together"
+msgstr "Tarih ve saat birlikte"
+
+#: build/admin/import.js:1
+msgid "First name"
+msgstr "Ad"
+
+#: build/admin/import.js:1
+msgid "Last name"
+msgstr "Soyad"
+
+#: build/admin/import.js:1
+#: build/admin/import.js:15
+msgid "Status"
+msgstr "Durum"
+
+#: build/admin/import.js:13
+msgid "Do not import this column"
+msgstr "Bu sütunu alma"
+
+#: build/admin/import.js:13
+msgid "Services"
+msgstr "Hizmetler"
+
+#: build/admin/import.js:13
+msgid "Name in the file"
+msgstr "Dosyadaki ad"
+
+#: build/admin/import.js:13
+msgid "Service in Temzilo"
+msgstr "Temzilo’daki hizmet"
+
+#. translators: %s: service name in the file.
+#: build/admin/import.js:14
+#, js-format
+msgid "Service in Temzilo for “%s”"
+msgstr "“%s” için Temzilo’daki hizmet"
+
+#. translators: 1: service name, 2: length in minutes.
+#: build/admin/import.js:15
+#, js-format
+msgid "%1$s (%2$d min)"
+msgstr "%1$s (%2$d dk)"
+
+#: build/admin/import.js:15
+msgid "Do not import this service"
+msgstr "Bu hizmeti alma"
+
+#: build/admin/import.js:15
+msgid "Status in the file"
+msgstr "Dosyadaki durum"
+
+#: build/admin/import.js:15
+msgid "These rows"
+msgstr "Bu satırlar"
+
+#. translators: %s: status word in the file.
+#: build/admin/import.js:16
+#, js-format
+msgid "What to do with rows that say “%s”"
+msgstr "“%s” yazan satırlar ne olsun"
+
+#: build/admin/import.js:16
+msgid "Do not import"
+msgstr "Alma"
+
+#: build/admin/import.js:16
+msgid "Import"
+msgstr "Al"
+
+#: build/admin/import.js:16
+msgid "Check the rows"
+msgstr "Satırları kontrol et"
+
+#: build/admin/import.js:16
+msgid "No appointment is added in this step."
+msgstr "Bu adımda hiçbir randevu eklenmez."
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:17
+#, js-format
+msgid "The import was undone: %d appointment deleted."
+msgid_plural "The import was undone: %d appointments deleted."
+msgstr[0] "İçe aktarma geri alındı: %d randevu silindi."
+msgstr[1] "İçe aktarma geri alındı: %d randevu silindi."
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:18
+#, js-format
+msgid "%d was kept because it was changed after the import or has already started."
+msgid_plural "%d were kept because they were changed after the import or have already started."
+msgstr[0] "%d randevu, sonradan değiştirildiği ya da saati geldiği için yerinde kaldı."
+msgstr[1] "%d randevu, sonradan değiştirildiği ya da saati geldiği için yerinde kaldı."
+
+#: build/admin/import.js:18
+msgid "Undoing the import deletes the appointments it added and opens their times again. Appointments that were changed since then stay."
+msgstr "Bu içe aktarmayı geri alırsan eklediği randevular silinir ve saatleri yeniden açılır. Sonradan değiştirilen randevulara dokunulmaz."
+
+#: build/admin/import.js:18
+msgid "Undo the import"
+msgstr "İçe aktarmayı geri al"
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:19
+#, js-format
+msgid "%d appointment will be deleted. This cannot be reversed."
+msgid_plural "%d appointments will be deleted. This cannot be reversed."
+msgstr[0] "%d randevu silinecek. Bu işlem geri alınamaz."
+msgstr[1] "%d randevu silinecek. Bu işlem geri alınamaz."
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:20
+#, js-format
+msgid "Delete %d appointment"
+msgid_plural "Delete %d appointments"
+msgstr[0] "%d randevuyu sil"
+msgstr[1] "%d randevuyu sil"
+
+#: build/admin/import.js:20
+msgid "Deleting…"
+msgstr "Siliniyor…"
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:21
+#, js-format
+msgid "%d appointment was added to the calendar."
+msgid_plural "%d appointments were added to the calendar."
+msgstr[0] "%d randevu takvime eklendi."
+msgstr[1] "%d randevu takvime eklendi."
+
+#. translators: %d: number of rows.
+#: build/admin/import.js:22
+#, js-format
+msgid "The import stopped with %d row left."
+msgid_plural "The import stopped with %d rows left."
+msgstr[0] "İçe aktarma durdu, %d satır kaldı."
+msgstr[1] "İçe aktarma durdu, %d satır kaldı."
+
+#. translators: %d: number of rows.
+#: build/admin/import.js:23
+#, js-format
+msgid "%d row was not added"
+msgid_plural "%d rows were not added"
+msgstr[0] "%d satır eklenmedi"
+msgstr[1] "%d satır eklenmedi"
+
+#: build/admin/import.js:23
+msgid "Download the list to see the reasons. Correct the rows you need and import that file: appointments already in the calendar are not added twice."
+msgstr "Listeyi indir, nedenlerine bak. Gereken satırları düzeltip o dosyayı yeniden yükle: takvimde olan randevular ikinci kez eklenmez."
+
+#: build/admin/import.js:23
+msgid "Reason"
+msgstr "Neden"
+
+#: build/admin/import.js:23
+msgid "Download the rows not added (CSV)"
+msgstr "Eklenmeyen satırları indir (CSV)"
+
+#: build/admin/import.js:23
+msgid "Was this the wrong file?"
+msgstr "Yanlış dosya mı yükledin?"
+
+#: build/admin/import.js:23
+msgid "File and columns"
+msgstr "Dosya ve eşleştirme"
+
+#: build/admin/import.js:23
+msgid "Checking the rows…"
+msgstr "Satırlar kontrol ediliyor…"
+
+#. translators: 1: rows done, 2: rows in all.
+#: build/admin/import.js:24
+#, js-format
+msgid "Adding: %1$d of %2$d"
+msgstr "Ekleniyor: %1$d / %2$d"
+
+#: build/admin/import.js:24
+msgid "Keep this page open until it has finished. If it is closed, the appointments added so far stay; import the same file again to go on."
+msgstr "Bitene kadar bu sayfayı kapatma. Kapanırsa eklenenler kalır; aynı dosyayı yeniden yükleyip devam edebilirsin."
+
+#: build/admin/import.js:24
+msgid "This is an Excel file. In Excel, use “Save as” and choose CSV, then pick that file here."
+msgstr "Bu bir Excel dosyası. Excel’de “Farklı kaydet” ile CSV olarak kaydet, sonra o dosyayı burada seç."
+
+#: build/admin/import.js:24
+msgid "The file is larger than 2 MB. Split it into smaller files."
+msgstr "Dosya 2 MB’tan büyük. Daha küçük dosyalara böl."
+
+#. translators: 1: rows in the file, 2: most rows in one import.
+#: build/admin/import.js:25
+#, js-format
+msgid "The file has %1$d rows. One import takes up to %2$d; split the file."
+msgstr "Dosyada %1$d satır var. Bir seferde en çok %2$d satır alınır; dosyayı böl."
+
+#: build/admin/import.js:25
+msgid "The file has no rows."
+msgstr "Dosyada satır yok."
+
+#: build/admin/import.js:25
+msgid "No columns were found. The columns must be separated by commas, semicolons or tabs."
+msgstr "Sütun bulunamadı. Sütunlar virgül, noktalı virgül ya da sekmeyle ayrılmış olmalı."
+
+#. translators: %d: row number.
+#: build/admin/import.js:26
+#, js-format
+msgid "A quotation mark is opened in row %d and never closed. Correct that row and choose the file again."
+msgstr "%d. satırda açılan tırnak işareti kapanmıyor. O satırı düzeltip dosyayı yeniden seç."
+
+#: build/admin/import.js:26
+msgid "The file could not be read. Is it a CSV file?"
+msgstr "Dosya okunamadı. Bu bir CSV dosyası mı?"
+
+#: build/admin/import.js:26
+msgid "Choose a column for the date."
+msgstr "Tarih için bir sütun seç."
+
+#: build/admin/import.js:26
+msgid "Choose a column for the start time."
+msgstr "Başlangıç saati için bir sütun seç."
+
+#: build/admin/import.js:26
+msgid "Choose a column for the service."
+msgstr "Hizmet için bir sütun seç."
+
+#: build/admin/import.js:26
+msgid "Choose a column for the customer name."
+msgstr "Müşteri adı için bir sütun seç."
+
+#. translators: %s: a date from the file, e.g. 05/01/2027.
+#: build/admin/import.js:27
+#, js-format
+msgid "Choose which day “%s” is."
+msgstr "“%s” hangi gün, seç."
+
+#: build/admin/import.js:27
+msgid "Last import"
+msgstr "Son içe aktarma"
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:28
+#, js-format
+msgid "Your last import added %d appointment."
+msgid_plural "Your last import added %d appointments."
+msgstr[0] "Son içe aktarman %d randevu ekledi."
+msgstr[1] "Son içe aktarman %d randevu ekledi."
+
+#: build/admin/import.js:28
+msgid "Import appointments from a CSV file"
+msgstr "CSV’den randevu içe aktar"
+
+#: build/admin/import.js:28
+msgid "Steps"
+msgstr "Adımlar"
+
+#: build/admin/import.js:28
+msgid "There is no bookable service yet. Add one first; then the appointments of the file can be matched to it."
+msgstr "Henüz randevulu hizmet yok. Önce bir hizmet ekle; sonra dosyadaki randevular onunla eşleştirilebilir."
+
+#: build/admin/import.js:23
+msgctxt "import step"
+msgid "Check"
+msgstr "Kontrol"
+
+#: build/admin/import.js:23
+msgctxt "import step"
+msgid "Result"
+msgstr "Sonuç"

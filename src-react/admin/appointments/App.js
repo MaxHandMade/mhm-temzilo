@@ -1,6 +1,6 @@
 /**
  * Appointments (spec §8, frame 5; frame 6 on mobile via DataTable "stack"): stats, tabs, list with separate status
- * and payment badges, row actions, manual add, CSV export.
+ * and payment badges, row actions, manual add, CSV import and export.
  */
 import { useCallback, useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -135,6 +135,9 @@ export default function App() {
 				title={ __( 'Appointments', 'mhm-temzilo' ) }
 				actions={
 					<>
+						<Button variant="secondary" href={ data.importUrl }>
+							{ __( 'Import CSV', 'mhm-temzilo' ) }
+						</Button>
 						<Button
 							variant="secondary"
 							href={ exportUrl(

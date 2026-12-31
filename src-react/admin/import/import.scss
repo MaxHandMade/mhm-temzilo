@@ -1,0 +1,133 @@
+/**
+ * CSV import: step list, file row, date question, progress. Everything else is the kit's.
+ */
+.mhmtemzilo-import {
+	max-width: 1060px;
+
+	select {
+		width: 100%;
+		max-width: 320px;
+		min-height: 36px;
+	}
+
+	.mhmui-widget__body > :first-child {
+		margin-top: 0;
+	}
+
+	.mhmui-widget__body > :last-child {
+		margin-bottom: 0;
+	}
+
+	progress {
+		display: block;
+		width: 100%;
+		height: 12px;
+		accent-color: var(--mhmui-accent, #2271b1);
+	}
+
+	/* Stacked, a header without sort buttons is an empty strip. */
+	@container mhmui-table (max-width: 40rem) {
+
+		thead tr {
+			padding: 0;
+			border: 0;
+		}
+	}
+
+	/* Names, addresses and file names come from outside and may hold one very long word. */
+	td,
+	th[scope="row"] {
+		overflow-wrap: anywhere;
+	}
+}
+
+.mhmtemzilo-import__steps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 20px;
+	margin: 0 0 16px;
+	padding: 0;
+	list-style: none;
+
+	li {
+		margin: 0;
+		padding: 6px 0;
+		border-bottom: 2px solid transparent;
+		color: var(--mhmui-text-muted, #646970);
+	}
+
+	[aria-current="step"] {
+		border-color: var(--mhmui-accent, #2271b1);
+		color: var(--mhmui-text, #1d2327);
+		font-weight: 600;
+	}
+}
+
+.mhmtemzilo-import__body {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+
+	&:focus {
+		outline: none;
+	}
+
+	> * {
+		margin: 0;
+	}
+}
+
+.mhmtemzilo-import__file,
+.mhmtemzilo-import__order {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+
+	select {
+		width: auto;
+	}
+}
+
+.mhmtemzilo-import__file {
+	overflow-wrap: anywhere;
+}
+
+.mhmtemzilo-import__days {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+
+	legend {
+		padding: 0 0 10px;
+		font-weight: 600;
+	}
+
+	label {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 24px;
+	}
+
+	input {
+		margin: 0;
+	}
+}
+
+.mhmtemzilo-import__summary {
+	font-size: 15px;
+}
+
+@media (max-width: 782px) {
+	.mhmtemzilo-import select {
+		min-height: 44px;
+	}
+
+	.mhmtemzilo-import__days label {
+		min-height: 44px;
+	}
+}

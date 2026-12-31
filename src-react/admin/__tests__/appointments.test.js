@@ -116,6 +116,7 @@ beforeEach( () => {
 		tzLabel: 'Europe/Istanbul (UTC+03:00)',
 		timezone: 'Europe/Istanbul',
 		products: [ { id: 11, name: 'Consulting' } ],
+		importUrl: 'http://x.test/import',
 	};
 } );
 
@@ -186,6 +187,10 @@ test( 'list_renders_tabs_and_badges', async () => {
 		'href',
 		'http://x.test/wp-json/mhmtemzilo/v1/admin/export.csv?_wpnonce=n0nce'
 	);
+
+	expect(
+		screen.getByRole( 'link', { name: 'Import CSV' } )
+	).toHaveAttribute( 'href', 'http://x.test/import' );
 
 	// Switching tab refetches that tab.
 	fireEvent.click( within( nav ).getByRole( 'link', { name: /Past/ } ) );

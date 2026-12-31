@@ -554,17 +554,7 @@ final class RestController {
 		}
 		[ $wc, $bp ] = $resolved;
 		$start       = self::utc( (string) $request['slot'] );
-		$asked       = Calendars::candidates(
-			array(
-				'product_id'   => $bp->productId,
-				'variation_id' => $bp->variationId,
-				'purpose'      => 'admin',
-				'request'      => $request,
-			)
-		);
-		$day         = $start->setTimezone( wp_timezone() )->format( 'Y-m-d' );
-		$hours       = $start->getTimestamp() < Clock::now()->getTimestamp() ? null : new HoursSource( $day, $day ); // Geçmiş saat, saatlere bakmadan reddedilir.
-		$calendars   = array_values( array_filter( $asked, static fn( int $c ): bool => SlotCalculator::isAdminBookable( $bp->durationMin, $start, $bp->productId, $c, $hours ) ) );
+		$calendars   = ManualBooking::place( $bp, $start, $request )['calendars'];
 		if ( ! $calendars ) {
 			return self::invalid_slot();
 		}
@@ -574,32 +564,22 @@ final class RestController {
 			return new \WP_Error( 'mhmtemzilo_invalid_value', __( 'Customer name is required.', 'mhm-temzilo' ), array( 'status' => 400 ) );
 		}
 		try {
-			$ids = ReservationRepository::claim(
+			$id = ManualBooking::claim(
+				$wc,
+				$bp,
+				$calendars,
+				$start,
 				array(
-					'calendars'     => $calendars,
-					'product_id'    => $bp->productId,
-					'product_name'  => $wc->get_name(),
-					'variation_id'  => $bp->variationId,
-					'order_id'      => null,
-					'slots'         => array( $start ),
-					'duration'      => $bp->durationMin,
-					'buffer'        => Rules::load()->bufferMin,
-					'status'        => 'confirmed',
-					'payment_state' => 'manual',
-					'customer'      => array(
-						'name'  => $name,
-						'phone' => sanitize_text_field( (string) ( $customer['phone'] ?? '' ) ),
-						'email' => sanitize_email( (string) ( $customer['email'] ?? '' ) ),
-					),
-					'location'      => $bp->location,
-					'notify'        => (bool) $request['notify'],
-					'purpose'       => 'admin',
-				)
+					'name'  => $name,
+					'phone' => sanitize_text_field( (string) ( $customer['phone'] ?? '' ) ),
+					'email' => sanitize_email( (string) ( $customer['email'] ?? '' ) ),
+				),
+				(bool) $request['notify']
 			);
 		} catch ( SlotTakenException | LockBusyException | HoldQuotaException $e ) {
 			return self::from_exception( $e );
 		}
-		$r = ReservationRepository::find( $ids[0] );
+		$r = ReservationRepository::find( $id );
 		if ( null === $r ) {
 			return self::not_found();
 		}
@@ -1180,7 +1160,7 @@ final class RestController {
 	 * @param int $variation_id Varyasyon (0 = yok).
 	 * @return array{0:\WC_Product,1:BookableProduct}|null
 	 */
-	private static function resolve_product( int $product_id, int $variation_id ): ?array {
+	public static function resolve_product( int $product_id, int $variation_id ): ?array {
 		$parent = wc_get_product( $product_id );
 		if ( ! $parent instanceof \WC_Product || $parent->is_type( 'variation' ) || 'trash' === get_post_status( $product_id ) ) {
 			return null;

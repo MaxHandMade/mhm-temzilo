@@ -40,6 +40,7 @@ final class Plugin {
 		Front\CalendarFeed::register();
 		SelfService\RestController::register();
 		Admin\RestController::register();
+		Admin\ImportController::register();
 		Admin\Menu::register();
 		Privacy\Exporter::register();
 		Privacy\Eraser::register();

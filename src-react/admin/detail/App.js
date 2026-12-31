@@ -132,10 +132,15 @@ function eventText( event, timeZone ) {
 				dateTime( d.until, timeZone )
 			);
 		case 'mailed_confirmed':
-			return __(
-				'Confirmation handled (shop email; customer email if enabled)',
-				'mhm-temzilo'
-			);
+			return d.quiet
+				? __(
+						'Added by a CSV import, no confirmation email sent',
+						'mhm-temzilo'
+					)
+				: __(
+						'Confirmation handled (shop email; customer email if enabled)',
+						'mhm-temzilo'
+					);
 		case 'mailed_cancelled':
 			return __(
 				'Cancellation handled (customer email if enabled)',

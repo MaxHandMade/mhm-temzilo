@@ -39,49 +39,54 @@ msgid "MHM Temzilo is missing its dependencies (vendor/). Run composer install."
 msgstr "MHM Temzilo mist zijn afhankelijkheden (vendor/). Je moet composer install uitvoeren."
 
 #: src/Admin/Csv.php:87
-#: src/Privacy/Exporter.php:277
+#: src/Privacy/Exporter.php:287
+#: build/admin/import.js:1
 #: build/admin/schedule.js:9
 msgid "Date"
 msgstr "Datum"
 
 #: src/Admin/Csv.php:88
-#: src/Privacy/Exporter.php:278
+#: src/Privacy/Exporter.php:288
 #: build/admin/appointments.js:2
 #: build/admin/detail.js:4
 msgid "Time"
 msgstr "Tijd"
 
 #: src/Admin/Csv.php:89
-#: src/Privacy/Exporter.php:279
+#: src/Privacy/Exporter.php:289
 #: templates/emails/mhmtemzilo-booking-details.php:26
 #: templates/emails/plain/mhmtemzilo-booking-details.php:20
 #: build/admin/appointments.js:3
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:19
+#: build/admin/import.js:1
+#: build/admin/import.js:3
 #: build/admin/setup.js:2
 #: build/admin/setup.js:10
 msgid "Service"
 msgstr "Dienst"
 
 #: src/Admin/Csv.php:90
-#: src/Privacy/Exporter.php:280
+#: src/Privacy/Exporter.php:290
 msgid "Name"
 msgstr "Naam"
 
 #: src/Admin/Csv.php:91
-#: src/Privacy/Exporter.php:281
+#: src/Privacy/Exporter.php:291
 #: build/admin/appointments.js:3
+#: build/admin/import.js:1
 msgid "Phone"
 msgstr "Telefoon"
 
 #: src/Admin/Csv.php:92
-#: src/Privacy/Exporter.php:282
+#: src/Privacy/Exporter.php:292
 #: build/admin/appointments.js:3
+#: build/admin/import.js:1
 msgid "Email"
 msgstr "E-mail"
 
 #: src/Admin/Csv.php:93
-#: src/Privacy/Exporter.php:283
+#: src/Privacy/Exporter.php:293
 msgid "Appointment status"
 msgstr "Afspraakstatus"
 
@@ -90,8 +95,8 @@ msgid "Payment status"
 msgstr "Betaalstatus"
 
 #: src/Admin/Csv.php:95
-#: src/Privacy/Exporter.php:251
-#: src/Privacy/Exporter.php:284
+#: src/Privacy/Exporter.php:261
+#: src/Privacy/Exporter.php:294
 msgid "Order no"
 msgstr "Bestelnr."
 
@@ -137,7 +142,7 @@ msgstr "Terugbetaald"
 msgid "Manual"
 msgstr "Handmatig"
 
-#: src/Admin/Menu.php:134
+#: src/Admin/Menu.php:142
 #: src/Product/ProductTab.php:191
 #: src/Product/ProductTab.php:534
 #: build/admin/appointments.js:6
@@ -147,19 +152,19 @@ msgstr "Handmatig"
 msgid "Working hours"
 msgstr "Werktijden"
 
-#: src/Admin/Menu.php:135
+#: src/Admin/Menu.php:143
 #: build/admin/settings.js:3
 msgid "Settings"
 msgstr "Instellingen"
 
-#: src/Admin/Menu.php:151
-#: src/Admin/Menu.php:152
+#: src/Admin/Menu.php:159
+#: src/Admin/Menu.php:160
 #: src/Product/ProductTab.php:52
 #: build/admin/setup.js:2
 msgid "Temzilo"
 msgstr "Temzilo"
 
-#: src/Admin/Menu.php:180
+#: src/Admin/Menu.php:188
 #: src/Front/OrderDisplay.php:780
 #: src/Front/OrderDisplay.php:824
 #: src/Front/OrderDisplay.php:850
@@ -170,19 +175,20 @@ msgstr "Temzilo"
 msgid "Appointment"
 msgstr "Afspraak"
 
-#: src/Admin/Menu.php:181
+#: src/Admin/Menu.php:190
 #: build/admin/setup.js:2
 msgid "Setup"
 msgstr "Setup"
 
-#: src/Admin/Menu.php:248
+#: src/Admin/Menu.php:257
 #: src/Privacy/Exporter.php:86
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:12
+#: build/admin/import.js:23
 msgid "Appointments"
 msgstr "Afspraken"
 
-#: src/Admin/Menu.php:464
+#: src/Admin/Menu.php:520
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/schedule.js:8
@@ -191,7 +197,7 @@ msgstr "Afspraken"
 msgid "Loading…"
 msgstr "Aan het laden…"
 
-#: src/Admin/Menu.php:466
+#: src/Admin/Menu.php:522
 msgid "This screen needs JavaScript."
 msgstr "Voor dit scherm is JavaScript nodig."
 
@@ -199,81 +205,81 @@ msgstr "Voor dit scherm is JavaScript nodig."
 msgid "The download link has expired. Reload the page and try again."
 msgstr "De downloadlink is verlopen. Laad de pagina opnieuw en probeer het nog eens."
 
-#: src/Admin/RestController.php:574
+#: src/Admin/RestController.php:564
 msgid "Customer name is required."
 msgstr "Naam van de klant is vereist."
 
-#: src/Admin/RestController.php:637
+#: src/Admin/RestController.php:617
 msgid "This appointment was changed in the meantime. Reload and try again."
 msgstr "Deze afspraak is in de tussentijd gewijzigd. Laad opnieuw en probeer het nog eens."
 
-#: src/Admin/RestController.php:671
+#: src/Admin/RestController.php:651
 msgid "An appointment can be marked completed or no-show only after it has started."
 msgstr "Een afspraak kan pas als afgerond of niet verschenen worden gemarkeerd nadat deze is begonnen."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:694
+#: src/Admin/RestController.php:674
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. It was in conflict and held no time slot, so no time was freed. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: boeking #%1$d (%2$s) is geannuleerd door %3$s. Er was een conflict en de boeking bezette geen tijdslot, dus er is geen tijd vrijgekomen. De bestelling zelf is niet gewijzigd; annuleer de bestelling of betaal deze terug in WooCommerce indien nodig."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name
-#: src/Admin/RestController.php:697
+#: src/Admin/RestController.php:677
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. The order itself was not changed; cancel or refund it in WooCommerce if needed."
 msgstr "MHM Temzilo: boeking #%1$d (%2$s) is geannuleerd door %3$s. Het tijdslot is weer vrij. De bestelling zelf is niet gewijzigd; annuleer de bestelling of betaal deze terug in WooCommerce indien nodig."
 
 #. translators: 1: number of hours, 2: new deadline (local date and time), 3: administrator display name
-#: src/Admin/RestController.php:751
+#: src/Admin/RestController.php:731
 #, php-format
 msgid "MHM Temzilo: the bank-transfer payment deadline was extended by %1$d hours to %2$s by %3$s."
 msgstr "MHM Temzilo: de betalingstermijn voor de bankoverschrijving is door %3$s met %1$d uur verlengd tot %2$s."
 
 #. translators: %s: parameter name
-#: src/Admin/RestController.php:796
+#: src/Admin/RestController.php:776
 #, php-format
 msgid "Missing parameter(s): %s"
 msgstr "Ontbrekende parameter(s): %s"
 
-#: src/Admin/RestController.php:896
+#: src/Admin/RestController.php:876
 msgid "Only an administrator can change whether booking data is deleted on uninstall."
 msgstr "Alleen een beheerder kan wijzigen of boekingsgegevens worden verwijderd bij het deïnstalleren."
 
 #. translators: %d: product ID
-#: src/Admin/RestController.php:1117
+#: src/Admin/RestController.php:1097
 #, php-format
 msgid "Product #%d"
 msgstr "Product #%d"
 
-#: src/Admin/RestController.php:1215
+#: src/Admin/RestController.php:1195
 msgid "an administrator"
 msgstr "een beheerder"
 
-#: src/Admin/RestController.php:1318
+#: src/Admin/RestController.php:1298
 msgid "That time is no longer available."
 msgstr "Dat tijdslot is niet meer beschikbaar."
 
-#: src/Admin/RestController.php:1326
+#: src/Admin/RestController.php:1306
 msgid "Too many pending bookings."
 msgstr "Te veel openstaande boekingen."
 
-#: src/Admin/RestController.php:1328
+#: src/Admin/RestController.php:1308
 msgid "This booking is being updated. Please try again in a moment."
 msgstr "Deze boeking wordt geüpdatet. Probeer het zo meteen opnieuw."
 
-#: src/Admin/RestController.php:1346
+#: src/Admin/RestController.php:1326
 msgid "Not found."
 msgstr "Niet gevonden."
 
-#: src/Admin/RestController.php:1351
+#: src/Admin/RestController.php:1331
 msgid "That time is outside working hours or not on the 15-minute grid."
 msgstr "Dat tijdslot valt buiten de werktijden of niet op het raster van 15 minuten."
 
-#: src/Admin/RestController.php:1356
+#: src/Admin/RestController.php:1336
 msgid "This appointment cannot be changed in its current status."
 msgstr "Deze afspraak kan in de huidige status niet worden gewijzigd."
 
-#: src/Admin/RestController.php:1361
+#: src/Admin/RestController.php:1341
 msgid "Only an unexpired bank-transfer hold can be extended."
 msgstr "Alleen een niet-verlopen tijdelijke blokkering voor een bankoverschrijving kan worden verlengd."
 
@@ -663,7 +669,7 @@ msgstr "Vastgelegd op (UTC)"
 msgid "Details"
 msgstr "Details"
 
-#: src/Privacy/Exporter.php:285
+#: src/Privacy/Exporter.php:295
 msgid "Created (UTC)"
 msgstr "Aangemaakt (UTC)"
 
@@ -845,6 +851,7 @@ msgstr "Een tijdsbereik moet beginnen voordat het eindigt."
 #: src/Schedule/WeeklySchedule.php:107
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "Ranges on the same day must not overlap."
@@ -937,6 +944,7 @@ msgstr "Tijdzone"
 #: templates/emails/plain/mhmtemzilo-booking-details.php:26
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:19
+#: build/admin/import.js:3
 msgid "Customer"
 msgstr "Klant"
 
@@ -1033,6 +1041,7 @@ msgstr "(opent in een nieuwe tab)"
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "That time was just taken. Pick another time."
@@ -1040,6 +1049,7 @@ msgstr "Dat tijdslot is net bezet. Kies een ander tijdslot."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "This appointment was changed elsewhere. The latest version is shown now; check it and try again."
@@ -1047,6 +1057,7 @@ msgstr "Deze afspraak is elders gewijzigd. De nieuwste versie wordt nu getoond; 
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "Another change to this order is in progress. Try again in a moment."
@@ -1054,6 +1065,7 @@ msgstr "Er wordt al een andere wijziging aan deze bestelling uitgevoerd. Probeer
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "That time cannot be booked: it is in the past, off the 15-minute grid or outside opening hours."
@@ -1061,6 +1073,7 @@ msgstr "Dat tijdslot kan niet worden geboekt: het ligt in het verleden, valt bui
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "This appointment cannot be changed in its current state."
@@ -1068,6 +1081,7 @@ msgstr "Deze afspraak kan in de huidige status niet worden gewijzigd."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "The payment window of this appointment cannot be extended."
@@ -1075,6 +1089,7 @@ msgstr "De betaaltermijn van deze afspraak kan niet worden verlengd."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "The appointment or service was not found."
@@ -1082,6 +1097,7 @@ msgstr "De afspraak of dienst is niet gevonden."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "Times must be on a 15-minute step (for example 09:00, 09:15, 09:30)."
@@ -1089,6 +1105,7 @@ msgstr "Tijden moeten in stappen van 15 minuten zijn (bijvoorbeeld 09:00, 09:15,
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "A range must end after it starts."
@@ -1096,6 +1113,7 @@ msgstr "Een periode moet eindigen na het begin."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "Lengths and breaks must be multiples of 15 minutes."
@@ -1103,6 +1121,7 @@ msgstr "Duur en pauzes moeten een veelvoud van 15 minuten zijn."
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "One of the values is out of range. Check the numbers and try again."
@@ -1110,6 +1129,7 @@ msgstr "Een van de waarden valt buiten het toegestane bereik. Controleer de geta
 
 #: build/admin/appointments.js:1
 #: build/admin/detail.js:1
+#: build/admin/import.js:1
 #: build/admin/schedule.js:1
 #: build/admin/settings.js:1
 msgid "Something went wrong. Try again."
@@ -1183,6 +1203,7 @@ msgid "No bookable service"
 msgstr "Geen boekbare dienst"
 
 #: build/admin/appointments.js:3
+#: build/admin/import.js:1
 msgid "Customer name"
 msgstr "Naam klant"
 
@@ -1340,6 +1361,7 @@ msgid "Appointment pages"
 msgstr "Afsprakenpagina's"
 
 #: build/admin/appointments.js:8
+#: build/admin/import.js:3
 msgid "Date / time"
 msgstr "Datum / tijd"
 
@@ -1397,6 +1419,7 @@ msgstr "Afspraak annuleren"
 
 #: build/admin/appointments.js:9
 #: build/admin/detail.js:20
+#: build/admin/import.js:20
 msgid "Keep"
 msgstr "Behouden"
 
@@ -1422,6 +1445,7 @@ msgstr "Afspraak toegevoegd."
 
 #: build/admin/appointments.js:10
 #: build/admin/detail.js:20
+#: build/admin/import.js:28
 #: build/admin/schedule.js:15
 #: build/admin/settings.js:4
 #: build/admin/setup.js:25
@@ -1633,6 +1657,7 @@ msgid "Yes, mark completed"
 msgstr "Ja, als afgerond markeren"
 
 #: build/admin/detail.js:20
+#: build/admin/import.js:10
 #: build/admin/setup.js:2
 msgid "Back"
 msgstr "Terug"
@@ -2071,6 +2096,7 @@ msgstr "maanden"
 msgid "Delete all Temzilo data when the plugin is deleted"
 msgstr "Alle Temzilo-gegevens verwijderen wanneer de plugin wordt verwijderd"
 
+#: build/admin/import.js:8
 #: build/admin/settings.js:4
 msgid "Emails"
 msgstr "E-mails"
@@ -2110,6 +2136,7 @@ msgstr "(afgerond)"
 msgid "Step %1$d / %2$d"
 msgstr "Stap %1$d / %2$d"
 
+#: build/admin/import.js:22
 #: build/admin/setup.js:2
 msgid "Continue"
 msgstr "Doorgaan"
@@ -2329,6 +2356,7 @@ msgstr "Probeer een boeking"
 msgid "Edit the product"
 msgstr "Product bewerken"
 
+#: build/admin/import.js:23
 #: build/admin/setup.js:10
 msgid "Go to appointments"
 msgstr "Naar afspraken"
@@ -2915,8 +2943,8 @@ msgid "You can choose at most %d times; remove one to add another."
 msgstr "Je kunt maximaal %d tijdsloten kiezen; verwijder er een om een ander toe te voegen."
 
 #: src/Admin/Csv.php:96
-#: src/Privacy/Exporter.php:252
-#: src/Privacy/Exporter.php:292
+#: src/Privacy/Exporter.php:262
+#: src/Privacy/Exporter.php:302
 msgid "Answers"
 msgstr "Antwoorden"
 
@@ -3021,7 +3049,7 @@ msgstr "Nee"
 msgid "Some booking answers could not be removed from order #%d. Remove them manually."
 msgstr "Sommige antwoorden bij de afspraak konden niet worden verwijderd uit bestelling #%d. Verwijder ze handmatig."
 
-#: src/Privacy/Exporter.php:248
+#: src/Privacy/Exporter.php:258
 msgid "Appointment answers (order without booking)"
 msgstr "Antwoorden bij de afspraak (bestelling zonder afspraak)"
 
@@ -3479,7 +3507,7 @@ msgid "Off by default: deleting the plugin keeps appointments, working hours and
 msgstr "Standaard uit: bij het verwijderen van de plugin blijven afspraken, werktijden en instellingen behouden. Indien aan, worden ze bij het verwijderen van de plugin definitief verwijderd. WooCommerce-bestellingen blijven bestaan; alleen de daarin opgeslagen boekingsantwoorden worden verwijderd."
 
 #. translators: 1: booking ID, 2: booking date and time, 3: administrator display name, 4: sentence about the payment.
-#: src/Admin/RestController.php:700
+#: src/Admin/RestController.php:680
 #, php-format
 msgid "MHM Temzilo: booking #%1$d (%2$s) was cancelled by %3$s. The time slot is free again. %4$s"
 msgstr "MHM Temzilo: boeking #%1$d (%2$s) is geannuleerd door %3$s. Het tijdslot is weer vrij. %4$s"
@@ -3532,7 +3560,7 @@ msgstr "MHM Temzilo: de bestelling is weer actief geworden nadat de boeking was 
 msgid "The order became active again after its booking had been released, but the time slot is no longer available."
 msgstr "De bestelling is weer actief geworden nadat de boeking was vrijgegeven, maar het tijdslot is niet meer beschikbaar."
 
-#: src/Admin/RestController.php:931
+#: src/Admin/RestController.php:911
 msgid "The calendar subscription is switched off."
 msgstr "Het agenda-abonnement is uitgeschakeld."
 
@@ -3750,3 +3778,555 @@ msgstr "MHM Temzilo: de boeking kon na herhaalde pogingen niet worden geüpdatet
 #, php-format
 msgid "The bookings of %s could not be compared with the new hours. Please check them yourself."
 msgstr "De boekingen van %s konden niet met de nieuwe tijden worden vergeleken. Controleer ze zelf."
+
+#: src/Admin/ImportController.php:164
+msgid "Too much data in one request."
+msgstr "Te veel gegevens in één verzoek."
+
+#: src/Admin/ImportController.php:271
+msgid "The calendar is busy. Please try again in a moment."
+msgstr "De agenda is bezet. Probeer het zo opnieuw."
+
+#: src/Admin/ImportController.php:277
+msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
+msgstr "Deze import is niet meer de huidige. Laad de pagina opnieuw om opnieuw te beginnen; afspraken die al zijn toegevoegd, worden niet dubbel toegevoegd."
+
+#: src/Admin/Menu.php:189
+msgid "Import appointments"
+msgstr "Afspraken importeren"
+
+#: build/admin/appointments.js:6
+msgid "Import CSV"
+msgstr "CSV importeren"
+
+#: build/admin/detail.js:12
+msgid "Added by a CSV import, no confirmation email sent"
+msgstr "Toegevoegd via een CSV-import, geen bevestigingsmail verzonden"
+
+#: build/admin/import.js:1
+msgid "Start time"
+msgstr "Begintijd"
+
+#: build/admin/import.js:1
+msgid "End time"
+msgstr "Eindtijd"
+
+#: build/admin/import.js:1
+msgid "Date and time together"
+msgstr "Datum en tijd samen"
+
+#: build/admin/import.js:1
+msgid "First name"
+msgstr "Voornaam"
+
+#: build/admin/import.js:1
+msgid "Last name"
+msgstr "Achternaam"
+
+#: build/admin/import.js:1
+#: build/admin/import.js:15
+msgid "Status"
+msgstr "Status"
+
+#. translators: 1: minutes in the file, 2: minutes of the service.
+#: build/admin/import.js:2
+#, js-format
+msgid "%1$d min in the file, the service takes %2$d"
+msgstr "%1$d min in het bestand, de dienst duurt %2$d"
+
+#: build/admin/import.js:2
+msgid "The row has too many or too few cells"
+msgstr "De rij heeft te veel of te weinig cellen"
+
+#: build/admin/import.js:2
+msgid "Date or time could not be read"
+msgstr "Datum of tijd kon niet worden gelezen"
+
+#: build/admin/import.js:2
+msgid "End time could not be read"
+msgstr "Eindtijd kon niet worden gelezen"
+
+#: build/admin/import.js:2
+msgid "Customer name is missing"
+msgstr "Naam klant ontbreekt"
+
+#: build/admin/import.js:2
+msgid "Name or phone cannot be saved as it is"
+msgstr "Naam of telefoonnummer kan zo niet worden opgeslagen"
+
+#: build/admin/import.js:2
+msgid "Email address is not valid"
+msgstr "E-mailadres is ongeldig"
+
+#: build/admin/import.js:2
+msgid "Service cannot be booked"
+msgstr "Dienst kan niet worden geboekt"
+
+#: build/admin/import.js:2
+msgid "Outside working hours"
+msgstr "Buiten de werktijden"
+
+#: build/admin/import.js:2
+msgid "Closed on that day"
+msgstr "Gesloten op die dag"
+
+#: build/admin/import.js:2
+msgid "Does not start on a quarter hour"
+msgstr "Begint niet op een kwartier"
+
+#: build/admin/import.js:2
+msgid "That time is taken"
+msgstr "Dat tijdslot is bezet"
+
+#: build/admin/import.js:2
+msgid "Row limit of the import reached"
+msgstr "Rijlimiet van de import bereikt"
+
+#: build/admin/import.js:2
+msgid "In the past"
+msgstr "In het verleden"
+
+#: build/admin/import.js:2
+msgid "Already in the calendar"
+msgstr "Staat al in de agenda"
+
+#: build/admin/import.js:2
+msgid "Not imported because of its status"
+msgstr "Niet geïmporteerd vanwege de status"
+
+#: build/admin/import.js:2
+msgid "Service is not imported"
+msgstr "Dienst wordt niet geïmporteerd"
+
+#: build/admin/import.js:2
+msgid "Could not be added"
+msgstr "Kon niet worden toegevoegd"
+
+#. translators: %d: number of rows.
+#: build/admin/import.js:3
+#, js-format
+msgid "%d row"
+msgid_plural "%d rows"
+msgstr[0] "%d rij"
+msgstr[1] "%d rijen"
+
+#: build/admin/import.js:3
+msgid "Cannot be added"
+msgstr "Kan niet worden toegevoegd"
+
+#: build/admin/import.js:3
+msgid "To be added"
+msgstr "Worden toegevoegd"
+
+#: build/admin/import.js:3
+msgid "To be skipped"
+msgstr "Worden overgeslagen"
+
+#: build/admin/import.js:3
+msgid "Row"
+msgstr "Rij"
+
+#: build/admin/import.js:3
+msgid "Result"
+msgstr "Resultaat"
+
+#. translators: 1: rows that will be added, 2: all rows.
+#: build/admin/import.js:4
+#, js-format
+msgid "%1$d of %2$d rows will be added."
+msgstr "%1$d van %2$d rijen worden toegevoegd."
+
+#. translators: 1: rows that cannot be added, 2: rows that are skipped.
+#: build/admin/import.js:5
+#, js-format
+msgid "Cannot be added: %1$d. Skipped: %2$d."
+msgstr "Kan niet worden toegevoegd: %1$d. Overgeslagen: %2$d."
+
+#: build/admin/import.js:5
+msgid "Row filter"
+msgstr "Rijfilter"
+
+#: build/admin/import.js:5
+msgid "No rows here."
+msgstr "Geen rijen hier."
+
+#. translators: %d: row number.
+#: build/admin/import.js:6
+#, js-format
+msgid "May be taken by row %d"
+msgstr "Wordt mogelijk bezet door rij %d"
+
+#: build/admin/import.js:6
+msgid "Will be added"
+msgstr "Wordt toegevoegd"
+
+#. translators: %d: rows not shown yet.
+#: build/admin/import.js:7
+#, js-format
+msgid "Show more (%d left)"
+msgstr "Meer tonen (nog %d)"
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:8
+#, js-format
+msgid "%d appointment is shorter in the file than the service. It is added with the length of the service."
+msgid_plural "%d appointments are shorter in the file than the service. They are added with the length of the service."
+msgstr[0] "%d afspraak is in het bestand korter dan de dienst. Die wordt toegevoegd met de duur van de dienst."
+msgstr[1] "%d afspraken zijn in het bestand korter dan de dienst. Ze worden toegevoegd met de duur van de dienst."
+
+#: build/admin/import.js:8
+msgid "No confirmation emails are sent during the import, neither to the customers nor to you."
+msgstr "Tijdens de import worden geen bevestigingsmails verzonden, niet naar de klanten en niet naar jou."
+
+#. translators: 1: appointments with an email address, 2: all appointments to be added.
+#: build/admin/import.js:9
+#, js-format
+msgid "Email customers the reminder before the appointment and any later change (%1$d of %2$d have an email address)"
+msgstr "Klanten de herinnering vóór de afspraak en latere wijzigingen e-mailen (%1$d van %2$d hebben een e-mailadres)"
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:10
+#, js-format
+msgid "Add %d appointment"
+msgid_plural "Add %d appointments"
+msgstr[0] "%d afspraak toevoegen"
+msgstr[1] "%d afspraken toevoegen"
+
+#: build/admin/import.js:10
+msgid "this day does not exist"
+msgstr "deze dag bestaat niet"
+
+#: build/admin/import.js:10
+msgid "The dates in this file are written in two ways: some have the day first, some the month. Correct the file and choose it again."
+msgstr "De datums in dit bestand zijn op twee manieren geschreven: soms staat de dag voorop, soms de maand. Corrigeer het bestand en kies het opnieuw."
+
+#: build/admin/import.js:10
+#: build/admin/import.js:11
+msgid "Dates"
+msgstr "Datums"
+
+#. translators: %s: a date from the file, e.g. 05/01/2027.
+#: build/admin/import.js:11
+#, js-format
+msgid "Which day is “%s”?"
+msgstr "Welke dag is “%s”?"
+
+#: build/admin/import.js:11
+msgid "Order in the file"
+msgstr "Volgorde in het bestand"
+
+#: build/admin/import.js:11
+msgid "Day, month, year"
+msgstr "Dag, maand, jaar"
+
+#: build/admin/import.js:11
+msgid "Month, day, year"
+msgstr "Maand, dag, jaar"
+
+#: build/admin/import.js:11
+msgid "(empty)"
+msgstr "(leeg)"
+
+#: build/admin/import.js:11
+msgid "Column in the file"
+msgstr "Kolom in het bestand"
+
+#: build/admin/import.js:11
+msgid "Value in the first row"
+msgstr "Waarde in de eerste rij"
+
+#: build/admin/import.js:11
+msgid "In Temzilo"
+msgstr "In Temzilo"
+
+#: build/admin/import.js:11
+msgid "In the file"
+msgstr "In het bestand"
+
+#: build/admin/import.js:11
+msgid "File"
+msgstr "Bestand"
+
+#: build/admin/import.js:11
+msgid "Choose another file"
+msgstr "Ander bestand kiezen"
+
+#: build/admin/import.js:11
+msgid "Choose a CSV file"
+msgstr "CSV-bestand kiezen"
+
+#: build/admin/import.js:11
+msgid "The file is read on your computer and is not stored on the server. If you have an Excel file, save it as CSV first."
+msgstr "Het bestand wordt op je computer gelezen en niet op de server bewaard. Heb je een Excel-bestand, sla het dan eerst op als CSV."
+
+#: build/admin/import.js:11
+msgid "The first row must hold the column names. Date, start time, service and customer name are needed; phone, email, end time and status are optional."
+msgstr "De eerste rij moet de kolomnamen bevatten. Datum, begintijd, dienst en naam klant zijn nodig; telefoon, e-mail, eindtijd en status zijn optioneel."
+
+#: build/admin/import.js:11
+msgid "Columns"
+msgstr "Kolommen"
+
+#. translators: %d: column number.
+#: build/admin/import.js:12
+#, js-format
+msgid "Column %d"
+msgstr "Kolom %d"
+
+#. translators: %s: column name in the file.
+#: build/admin/import.js:13
+#, js-format
+msgid "What the column “%s” holds"
+msgstr "Wat de kolom “%s” bevat"
+
+#: build/admin/import.js:13
+msgid "Do not import this column"
+msgstr "Deze kolom niet importeren"
+
+#: build/admin/import.js:13
+msgid "Services"
+msgstr "Diensten"
+
+#: build/admin/import.js:13
+msgid "Name in the file"
+msgstr "Naam in het bestand"
+
+#: build/admin/import.js:13
+msgid "Service in Temzilo"
+msgstr "Dienst in Temzilo"
+
+#. translators: %s: service name in the file.
+#: build/admin/import.js:14
+#, js-format
+msgid "Service in Temzilo for “%s”"
+msgstr "Dienst in Temzilo voor “%s”"
+
+#. translators: 1: service name, 2: length in minutes.
+#: build/admin/import.js:15
+#, js-format
+msgid "%1$s (%2$d min)"
+msgstr "%1$s (%2$d min)"
+
+#: build/admin/import.js:15
+msgid "Do not import this service"
+msgstr "Deze dienst niet importeren"
+
+#: build/admin/import.js:15
+msgid "Status in the file"
+msgstr "Status in het bestand"
+
+#: build/admin/import.js:15
+msgid "These rows"
+msgstr "Deze rijen"
+
+#. translators: %s: status word in the file.
+#: build/admin/import.js:16
+#, js-format
+msgid "What to do with rows that say “%s”"
+msgstr "Wat te doen met rijen met “%s”"
+
+#: build/admin/import.js:16
+msgid "Do not import"
+msgstr "Niet importeren"
+
+#: build/admin/import.js:16
+msgid "Import"
+msgstr "Importeren"
+
+#: build/admin/import.js:16
+msgid "Check the rows"
+msgstr "Rijen controleren"
+
+#: build/admin/import.js:16
+msgid "No appointment is added in this step."
+msgstr "In deze stap wordt geen afspraak toegevoegd."
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:17
+#, js-format
+msgid "The import was undone: %d appointment deleted."
+msgid_plural "The import was undone: %d appointments deleted."
+msgstr[0] "De import is ongedaan gemaakt: %d afspraak verwijderd."
+msgstr[1] "De import is ongedaan gemaakt: %d afspraken verwijderd."
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:18
+#, js-format
+msgid "%d was kept because it was changed after the import or has already started."
+msgid_plural "%d were kept because they were changed after the import or have already started."
+msgstr[0] "%d is behouden omdat die na de import is gewijzigd of al is begonnen."
+msgstr[1] "%d zijn behouden omdat ze na de import zijn gewijzigd of al zijn begonnen."
+
+#: build/admin/import.js:18
+msgid "Undoing the import deletes the appointments it added and opens their times again. Appointments that were changed since then stay."
+msgstr "Als je de import ongedaan maakt, worden de toegevoegde afspraken verwijderd en komen hun tijdsloten weer vrij. Afspraken die sindsdien zijn gewijzigd, blijven staan."
+
+#: build/admin/import.js:18
+msgid "Undo the import"
+msgstr "Import ongedaan maken"
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:19
+#, js-format
+msgid "%d appointment will be deleted. This cannot be reversed."
+msgid_plural "%d appointments will be deleted. This cannot be reversed."
+msgstr[0] "%d afspraak wordt verwijderd. Dit kan niet ongedaan worden gemaakt."
+msgstr[1] "%d afspraken worden verwijderd. Dit kan niet ongedaan worden gemaakt."
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:20
+#, js-format
+msgid "Delete %d appointment"
+msgid_plural "Delete %d appointments"
+msgstr[0] "%d afspraak verwijderen"
+msgstr[1] "%d afspraken verwijderen"
+
+#: build/admin/import.js:20
+msgid "Deleting…"
+msgstr "Aan het verwijderen…"
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:21
+#, js-format
+msgid "%d appointment was added to the calendar."
+msgid_plural "%d appointments were added to the calendar."
+msgstr[0] "%d afspraak is aan de agenda toegevoegd."
+msgstr[1] "%d afspraken zijn aan de agenda toegevoegd."
+
+#. translators: %d: number of rows.
+#: build/admin/import.js:22
+#, js-format
+msgid "The import stopped with %d row left."
+msgid_plural "The import stopped with %d rows left."
+msgstr[0] "De import is gestopt, er is nog %d rij over."
+msgstr[1] "De import is gestopt, er zijn nog %d rijen over."
+
+#. translators: %d: number of rows.
+#: build/admin/import.js:23
+#, js-format
+msgid "%d row was not added"
+msgid_plural "%d rows were not added"
+msgstr[0] "%d rij is niet toegevoegd"
+msgstr[1] "%d rijen zijn niet toegevoegd"
+
+#: build/admin/import.js:23
+msgid "Download the list to see the reasons. Correct the rows you need and import that file: appointments already in the calendar are not added twice."
+msgstr "Download de lijst om de redenen te zien. Corrigeer de rijen die je nodig hebt en importeer dat bestand: afspraken die al in de agenda staan, worden niet dubbel toegevoegd."
+
+#: build/admin/import.js:23
+msgid "Reason"
+msgstr "Reden"
+
+#: build/admin/import.js:23
+msgid "Download the rows not added (CSV)"
+msgstr "Niet toegevoegde rijen downloaden (CSV)"
+
+#: build/admin/import.js:23
+msgid "Was this the wrong file?"
+msgstr "Was dit het verkeerde bestand?"
+
+#: build/admin/import.js:23
+msgid "File and columns"
+msgstr "Bestand en kolommen"
+
+#: build/admin/import.js:23
+msgctxt "import step"
+msgid "Check"
+msgstr "Controle"
+
+#: build/admin/import.js:23
+msgctxt "import step"
+msgid "Result"
+msgstr "Resultaat"
+
+#: build/admin/import.js:23
+msgid "Checking the rows…"
+msgstr "Rijen controleren…"
+
+#. translators: 1: rows done, 2: rows in all.
+#: build/admin/import.js:24
+#, js-format
+msgid "Adding: %1$d of %2$d"
+msgstr "Toevoegen: %1$d van %2$d"
+
+#: build/admin/import.js:24
+msgid "Keep this page open until it has finished. If it is closed, the appointments added so far stay; import the same file again to go on."
+msgstr "Houd deze pagina open tot het klaar is. Wordt ze gesloten, dan blijven de al toegevoegde afspraken staan; importeer hetzelfde bestand opnieuw om verder te gaan."
+
+#: build/admin/import.js:24
+msgid "This is an Excel file. In Excel, use “Save as” and choose CSV, then pick that file here."
+msgstr "Dit is een Excel-bestand. Gebruik in Excel “Opslaan als”, kies CSV en kies daarna dat bestand hier."
+
+#: build/admin/import.js:24
+msgid "The file is larger than 2 MB. Split it into smaller files."
+msgstr "Het bestand is groter dan 2 MB. Splits het in kleinere bestanden."
+
+#. translators: 1: rows in the file, 2: most rows in one import.
+#: build/admin/import.js:25
+#, js-format
+msgid "The file has %1$d rows. One import takes up to %2$d; split the file."
+msgstr "Het bestand heeft %1$d rijen. Een import kan er hoogstens %2$d aan; splits het bestand."
+
+#: build/admin/import.js:25
+msgid "The file has no rows."
+msgstr "Het bestand heeft geen rijen."
+
+#: build/admin/import.js:25
+msgid "No columns were found. The columns must be separated by commas, semicolons or tabs."
+msgstr "Er zijn geen kolommen gevonden. De kolommen moeten gescheiden zijn door komma's, puntkomma's of tabs."
+
+#. translators: %d: row number.
+#: build/admin/import.js:26
+#, js-format
+msgid "A quotation mark is opened in row %d and never closed. Correct that row and choose the file again."
+msgstr "In rij %d wordt een aanhalingsteken geopend en nooit gesloten. Corrigeer die rij en kies het bestand opnieuw."
+
+#: build/admin/import.js:26
+msgid "The file could not be read. Is it a CSV file?"
+msgstr "Het bestand kon niet worden gelezen. Is het een CSV-bestand?"
+
+#: build/admin/import.js:26
+msgid "Choose a column for the date."
+msgstr "Kies een kolom voor de datum."
+
+#: build/admin/import.js:26
+msgid "Choose a column for the start time."
+msgstr "Kies een kolom voor de begintijd."
+
+#: build/admin/import.js:26
+msgid "Choose a column for the service."
+msgstr "Kies een kolom voor de dienst."
+
+#: build/admin/import.js:26
+msgid "Choose a column for the customer name."
+msgstr "Kies een kolom voor de naam van de klant."
+
+#. translators: %s: a date from the file, e.g. 05/01/2027.
+#: build/admin/import.js:27
+#, js-format
+msgid "Choose which day “%s” is."
+msgstr "Kies welke dag “%s” is."
+
+#: build/admin/import.js:27
+msgid "Last import"
+msgstr "Laatste import"
+
+#. translators: %d: number of appointments.
+#: build/admin/import.js:28
+#, js-format
+msgid "Your last import added %d appointment."
+msgid_plural "Your last import added %d appointments."
+msgstr[0] "Je laatste import heeft %d afspraak toegevoegd."
+msgstr[1] "Je laatste import heeft %d afspraken toegevoegd."
+
+#: build/admin/import.js:28
+msgid "Import appointments from a CSV file"
+msgstr "Afspraken importeren uit een CSV-bestand"
+
+#: build/admin/import.js:28
+msgid "Steps"
+msgstr "Stappen"
+
+#: build/admin/import.js:28
+msgid "There is no bookable service yet. Add one first; then the appointments of the file can be matched to it."
+msgstr "Er is nog geen boekbare dienst. Voeg er eerst een toe; daarna kunnen de afspraken uit het bestand eraan worden gekoppeld."

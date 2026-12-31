@@ -169,6 +169,8 @@ exports[`renders_identically_without_filters list 1`] = `
         <div class=mhmui-page-header__actions>
           <a class=mhmui-button mhmui-button--secondary mhmui-button--md>
             "#"
+          <a class=mhmui-button mhmui-button--secondary mhmui-button--md>
+            "#"
           <button class=mhmui-button mhmui-button--primary mhmui-button--md type=button>
             "#"
     <div class=mhmui-stats-grid mhmui-stats-grid--pairs>
@@ -331,6 +333,8 @@ exports[`renders_identically_without_filters list loading and empty states: empt
         <div class=mhmui-page-header__actions>
           <a class=mhmui-button mhmui-button--secondary mhmui-button--md>
             "#"
+          <a class=mhmui-button mhmui-button--secondary mhmui-button--md>
+            "#"
           <button class=mhmui-button mhmui-button--primary mhmui-button--md type=button>
             "#"
     <div class=mhmui-stats-grid mhmui-stats-grid--pairs>
@@ -430,6 +434,8 @@ exports[`renders_identically_without_filters list loading and empty states: load
         <h1 class=mhmui-page-header__title>
           "#"
         <div class=mhmui-page-header__actions>
+          <a class=mhmui-button mhmui-button--secondary mhmui-button--md>
+            "#"
           <a class=mhmui-button mhmui-button--secondary mhmui-button--md>
             "#"
           <button class=mhmui-button mhmui-button--primary mhmui-button--md type=button>

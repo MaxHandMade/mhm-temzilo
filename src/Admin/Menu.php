@@ -1,7 +1,7 @@
 <?php
 /**
  * Yönetim menüsü (spec §8): üst menü "Temzilo" → Randevular, sonraki görevlerin alt sayfaları (`addSubpage`); menüde
- * görünmeyen iki sayfa: randevu ayrıntısı (`page=mhmtemzilo-appointment&id=`) ve kurulum sihirbazı. Her sayfa bir React paketi (`build/admin/<paket>.js`), ui-core kiti ve
+ * görünmeyen üç sayfa: randevu ayrıntısı (`page=mhmtemzilo-appointment&id=`), CSV içe aktarma ve kurulum sihirbazı. Her sayfa bir React paketi (`build/admin/<paket>.js`), ui-core kiti ve
  * yükleyicisiyle (`mhmuicore_enqueue_kit` + `mhmuicore_enqueue_react_page`).
  *
  * @package MhmTemzilo
@@ -10,7 +10,11 @@
 namespace MhmTemzilo\Admin;
 
 use MhmTemzilo\Availability\RestController as AvailabilityRest;
+use MhmTemzilo\Front\OrderDisplay;
 use MhmTemzilo\Notify\Emails;
+use MhmTemzilo\Product\BookableProduct;
+use MhmTemzilo\Reservation\Capacity;
+use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Setup\SetupRest;
 
 defined( 'ABSPATH' ) || exit;
@@ -53,12 +57,16 @@ final class Menu {
 	/** Randevu ayrıntısı: menüde görünmeyen sayfa (`&id=` React tarafında okunur). */
 	public const DETAIL_SLUG = 'mhmtemzilo-appointment';
 
+	/** CSV'den randevu içe aktarma: menüde görünmeyen sayfa, Randevular'daki düğmeyle açılır. */
+	public const IMPORT_SLUG = 'mhmtemzilo-import';
+
 	/** Sihirbaz sayfasında gövdeye eklenen sınıf (yönetim menüsü ve altbilgi gizlenir, `setup.scss`). */
 	public const SETUP_BODY_CLASS = 'mhmtemzilo-setup-screen';
 
 	/** Menüde görünmeyen sayfalar: slug → paket. Temzilo altına kaydedilir (başlık ve yetki çekirdekçe çözülür), menü çizilmeden kaldırılır. */
 	private const HIDDEN = array(
 		self::DETAIL_SLUG => 'detail',
+		self::IMPORT_SLUG => 'import',
 		self::SETUP_SLUG  => 'setup',
 	);
 
@@ -178,6 +186,7 @@ final class Menu {
 		}
 		$titles = array(
 			self::DETAIL_SLUG => __( 'Appointment', 'mhm-temzilo' ),
+			self::IMPORT_SLUG => __( 'Import appointments', 'mhm-temzilo' ),
 			self::SETUP_SLUG  => __( 'Setup', 'mhm-temzilo' ),
 		);
 		foreach ( $titles as $slug => $title ) {
@@ -348,7 +357,8 @@ final class Menu {
 			'docsBase'    => self::docsBase(),
 		);
 		if ( 'appointments' === $bundle ) {
-			$data['products'] = self::bookableProducts();
+			$data['products']  = self::bookableProducts();
+			$data['importUrl'] = admin_url( 'admin.php?page=' . self::IMPORT_SLUG );
 			// Kurulum listesi (1.0.2): ilk boyamada hazır olsun diye istek atmadan sayfa verisine konur.
 			$data['setup']      = SetupRest::setupSummary();
 			$data['setupLinks'] = array(
@@ -376,6 +386,21 @@ final class Menu {
 				'wizard'  => self::setupUrl( 0 ),
 				'product' => self::setupUrl( 3 ) . '&new=1',
 			);
+		}
+		if ( 'import' === $bundle ) {
+			$data['services']      = self::importServices();
+			$data['bufferMin']     = Rules::load()->bufferMin;
+			$data['lastImport']    = ImportState::offer();
+			// Dışa aktarım site dilinde yazar, bu sayfa kullanıcının dilinde açılır: kendi dosyamız site dilinden tanınır.
+			$switched              = switch_to_locale( get_locale() );
+			$data['exportHeaders'] = Csv::headers();
+			$data['statusLabels']  = array();
+			foreach ( array( 'confirmed', 'cancelled', 'expired', 'no_show', 'completed' ) as $status ) {
+				$data['statusLabels'][ $status ] = OrderDisplay::statusLabel( $status );
+			}
+			if ( $switched ) {
+				restore_previous_locale();
+			}
 		}
 		if ( 'setup' === $bundle ) {
 			$data['scheduleUrl'] = self::scheduleUrl();
@@ -419,6 +444,37 @@ final class Menu {
 				'id'   => (int) $id,
 				'name' => html_entity_decode( get_the_title( (int) $id ), ENT_QUOTES, 'UTF-8' ),
 			);
+		}
+		return $out;
+	}
+
+	/**
+	 * İçe aktarmada seçilebilir hizmetler: randevulu ürünler ve varyasyonları. `value` = "ürün|varyasyon" (varyasyonsuz 0);
+	 * ad, dışa aktarımın yazdığı addır.
+	 *
+	 * @return list<array{value:string,name:string,minutes:int,capacity:int}>
+	 */
+	public static function importServices(): array {
+		$out = array();
+		foreach ( self::bookableProducts() as $row ) {
+			$parent = wc_get_product( $row['id'] );
+			if ( ! $parent instanceof \WC_Product ) {
+				continue;
+			}
+			$capacity = Capacity::forProduct( $row['id'] );
+			$children = $parent->is_type( 'variable' ) ? array_map( 'wc_get_product', $parent->get_children() ) : array();
+			foreach ( array_merge( array( $parent ), $children ) as $product ) {
+				$b = $product instanceof \WC_Product ? BookableProduct::from( $product ) : null;
+				if ( null === $b ) {
+					continue;
+				}
+				$out[] = array(
+					'value'    => $b->productId . '|' . $b->variationId,
+					'name'     => html_entity_decode( wp_strip_all_tags( $product->get_name() ), ENT_QUOTES, 'UTF-8' ),
+					'minutes'  => $b->durationMin,
+					'capacity' => $capacity,
+				);
+			}
 		}
 		return $out;
 	}

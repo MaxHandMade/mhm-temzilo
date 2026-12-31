@@ -8,6 +8,7 @@
 
 namespace MhmTemzilo\Tests\Admin;
 
+use MhmTemzilo\Admin\Csv;
 use MhmTemzilo\Admin\Menu;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
 
@@ -211,6 +212,86 @@ class MenuTest extends TemziloTestCase {
 		$this->assertSame( 'https://maxhandmade.github.io/mhm-temzilo-docs/tr/docs/', Menu::pageData( 'license' )['docsBase'], 'every bundle carries it' );
 	}
 
+	/** İçe aktarma sayfası: paketi, hizmetleri (varyasyonlar ayrı satır) ve kendi dışa aktarımımızı tanıtan metinler. */
+	public function test_import_page_data(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		Menu::register();
+		do_action( 'admin_menu', '' );
+		$this->assertSame( 'import', Menu::bundleFor( 'temzilo_page_' . Menu::IMPORT_SLUG ) );
+		$this->assertStringEndsWith( 'admin.php?page=mhmtemzilo-import', Menu::pageData( 'appointments' )['importUrl'] );
+
+		$simple = new \WC_Product_Simple();
+		$simple->set_name( 'Boya & bakım' );
+		$simple->update_meta_data( '_mhmappt_enabled', 'yes' );
+		$simple->update_meta_data( '_mhmappt_duration', '45' );
+		$simple->update_meta_data( '_mhmappt_capacity', '3' );
+		$simple->save();
+		$cut = new \WC_Product_Variable();
+		$cut->set_name( 'Kesim' );
+		$cut->update_meta_data( '_mhmappt_enabled', 'yes' );
+		$cut->update_meta_data( '_mhmappt_duration', '30' );
+		$cut->save();
+		$long = new \WC_Product_Variation();
+		$long->set_parent_id( $cut->get_id() );
+		$long->save();
+		$other = new \WC_Product_Simple();
+		$other->set_name( 'Şampuan' );
+		$other->save();
+		$long = wc_get_product( $long->get_id() );
+
+		$data = Menu::pageData( 'import' );
+		$this->assertSame(
+			array(
+				array(
+					'value'    => $simple->get_id() . '|0',
+					'name'     => 'Boya & bakım',
+					'minutes'  => 45,
+					'capacity' => 3,
+				),
+				array(
+					'value'    => $cut->get_id() . '|0',
+					'name'     => 'Kesim',
+					'minutes'  => 30,
+					'capacity' => 1,
+				),
+				array(
+					'value'    => $cut->get_id() . '|' . $long->get_id(),
+					'name'     => $long->get_name(),
+					'minutes'  => 30,
+					'capacity' => 1,
+				),
+			),
+			$data['services']
+		);
+		$this->assertSame( Csv::headers(), $data['exportHeaders'] );
+		$this->assertSame( array( 'confirmed', 'cancelled', 'expired', 'no_show', 'completed' ), array_keys( $data['statusLabels'] ) );
+		$this->assertNull( $data['lastImport'] );
+		$this->assertIsInt( $data['bufferMin'] );
+		$this->assertArrayNotHasKey( 'services', Menu::pageData( 'appointments' ) );
+	}
+
+	/** Dışa aktarım site dilinde yazar; yöneticinin dili başka olsa da dosyamız tanınmalı. */
+	public function test_import_page_knows_the_export_in_the_site_language(): void {
+		wp_set_current_user(
+			self::factory()->user->create(
+				array(
+					'role'   => 'administrator',
+					'locale' => 'tr_TR',
+				)
+			)
+		);
+		set_current_screen( 'dashboard' );
+		$name  = static fn(): string => determine_locale();
+		add_filter( 'gettext_mhm-temzilo', $name );
+		$data  = Menu::pageData( 'import' );
+		$after = __( 'Date', 'mhm-temzilo' );
+		remove_filter( 'gettext_mhm-temzilo', $name );
+		unset( $GLOBALS['current_screen'] );
+		$this->assertSame( array( 'en_US' ), array_values( array_unique( $data['exportHeaders'] ) ) );
+		$this->assertSame( array( 'en_US' ), array_values( array_unique( $data['statusLabels'] ) ) );
+		$this->assertSame( 'tr_TR', $after, 'sayfanın kalanı kullanıcının dilinde' );
+	}
+
 	public function test_enqueue_loads_kit_bundle_and_page_data(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		Menu::register();
@@ -277,6 +358,7 @@ class MenuTest extends TemziloTestCase {
 		$expected = array(
 			Menu::SETUP_SLUG  => __( 'Setup', 'mhm-temzilo' ),
 			Menu::DETAIL_SLUG => __( 'Appointment', 'mhm-temzilo' ),
+			Menu::IMPORT_SLUG => __( 'Import appointments', 'mhm-temzilo' ),
 		);
 		foreach ( $expected as $slug => $title ) {
 			$saved = array();
@@ -343,7 +425,7 @@ class MenuTest extends TemziloTestCase {
 		// Temzilo alt menüsünde ve üst menülerde görünmez.
 		global $submenu, $menu;
 		$slugs = array_map( static fn( $i ) => $i[2], $submenu[ Menu::SLUG ] );
-		foreach ( array( Menu::SETUP_SLUG, Menu::DETAIL_SLUG ) as $hidden ) {
+		foreach ( array( Menu::SETUP_SLUG, Menu::DETAIL_SLUG, Menu::IMPORT_SLUG ) as $hidden ) {
 			$this->assertNotContains( $hidden, $slugs );
 			$this->assertNotContains( $hidden, array_map( static fn( $i ) => $i[2], $menu ) );
 			foreach ( $submenu as $parent => $items ) {

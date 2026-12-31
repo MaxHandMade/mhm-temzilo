@@ -9,6 +9,15 @@
 	color: var(--mhmui-text-muted, #646970);
 }
 
+/* Three buttons do not fit next to each other on a phone. */
+.mhmtemzilo-appointments .mhmui-page-header__actions {
+	flex-wrap: wrap;
+}
+
+.mhmtemzilo-appointments > .mhmui-page-header {
+	margin-bottom: 12px;
+}
+
 .mhmtemzilo-appointments__table td {
 	vertical-align: top;
 }
@@ -32,6 +41,7 @@
 	margin: 10px 0 0;
 
 	input[type="checkbox"] {
+		flex-shrink: 0;
 		margin: 0;
 	}
 }

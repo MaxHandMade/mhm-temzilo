@@ -121,17 +121,30 @@ final class OpenHours {
 	 * @param int                $durationMin Süre (dk).
 	 */
 	public function contains( \DateTimeImmutable $startUtc, int $durationMin ): bool {
+		return null === $this->refusal( $startUtc, $durationMin );
+	}
+
+	/**
+	 * `contains()` neden hayır der: `grid` (15 dk'ya hizalı değil), `closed` (o gün hiç açık saat yok), `outside` (açık
+	 * saatlere sığmıyor); null = içinde.
+	 *
+	 * @param \DateTimeImmutable $startUtc    Başlangıç.
+	 * @param int                $durationMin Süre (dk).
+	 * @return 'grid'|'closed'|'outside'|null
+	 */
+	public function refusal( \DateTimeImmutable $startUtc, int $durationMin ): ?string {
 		$local = $startUtc->setTimezone( wp_timezone() );
 		$m     = (int) $local->format( 'G' ) * 60 + (int) $local->format( 'i' );
 		if ( 0 !== (int) $local->format( 's' ) || 0 !== $m % Rules::STEP || $durationMin <= 0 ) {
-			return false;
+			return 'grid';
 		}
-		foreach ( $this->ranges( $local ) as $range ) {
+		$ranges = $this->ranges( $local );
+		foreach ( $ranges as $range ) {
 			if ( $m >= $range[0] && $m + $durationMin <= $range[1] ) {
-				return true;
+				return null;
 			}
 		}
-		return false;
+		return $ranges ? 'outside' : 'closed';
 	}
 
 	/**
