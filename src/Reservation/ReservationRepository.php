@@ -550,14 +550,14 @@ final class ReservationRepository {
 	 * @throws ChangesUsedException Müşteri taşıması: değişiklik hakkı bitti.
 	 * @throws SlotTakenException Yeni saat dolu ya da takvim o saatte başka yerde meşgul.
 	 * @throws LockBusyException Takvim kilidi alınamadı ya da siparişe bu arada başka takvimde satır eklendi.
-	 * @throws \LogicException Rezervasyon yok ya da etkin değil.
+	 * @throws StaleReservationException Rezervasyon yok ya da etkin değil.
 	 */
 	public static function reschedule( int $id, \DateTimeImmutable $newStartUtc, bool $countChange, bool $notify, ?int $expectSequence = null, string $by = 'admin', ?int $maxChanges = null, ?string $repaid = null ): bool {
 		$new_start = $newStartUtc->setTimezone( new \DateTimeZone( 'UTC' ) );
 		$buffer    = Rules::load()->bufferMin;
 		$row       = self::placeOf( $id );
 		if ( null === $row ) {
-			throw new \LogicException( 'mhmtemzilo_reservation_not_active' );
+			throw new StaleReservationException( false );
 		}
 		return self::transact(
 			static function () use ( $id, $new_start, $countChange, $notify, $expectSequence, $buffer, $by, $maxChanges, $repaid ): bool {
@@ -568,7 +568,7 @@ final class ReservationRepository {
 					return false;
 				}
 				if ( null === $r || ( ! $r->isActive() && 'conflict' !== $r->status ) ) {
-					throw new \LogicException( 'mhmtemzilo_reservation_not_active' );
+					throw new StaleReservationException( false );
 				}
 				if ( null !== $expectSequence && $expectSequence !== $r->sequence ) {
 					return false;
@@ -731,7 +731,7 @@ final class ReservationRepository {
 	 *
 	 * @param int $id Bırakılacak rezervasyon.
 	 * @return list<int>
-	 * @throws \LogicException Rezervasyon yok.
+	 * @throws StaleReservationException Rezervasyon yok.
 	 */
 	private static function handOverCalendars( int $id ): array {
 		if ( Rules::load()->bufferMin <= 0 ) {
@@ -739,7 +739,7 @@ final class ReservationRepository {
 		}
 		$row = self::placeOf( $id );
 		if ( null === $row ) {
-			throw new \LogicException( 'mhmtemzilo_reservation_not_found' );
+			throw new StaleReservationException( true );
 		}
 		return array( $row['calendar'] );
 	}
@@ -798,7 +798,8 @@ final class ReservationRepository {
 	 *                                          expect_hold_expires_at (\DateTimeImmutable|null; anahtar varsa denetlenir).
 	 * @return bool Uygulandı mı (false = kilit altında yeniden okunan satır beklentiye uymadı; hiçbir şey yazılmadı).
 	 * @throws LockBusyException Kaynak kilidi alınamadı (yalnız mola ayarlıyken, birim bırakan geçişte).
-	 * @throws \LogicException Rezervasyon yok ya da birimsiz (FREEING) satır etkin duruma geçirilmek isteniyor (→ reclaim()).
+	 * @throws StaleReservationException Rezervasyon yok.
+	 * @throws \LogicException Birimsiz (FREEING) satır etkin duruma geçirilmek isteniyor (→ reclaim()).
 	 */
 	public static function setStatus( int $id, string $status, ?string $paymentState = null, array $ctx = array() ): bool {
 		self::assertStatus( $status );
@@ -806,7 +807,7 @@ final class ReservationRepository {
 			static function () use ( $id, $status, $paymentState, $ctx ): bool {
 				$r = self::lockById( $id );
 				if ( null === $r ) {
-					throw new \LogicException( 'mhmtemzilo_reservation_not_found' );
+					throw new StaleReservationException( true );
 				}
 				if ( ! self::expected( $r, $ctx ) ) {
 					return false;
@@ -835,7 +836,7 @@ final class ReservationRepository {
 	 * @param array<string,mixed> $ctx    notify, reason, expect_* (bkz. setStatus).
 	 * @return bool Uygulandı mı (false = beklentiye uymadı, no-op).
 	 * @throws LockBusyException Kaynak kilidi alınamadı (yalnız mola ayarlıyken).
-	 * @throws \LogicException Rezervasyon yok.
+	 * @throws StaleReservationException Rezervasyon yok.
 	 */
 	public static function release( int $id, string $status, array $ctx = array() ): bool {
 		self::assertReleaseStatus( $status );
@@ -843,7 +844,7 @@ final class ReservationRepository {
 			static function () use ( $id, $status, $ctx ): bool {
 				$r = self::lockById( $id );
 				if ( null === $r ) {
-					throw new \LogicException( 'mhmtemzilo_reservation_not_found' );
+					throw new StaleReservationException( true );
 				}
 				if ( ! self::expected( $r, $ctx ) ) {
 					return false;
@@ -872,7 +873,8 @@ final class ReservationRepository {
 	 *                                 expect_* (verilen satır için; bkz. setStatus).
 	 * @return bool Yeniden alındı mı (false = geri alınacak satır yok ya da beklenti tutmadı; no-op).
 	 * @throws SlotTakenException Satırlardan birinin saati dolu; hiçbiri değişmedi (çağıran `conflict` yazabilir).
-	 * @throws \LogicException Rezervasyon yok ya da durumu reclaim'e uygun değil (superseded|cancelled|completed|no_show).
+	 * @throws StaleReservationException Rezervasyon yok.
+	 * @throws \LogicException Durumu reclaim'e uygun değil (superseded|cancelled|completed|no_show).
 	 * @throws LockBusyException Sipariş kilidi alınamadı.
 	 */
 	public static function reclaim( int $id, array $ctx = array() ): bool {
@@ -880,7 +882,7 @@ final class ReservationRepository {
 		$payment = isset( $ctx['payment_state'] ) ? (string) $ctx['payment_state'] : null;
 		$row     = self::find( $id );
 		if ( null === $row ) {
-			throw new \LogicException( 'mhmtemzilo_reservation_not_found' );
+			throw new StaleReservationException( true );
 		}
 		$orderId = $row->orderId;
 		// Siparişle birlikte iptal edilmiş satırlar yalnız çağıran adıyla isterse geri alınır.
@@ -903,7 +905,7 @@ final class ReservationRepository {
 					}
 				}
 				if ( null === $me ) {
-					throw new \LogicException( 'mhmtemzilo_reservation_not_found' );
+					throw new StaleReservationException( true );
 				}
 				if ( ! $eligible( $me ) && ! in_array( $me->status, self::ACTIVE, true ) ) {
 					throw new \LogicException( 'mhmtemzilo_reservation_not_reclaimable' );

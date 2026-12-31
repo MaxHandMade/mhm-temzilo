@@ -413,6 +413,7 @@ class ManageCardTest extends TemziloTestCase {
 				}
 				$this->assertStringContainsString( 'mhmtemzilo-appointment__card', $html, $hook );
 				$this->assertSame( '', $this->booking_data( $html )['firstDay'], $hook );
+				$this->assertSame( array(), $this->booking_data( $html )['closed'], 'bilinmeyen gün kapalı sayılmaz' );
 				$this->assertStringNotContainsString( 'secret detail', $html, $hook );
 				$this->assertCount( 1, $logger->lines, $hook );
 				$this->assertSame( 'error', $logger->lines[0]['level'] );
@@ -436,5 +437,18 @@ class ManageCardTest extends TemziloTestCase {
 		$data = json_decode( html_entity_decode( $m[1], ENT_QUOTES ), true );
 		$this->assertSame( '2026-11-16', $data['days'][0], 'gün şeridi bugünden başlar' );
 		$this->assertSame( '2026-11-17', $data['firstDay'], 'seçici ön süreden sonraki ilk açık güne açılır' );
+	}
+
+	/** Saat verilemeyen günler (kapalı gün, ön süre) ayrıca bildirilir: şerit onları düğme yapmaz. */
+	public function test_manage_data_names_the_closed_days(): void {
+		$u       = self::factory()->user->create();
+		[ $oid ] = $this->member_booking( $u );
+		\MhmTemzilo\Schedule\ExceptionRepository::add( array( 'date' => '2026-11-18', 'type' => 'closed' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
+		wp_set_current_user( $u );
+		$data = $this->booking_data( $this->manage_html( $oid ) );
+		$this->assertContains( '2026-11-16', $data['closed'], 'ön süre' );
+		$this->assertContains( '2026-11-18', $data['closed'], 'kapalı gün' );
+		$this->assertNotContains( '2026-11-17', $data['closed'] );
+		$this->assertSame( array(), array_diff( $data['closed'], $data['days'] ) );
 	}
 }

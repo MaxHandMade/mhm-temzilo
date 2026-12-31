@@ -65,6 +65,7 @@ src/Reservation/ReservationRepository.php
 src/Reservation/SameOrderStartException.php
 src/Reservation/SeatPolicy.php
 src/Reservation/SlotTakenException.php
+src/Reservation/StaleReservationException.php
 src/Reservation/UnitConflict.php
 src/Schedule/ExceptionRepository.php
 src/Schedule/OwnHours.php

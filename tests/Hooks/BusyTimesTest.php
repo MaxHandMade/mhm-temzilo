@@ -434,7 +434,7 @@ class BusyTimesTest extends TemziloTestCase {
 		$this->product = DefaultsSeed::product( 1, 45 );
 		$manual        = DefaultsSeed::manual( DefaultsSeed::product( 1 ), '2031-07-21T07:00:00Z' );
 		$day           = fn(): array => SlotCalculator::days( $this->bp(), array( 1 ), DefaultsSeed::MONDAY, DefaultsSeed::MONDAY )[0];
-		$first         = fn(): string => SlotCalculator::firstOpenDay( $this->bp(), 1, DefaultsSeed::MONDAY, DefaultsSeed::SUNDAY );
+		$first         = fn(): string => SlotCalculator::openDays( $this->bp(), 1, DefaultsSeed::MONDAY, DefaultsSeed::SUNDAY )[0] ?? '';
 		$this->assertSame( array( '09:00', '09:45', '10:30', '11:15' ), $this->offered_to( 'customer' ) );
 		$this->assertSame( 4, $day()['free'] );
 		$opens = $first();

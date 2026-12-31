@@ -18,14 +18,18 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Sayfa boyutu 100 ÖĞE. Akış sabit sırada üç kümeden oluşur: rezervasyonlar (id), olaylar (id), rezervasyonsuz cevaplı
- * sipariş adayları (sipariş no); sayfa `p` akışın `[(p-1)*100, p*100)` penceresidir, böylece hiçbir çağrı sınırsız veri
- * döndürmez. Dışa aktarma satırları DEĞİŞTİRMEZ, bu yüzden OFFSET sayfalaması kararlıdır. `done` = pencere akışın sonuna
- * ulaştı. Küçük veri kümesinde (≤100 öğe) tek çağrıda 1.2.1 ile aynı öğeler, aynı sırada gelir. Sipariş adaylarından
- * rezervasyon satırı olanlar elenir (cevapları rezervasyon grubunda); bu yüzden son sayfa 100'den az öğe taşıyabilir.
+ * sipariş adayları (sipariş no). WordPress her sayfayı ayrı istekte, yalnız numarasıyla ister; her sayfa sonrakinin
+ * başlangıcını (her kümede verilen son kimlik) kısa ömürlü bir kayda yazar. Böylece iki sayfa arasında silinen ya da eklenen
+ * randevu kalanları kaydırmaz: hiçbir öğe atlanmaz ve yinelenmez. Kayıt kaybolduysa yer, sayfa numarasından bulunur.
+ * Küçük veri kümesinde (≤100 öğe) her şey tek çağrıda gelir. Sipariş adaylarından rezervasyon satırı olanlar elenir (cevapları
+ * rezervasyon grubunda); bu yüzden bir sayfa 100'den az öğe taşıyabilir.
  */
 final class Exporter {
 
 	public const PAGE = 100;
+
+	/** Geçici kayıt öneki (arkasına e-postanın anahtarlı özeti gelir; adresin kendisi saklanmaz). */
+	private const POSITION = 'mhmappt_export_';
 
 	/**
 	 * Kanca.
@@ -60,21 +64,22 @@ final class Exporter {
 		global $wpdb;
 		$res = Schema::table( 'reservations' );
 		$evt = Schema::table( 'events' );
-		$lo  = ( max( 1, $page ) - 1 ) * self::PAGE;
 
-		$ids = Owner::ids( $email );
-		$own = implode( ',', $ids );
+		$ids  = Owner::ids( $email );
+		$own  = implode( ',', $ids );
+		$cand = self::answerCandidates( $email );
+		$at   = self::position( $email, max( 1, $page ), $ids, $cand );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon/olay tablolarımız (WP kişisel veri aracı); WordPress API'si yok, sayfalı erişim.
-		$n_res = count( $ids );
-		$n_evt = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE FIND_IN_SET(reservation_id, %s)', $evt, $own ) );
-		$n_ans = self::answerCandidateCount( $email );
-
 		$items = array();
 
-		$w = self::window( $lo, 0, $n_res );
-		if ( null !== $w ) {
-			$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE FIND_IN_SET(id, %s) ORDER BY id ASC', $res, implode( ',', array_slice( $ids, $w[0], $w[1] ) ) ), ARRAY_A );
+		$left = array_values( array_filter( $ids, static fn( int $id ): bool => $id > $at['res'] ) );
+		$take = array_slice( $left, 0, self::PAGE );
+		$room = self::PAGE - count( $take );
+		$more = count( $left ) > count( $take );
+		if ( $take ) {
+			$at['res'] = $take[ count( $take ) - 1 ];
+			$rows      = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE FIND_IN_SET(id, %s) ORDER BY id ASC', $res, implode( ',', $take ) ), ARRAY_A );
 			foreach ( $rows as $row ) {
 				$items[] = array(
 					'group_id'    => 'mhmtemzilo-reservations',
@@ -85,11 +90,15 @@ final class Exporter {
 			}
 		}
 
-		$w = self::window( $lo, $n_res, $n_evt );
-		if ( null !== $w ) {
-			$events = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, reservation_id, type, actor, data, created_at FROM %i WHERE FIND_IN_SET(reservation_id, %s) ORDER BY id ASC LIMIT %d OFFSET %d', $evt, $own, $w[1], $w[0] ), ARRAY_A );
+		if ( ! $more ) {
+			// Bir fazlası okunur: sonraki sayfa var mı.
+			$events = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, reservation_id, type, actor, data, created_at FROM %i WHERE id > %d AND FIND_IN_SET(reservation_id, %s) ORDER BY id ASC LIMIT %d', $evt, $at['evt'], $own, $room + 1 ), ARRAY_A );
+			$more   = count( $events ) > $room;
+			$events = array_slice( $events, 0, $room );
+			$room  -= count( $events );
 			foreach ( $events as $e ) {
-				$items[] = array(
+				$at['evt'] = (int) $e['id'];
+				$items[]   = array(
 					'group_id'    => 'mhmtemzilo-events',
 					'group_label' => __( 'Appointment history', 'mhm-temzilo' ),
 					'item_id'     => 'mhmtemzilo-event-' . (int) $e['id'],
@@ -106,81 +115,137 @@ final class Exporter {
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		// Fatura e-postasına göre, rezervasyon satırı olmayan siparişlerin cevap kopyası (akışın son kümesi).
-		$w = self::window( $lo, $n_res + $n_evt, $n_ans );
-		if ( null !== $w ) {
-			$items = array_merge( $items, self::unbookedAnswers( $email, $w[0], $w[1] ) );
+		if ( ! $more ) {
+			$left = array_values( array_filter( $cand, static fn( int $id ): bool => $id > $at['ord'] ) );
+			$take = array_slice( $left, 0, $room );
+			$more = count( $left ) > count( $take );
+			if ( $take ) {
+				$at['ord'] = $take[ count( $take ) - 1 ];
+				$items     = array_merge( $items, self::unbookedAnswers( $take ) );
+			}
 		}
 
+		if ( $more ) {
+			self::remember( $email, max( 1, $page ) + 1, $at );
+		}
 		return array(
 			'data' => $items,
-			'done' => $lo + self::PAGE >= $n_res + $n_evt + $n_ans,
+			'done' => ! $more,
 		);
 	}
 
 	/**
-	 * Sayfa penceresinin bir kümeyle kesişimi: kümenin akıştaki başlangıcı `$start`, boyutu `$size`.
+	 * Sayfanın başladığı yer: her kümede verilmiş son kimlik.
 	 *
-	 * @param int $lo    Pencere başı (öğe sırası).
-	 * @param int $start Kümenin akıştaki ilk sırası.
-	 * @param int $size  Kümenin boyutu.
-	 * @return array{0:int,1:int}|null [kümede OFFSET, LIMIT]; kesişim yoksa null.
+	 * @param string    $email E-posta.
+	 * @param int       $page  Sayfa (1'den).
+	 * @param list<int> $ids   Kişinin rezervasyonları, artan.
+	 * @param list<int> $cand  Cevaplı sipariş adayları, artan.
+	 * @return array{res:int,evt:int,ord:int}
 	 */
-	private static function window( int $lo, int $start, int $size ): ?array {
-		$from = max( $lo, $start );
-		$to   = min( $lo + self::PAGE, $start + $size );
-		return $to > $from ? array( $from - $start, $to - $from ) : null;
+	private static function position( string $email, int $page, array $ids, array $cand ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		global $wpdb;
+		$at = array(
+			'res' => 0,
+			'evt' => 0,
+			'ord' => 0,
+		);
+		if ( 1 === $page ) {
+			return $at;
+		}
+		$saved = get_transient( self::positionKey( $email ) );
+		if ( is_array( $saved ) && is_array( $saved[ $page ] ?? null ) ) {
+			return array_map( 'intval', array_merge( $at, array_intersect_key( $saved[ $page ], $at ) ) );
+		}
+
+		// Kayıt yok (nesne önbelleği boşaldı ya da istekler arası uzadı): önceki sayfalar dolu sayılır.
+		$given = ( $page - 1 ) * self::PAGE;
+		if ( $ids ) {
+			$at['res'] = $ids[ min( $given, count( $ids ) ) - 1 ];
+		}
+		$given -= count( $ids );
+		if ( $given <= 0 ) {
+			return $at;
+		}
+		$evt = Schema::table( 'events' );
+		$own = implode( ',', $ids );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi olay tablomuz (WP kişisel veri aracı); WordPress API'si yok.
+		$total     = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE FIND_IN_SET(reservation_id, %s)', $evt, $own ) );
+		$at['evt'] = $total ? (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE FIND_IN_SET(reservation_id, %s) ORDER BY id ASC LIMIT 1 OFFSET %d', $evt, $own, min( $given, $total ) - 1 ) ) : 0;
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$given -= $total;
+		if ( $given > 0 && $cand ) {
+			$at['ord'] = $cand[ min( $given, count( $cand ) ) - 1 ];
+		}
+		return $at;
 	}
 
 	/**
-	 * Cevap meta anahtarını taşıyan siparişlerin sayısı (rezervasyon satırı olanlar dahil; elemesi sayfada yapılır).
+	 * Sonraki sayfanın başlangıcını yazar. Sayfa numarasına göre tutulur: yinelenen istek aynı sayfayı verir.
+	 *
+	 * @param string                         $email E-posta.
+	 * @param int                            $page  Sonraki sayfa.
+	 * @param array{res:int,evt:int,ord:int} $at    Başladığı yer.
+	 */
+	private static function remember( string $email, int $page, array $at ): void {
+		$key            = self::positionKey( $email );
+		$saved          = get_transient( $key );
+		$saved          = is_array( $saved ) ? $saved : array();
+		$saved[ $page ] = $at;
+		set_transient( $key, $saved, HOUR_IN_SECONDS );
+	}
+
+	/**
+	 * Geçici kaydın adı. Aynı adres için iki istek aynı anda koşabilir; çekirdek istek kimliğini dışa aktarıcıya vermez, bu yüzden
+	 * kendi isteğinden okunur.
+	 *
+	 * @param string $email E-posta.
+	 */
+	private static function positionKey( string $email ): string {
+		$request = doing_action( 'wp_ajax_wp-privacy-export-personal-data' ) && isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- çekirdek bu istekte nonce'ı dışa aktarıcıyı çağırmadan önce doğrular; değer yalnız ad üretir.
+		return self::POSITION . wp_hash( strtolower( $email ) . '|' . $request );
+	}
+
+	/**
+	 * Cevap meta anahtarını taşıyan siparişlerin kimlikleri, artan (rezervasyon satırı olanlar dahil; elemesi sayfada yapılır).
 	 *
 	 * @param string $email Fatura e-postası.
+	 * @return list<int>
 	 */
-	private static function answerCandidateCount( string $email ): int {
-		if ( ! function_exists( 'wc_get_orders' ) ) {
-			return 0;
+	private static function answerCandidates( string $email ): array {
+		if ( '' === $email || ! function_exists( 'wc_get_orders' ) ) {
+			return array();
 		}
-		$found = wc_get_orders( self::orderQuery( $email, 1, 0 ) + array( 'paginate' => true ) );
-		return is_object( $found ) && isset( $found->total ) ? (int) $found->total : 0;
-	}
-
-	/**
-	 * Cevaplı sipariş sorgusu (sipariş no sırası; sabit).
-	 *
-	 * @param string $email  Fatura e-postası.
-	 * @param int    $limit  Sınır.
-	 * @param int    $offset Atlama.
-	 * @return array<string,mixed>
-	 */
-	private static function orderQuery( string $email, int $limit, int $offset ): array {
-		return array(
-			'billing_email' => $email,
-			'meta_key'      => CheckoutFlow::META_ANSWERS, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- yalnız bu anahtarı taşıyan siparişler.
-			'meta_compare'  => 'EXISTS',
-			'status'        => Anonymiser::orderStatuses(),
-			'limit'         => $limit,
-			'offset'        => $offset,
-			'orderby'       => 'ID',
-			'order'         => 'ASC',
+		$ids = array_map(
+			'intval',
+			(array) wc_get_orders(
+				array(
+					'billing_email' => $email,
+					'meta_key'      => CheckoutFlow::META_ANSWERS, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- yalnız bu anahtarı taşıyan siparişler.
+					'meta_compare'  => 'EXISTS',
+					'status'        => Anonymiser::orderStatuses(),
+					'limit'         => -1,
+					'orderby'       => 'ID',
+					'order'         => 'ASC',
+					'return'        => 'ids', // Yalnız kimlik: sipariş nesneleri sayfa sayfa yüklenir.
+				)
+			)
 		);
+		sort( $ids );
+		return $ids;
 	}
 
 	/**
 	 * Rezervasyonu olmayan siparişlerde kalmış cevap kopyaları (spec §3.3.9). Satırlı siparişin cevabı rezervasyon grubunda.
 	 *
-	 * @param string $email  Fatura e-postası.
-	 * @param int    $offset Aday sipariş sırası.
-	 * @param int    $limit  En çok aday sayısı.
+	 * @param list<int> $ids Bu sayfanın aday siparişleri.
 	 * @return list<array<string,mixed>>
 	 */
-	private static function unbookedAnswers( string $email, int $offset, int $limit ): array {
-		if ( ! function_exists( 'wc_get_orders' ) ) {
-			return array();
-		}
-		$orders = wc_get_orders( self::orderQuery( $email, $limit, $offset ) );
-		$items  = array();
-		foreach ( (array) $orders as $order ) {
-			if ( ! $order instanceof \WC_Order || ReservationRepository::forOrder( $order->get_id() ) ) {
+	private static function unbookedAnswers( array $ids ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$items = array();
+		foreach ( $ids as $id ) {
+			$order = wc_get_order( $id );
+			if ( ! $order instanceof \WC_Order || ReservationRepository::forOrder( $id ) ) {
 				continue;
 			}
 			$decoded = json_decode( (string) $order->get_meta( CheckoutFlow::META_ANSWERS ), true );

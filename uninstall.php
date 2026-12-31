@@ -34,7 +34,9 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 		$statuses = array_merge( array_keys( wc_get_order_statuses() ), array( 'trash', 'checkout-draft' ) );
 		$skip     = array(); // Silinemeyen siparişler (yalnız başarısızlar; temizlenenler eşleşmeden düşer).
 		$prev     = array(); // Önceki partinin kimlikleri.
-		for ( $batch = 0; $batch < 500; $batch++ ) { // Güvenlik sınırı.
+		// Parti sayısı sınırsızdır, döngü yine de biter: her tur ya yeni sipariş dener ya da denenmişleri `$skip`e taşır, bir
+		// kimlik en çok bir kez denenir.
+		while ( true ) {
 			$found = wc_get_orders(
 				array(
 					'meta_key'     => $answers_key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- kaldırma: yalnız bu anahtarı taşıyan siparişler.
@@ -64,13 +66,12 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 				break;
 			}
 			foreach ( $fresh as $id ) {
-				$order = wc_get_order( $id );
-				if ( ! $order ) {
-					continue;
-				}
 				try {
-					$order->delete_meta_data( $answers_key );
-					$order->save_meta_data();
+					$order = wc_get_order( $id );
+					if ( $order ) {
+						$order->delete_meta_data( $answers_key );
+						$order->save_meta_data();
+					}
 				} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- başarısız sipariş sonraki partide atlanır, kaldırma sürer.
 					unset( $e );
 				}

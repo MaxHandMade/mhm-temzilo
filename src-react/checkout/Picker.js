@@ -156,6 +156,9 @@ function PickerBody( { item, ext, setExtensionData } ) {
 
 	const [ loadState, setLoadState ] = useState( 'loading' );
 	const [ reload, setReload ] = useState( { n: 0, quiet: false } );
+	// The last request that was answered: until then the times on screen are the old ones and cannot be chosen.
+	const [ loaded, setLoaded ] = useState( -1 );
+	const refreshing = loaded !== reload.n;
 	const [ days, setDays ] = useState( [] );
 	const [ tzLabel, setTzLabel ] = useState( '' );
 	const [ activeDay, setActiveDay ] = useState( '' );
@@ -197,6 +200,7 @@ function PickerBody( { item, ext, setExtensionData } ) {
 					const first = list.find( isAvailable );
 					return keep ? prev : ( first && first.date ) || '';
 				} );
+				setLoaded( reload.n );
 				setLoadState( 'ready' );
 			} )
 			.catch( () => live && setLoadState( 'error' ) );
@@ -523,6 +527,7 @@ function PickerBody( { item, ext, setExtensionData } ) {
 		const stop = subscribe( () => {
 			const now = !! store()?.isBeforeProcessing?.();
 			if ( now && ! before ) {
+				setAlert( '' ); // About the last attempt; this one brings its own message.
 				window.clearTimeout( timer );
 				timer = window.setTimeout(
 					() => focusPickerRef.current(),
@@ -912,6 +917,7 @@ function PickerBody( { item, ext, setExtensionData } ) {
 							onToggle={ toggle }
 							capReached={ capReached }
 							multi={ multi }
+							disabled={ refreshing }
 						/>
 					) }
 					{ capReached ? (

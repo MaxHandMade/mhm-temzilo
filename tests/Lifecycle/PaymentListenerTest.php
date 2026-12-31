@@ -368,7 +368,27 @@ class PaymentListenerTest extends TemziloTestCase {
 			$this->release_lock( $rival );
 		}
 		$this->assertNull( $this->pending_sync( $oid ), 'sınırda yeni iş yok' );
-		$this->assertNotEmpty( preg_grep( '/repeated attempts/', $this->notes( $oid ) ), 'yönetici notu' );
+		$this->assertNotEmpty( preg_grep( '/repeated attempts because the order was busy/', $this->notes( $oid ) ), 'yönetici notu' );
+	}
+
+	/** Neden kilit değilse not "sipariş meşguldü" demez, günlüğü gösterir. */
+	public function test_the_note_after_an_error_does_not_blame_a_busy_order(): void {
+		[ $oid ] = $this->booked_order( TestCardGateway::ID );
+		remove_action( 'woocommerce_order_status_changed', array( PaymentListener::class, 'onStatusChanged' ), 10 );
+		$this->order( $oid )->update_status( 'processing' );
+		PaymentListener::register();
+		$boom = static function (): never {
+			throw new \Error( 'secret detail' );
+		};
+		add_action( 'mhmtemzilo_reservation_status', $boom, 1 );
+		try {
+			PaymentListener::sync( $oid, PaymentListener::MAX_ATTEMPTS );
+		} finally {
+			remove_action( 'mhmtemzilo_reservation_status', $boom, 1 );
+		}
+		$notes = $this->notes( $oid );
+		$this->assertNotEmpty( preg_grep( '/repeated attempts because of an error.*WooCommerce/', $notes ) );
+		$this->assertEmpty( preg_grep( '/busy|secret detail/', $notes ) );
 	}
 
 	/**

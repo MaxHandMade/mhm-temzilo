@@ -314,28 +314,30 @@ final class SlotCalculator {
 	}
 
 	/**
-	 * Aralıkta aday başlangıcı olan ilk yerel gün (açık saatler + ön süre + ufuk); doluluk OKUNMAZ — sayfa
-	 * çiziminde sorgu yükü olmasın diye. Müşteri "yönet" seçicisi bu güne açılır (G3). Yoksa ''.
+	 * Aralıkta aday başlangıcı olan yerel günler (açık saatler + ön süre + ufuk), artan; doluluk OKUNMAZ — sayfa çiziminde
+	 * sorgu yükü olmasın diye. Müşteri "yönet" seçicisi bunların ilkine açılır (G3), ötekileri kapalı gösterir.
 	 *
 	 * @param BookableProduct $p        Ürün.
 	 * @param int             $calendar Takvim.
 	 * @param string          $fromDate Y-m-d (yerel, dahil).
 	 * @param string          $toDate   Y-m-d (yerel, dahil).
+	 * @return list<string>
 	 */
-	public static function firstOpenDay( BookableProduct $p, int $calendar, string $fromDate, string $toDate ): string {
+	public static function openDays( BookableProduct $p, int $calendar, string $fromDate, string $toDate ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		$tz   = wp_timezone();
 		$from = \DateTimeImmutable::createFromFormat( '!Y-m-d', $fromDate, $tz );
 		$to   = \DateTimeImmutable::createFromFormat( '!Y-m-d', $toDate, $tz );
 		if ( ! $from || ! $to || $to < $from ) {
-			return '';
+			return array();
 		}
+		$out   = array();
 		$hours = ( new HoursSource( $from->format( 'Y-m-d' ), $to->format( 'Y-m-d' ) ) )->for( $p->productId, $calendar );
 		foreach ( self::each_day( $from, $to ) as $d ) {
 			if ( self::candidates( $p, $d, $hours ) ) {
-				return $d->format( 'Y-m-d' );
+				$out[] = $d->format( 'Y-m-d' );
 			}
 		}
-		return '';
+		return $out;
 	}
 
 	/**

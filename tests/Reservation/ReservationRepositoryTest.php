@@ -12,6 +12,7 @@ use MhmTemzilo\Reservation\EventLog;
 use MhmTemzilo\Reservation\OrderCancelledException;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SlotTakenException;
+use MhmTemzilo\Reservation\StaleReservationException;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Support\Clock;
 use MhmTemzilo\Tests\Support\TemziloTestCase;
@@ -1117,8 +1118,9 @@ class ReservationRepositoryTest extends TemziloTestCase {
 			try {
 				$call();
 				$this->fail( $what );
-			} catch ( \LogicException $e ) {
+			} catch ( StaleReservationException $e ) {
 				$this->assertSame( $code, $e->getMessage(), $what );
+				$this->assertSame( 'reschedule' !== $what, $e->missing, $what );
 			}
 		}
 	}

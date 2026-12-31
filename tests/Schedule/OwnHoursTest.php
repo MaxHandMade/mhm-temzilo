@@ -235,7 +235,7 @@ class OwnHoursTest extends TemziloTestCase {
 		foreach ( SlotCalculator::days( $bp, array( 1 ), self::MON, DefaultsSeed::SUNDAY ) as $day ) {
 			$this->assertSame( array( false, 0 ), array( $day['open'], $day['free'] ), $day['date'] );
 		}
-		$this->assertSame( '', SlotCalculator::firstOpenDay( $bp, 1, self::MON, DefaultsSeed::SUNDAY ) );
+		$this->assertSame( '', SlotCalculator::openDays( $bp, 1, self::MON, DefaultsSeed::SUNDAY )[0] ?? '' );
 		$this->assertSame( array(), $this->times( '/availability', array( 'product' => $this->product ) ) );
 		$res = $this->buy( self::iso( self::MON, '10:00' ), $this->product );
 		$this->assertSame( array( 400, 'mhmtemzilo_not_bookable' ), array( $res->get_status(), self::code( $res ) ) );
@@ -273,7 +273,7 @@ class OwnHoursTest extends TemziloTestCase {
 			)
 		);
 		$bp = BookableProduct::from( wc_get_product( $this->product ) );
-		$this->assertSame( self::TUE, SlotCalculator::firstOpenDay( $bp, 1, self::MON, DefaultsSeed::SUNDAY ) );
+		$this->assertSame( self::TUE, SlotCalculator::openDays( $bp, 1, self::MON, DefaultsSeed::SUNDAY )[0] ?? '' );
 		$this->assertSame( '14:00', $this->times( '/availability', array( 'product' => $this->product ), self::TUE )[0] );
 		$this->assertSame( array( '10:00', '10:30', '11:00', '11:30', '12:00', '12:30' ), $this->times( '/availability', array( 'product' => $general ), self::SAT ) );
 	}

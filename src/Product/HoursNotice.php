@@ -39,15 +39,15 @@ final class HoursNotice {
 	 *
 	 * @param int      $product_id Ürün.
 	 * @param string   $service    Hizmet adı.
-	 * @param int      $count      Yeni saatlerin dışında kalan randevu sayısı.
+	 * @param int|null $count      Yeni saatlerin dışında kalan randevu sayısı (null = karşılaştırılamadı).
 	 * @param string[] $times      İlk saatler, okunur biçimde.
 	 */
-	public static function flag( int $product_id, string $service, int $count, array $times ): void {
+	public static function flag( int $product_id, string $service, ?int $count, array $times ): void {
 		$user = get_current_user_id();
 		if ( $user <= 0 ) {
 			return;
 		}
-		if ( $count < 1 ) {
+		if ( null !== $count && $count < 1 ) {
 			$pending = get_transient( self::KEY_PREFIX . $user );
 			if ( is_array( $pending ) && ( $pending['product'] ?? 0 ) === $product_id ) {
 				delete_transient( self::KEY_PREFIX . $user );
@@ -79,10 +79,20 @@ final class HoursNotice {
 			return;
 		}
 		$notice = get_transient( self::KEY_PREFIX . $user );
-		if ( ! is_array( $notice ) || ! isset( $notice['service'], $notice['count'], $notice['times'] ) ) {
+		if ( ! is_array( $notice ) || ! isset( $notice['service'], $notice['times'] ) || ! array_key_exists( 'count', $notice ) ) {
 			return;
 		}
 		delete_transient( self::KEY_PREFIX . $user );
+		if ( null === $notice['count'] ) {
+			printf(
+				'<div class="notice notice-warning is-dismissible"><p><strong>MHM Temzilo:</strong> %1$s <a href="%2$s">%3$s</a></p></div>',
+				/* translators: %s: name of the service. */
+				esc_html( sprintf( __( 'The bookings of %s could not be compared with the new hours. Please check them yourself.', 'mhm-temzilo' ), (string) $notice['service'] ) ),
+				esc_url( Menu::listUrl() ),
+				esc_html__( 'Open appointments', 'mhm-temzilo' )
+			);
+			return;
+		}
 		$count = (int) $notice['count'];
 		$times = array_map( 'strval', (array) $notice['times'] );
 		printf(

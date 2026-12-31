@@ -338,6 +338,6 @@ class AdmissionTest extends TemziloTestCase {
 			$this->assertSame( 'held', ReservationRepository::find( $id )?->status );
 		}
 		$this->assertSlotTaken( fn() => ReservationRepository::claim( $this->req( $pid, array( 'order_id' => 906 ) ) ) );
-		$this->assertSame( 1, (int) get_transient( CapacityNotice::KEY_PREFIX . $admin ), 'uyarı: 1 gelecek saat kapasiteyi aşıyor' );
+		$this->assertSame( 1, get_transient( CapacityNotice::KEY_PREFIX . $admin )['slots'] ?? null, 'uyarı: 1 gelecek saat kapasiteyi aşıyor' );
 	}
 }

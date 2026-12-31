@@ -7,10 +7,14 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { dayParts } from './api';
 
+const isRtl = ( el ) => 'rtl' === window.getComputedStyle( el ).direction;
+
 function scroll( ref, direction ) {
 	const el = ref.current;
 	if ( el && typeof el.scrollBy === 'function' ) {
-		el.scrollBy( { left: direction * el.clientWidth, behavior: 'smooth' } );
+		// Later days are to the left in a right-to-left page.
+		const left = direction * el.clientWidth * ( isRtl( el ) ? -1 : 1 );
+		el.scrollBy( { left, behavior: 'smooth' } );
 	}
 }
 
@@ -28,9 +32,8 @@ function reveal( list ) {
 	if ( box.left >= view.left - 1 && box.right <= view.right + 1 ) {
 		return;
 	}
-	const rtl = 'rtl' === window.getComputedStyle( list ).direction;
 	list.scrollBy( {
-		left: rtl ? box.right - view.right : box.left - view.left,
+		left: isRtl( list ) ? box.right - view.right : box.left - view.left,
 		behavior: 'instant',
 	} );
 }

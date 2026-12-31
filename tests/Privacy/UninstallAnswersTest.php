@@ -226,6 +226,52 @@ class UninstallAnswersTest extends TemziloTestCase {
 		}
 	}
 
+	/**
+	 * Parti sayısının sınırı yoktur: çok siparişli mağazada son sipariş de temizlenir. Siparişlerin çoğu yalnız kimliktir
+	 * (parti başına bir), gerçek sipariş 510. partide gelir.
+	 */
+	public function test_every_batch_is_worked_off(): void {
+		$real = $this->make_order();
+		$call = 0;
+		$feed = static function ( $found, $args ) use ( &$call, $real ) {
+			if ( CheckoutFlow::META_ANSWERS !== ( $args['meta_key'] ?? '' ) ) {
+				return $found;
+			}
+			++$call;
+			if ( $call < 510 ) {
+				return array( 90000000 + $call );
+			}
+			return 510 === $call ? array( $real ) : array();
+		};
+		add_filter( 'woocommerce_order_query', $feed, 10, 2 );
+		try {
+			$this->run_uninstall( true );
+		} finally {
+			remove_filter( 'woocommerce_order_query', $feed, 10 );
+		}
+		$this->assertSame( '', (string) Fresh::order( $real )->get_meta( CheckoutFlow::META_ANSWERS ) );
+		$this->assertSame( 511, $call );
+	}
+
+	/** Açılamayan (hata atan) sipariş kaldırmayı yarıda kesmez: ötekilerin cevabı ve tablolar yine silinir. */
+	public function test_an_order_that_cannot_be_loaded_does_not_stop_the_uninstall(): void {
+		$broken = $this->make_order();
+		$sound  = $this->make_order();
+		$throw  = static function ( $name, $type, $id ) use ( $broken ) {
+			if ( (int) $id === $broken ) {
+				throw new \RuntimeException( 'sipariş açılamadı' );
+			}
+			return $name;
+		};
+		add_filter( 'woocommerce_order_class', $throw, 10, 3 );
+		try {
+			$this->run_uninstall( true );
+		} finally {
+			remove_filter( 'woocommerce_order_class', $throw, 10 );
+		}
+		$this->assertSame( '', (string) Fresh::order( $sound )->get_meta( CheckoutFlow::META_ANSWERS ) );
+	}
+
 	public function test_sql_fallback_deletes_both_tables_and_flushes_cache(): void {
 		$this->use_storage( true );
 		$id = $this->make_order();

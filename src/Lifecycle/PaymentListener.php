@@ -15,6 +15,7 @@ use MhmTemzilo\Reservation\RefundHint;
 use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SlotTakenException;
+use MhmTemzilo\Reservation\StaleReservationException;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Support\Clock;
 use MhmTemzilo\Support\Fresh;
@@ -124,7 +125,7 @@ final class PaymentListener {
 			// Tek kalıcı durum: satır artık yok. Gerisi yeniden denenir, ödenmiş sipariş sessizce randevusuz kalmasın: kilit, veritabanı,
 			// saat süzgecinin hatası (gruba katılım denetimi sorar) ve `not_reclaimable` (satır kilitten önce değişti; sonraki deneme
 			// satırları yeniden okur ve gerekirse çakışmayı bildirir).
-			if ( $e instanceof \LogicException && 'mhmtemzilo_reservation_not_found' === $e->getMessage() ) {
+			if ( $e instanceof StaleReservationException && $e->missing ) {
 				self::log( $orderId, $e );
 				return;
 			}
@@ -757,7 +758,12 @@ final class PaymentListener {
 		}
 		$next = self::$attempt + 1;
 		if ( $next > self::MAX_ATTEMPTS ) {
-			self::note( $orderId, __( 'MHM Temzilo: the booking could not be updated after repeated attempts because the order was busy. Check the booking of this order manually.', 'mhm-temzilo' ) );
+			self::note(
+				$orderId,
+				$e instanceof LockBusyException
+					? __( 'MHM Temzilo: the booking could not be updated after repeated attempts because the order was busy. Check the booking of this order manually.', 'mhm-temzilo' )
+					: __( 'MHM Temzilo: the booking could not be updated after repeated attempts because of an error. Check the booking of this order manually. The reason is in WooCommerce → Status → Logs.', 'mhm-temzilo' )
+			);
 			return;
 		}
 		as_schedule_single_action(

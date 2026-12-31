@@ -85,9 +85,10 @@ export default function App( {
 	const focusBack = useRef( null );
 	const liveRef = useRef( null );
 
+	const closed = booking.closed || [];
 	const days = ( booking.days || [] ).map( ( date ) => ( {
 		date,
-		open: true,
+		open: ! closed.includes( date ),
 	} ) );
 
 	useEffect( () => {
