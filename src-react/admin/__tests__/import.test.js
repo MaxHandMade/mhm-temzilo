@@ -374,6 +374,35 @@ test( 'the_last_import_can_be_undone_from_the_first_step', async () => {
 	).toBeInTheDocument();
 } );
 
+test( 'the_check_says_when_the_last_import_is_replaced', async () => {
+	const WARNING = /your last import can no longer be undone/;
+	const check = async () => {
+		choose( HEAD + '2027-01-05;10:00;Cut;Elif;;;\n' );
+		await screen.findByRole( 'button', { name: 'Check the rows' } );
+		press( 'Check the rows' );
+		await screen.findByText( '1 of 1 rows will be added.' );
+	};
+	window.mhmTemziloAdmin.lastImport = { id: ID, at: 1, count: 1 };
+	handlers[ `DELETE /import/${ ID }` ] = () => ( {
+		deleted: 1,
+		kept: 0,
+		after: 9,
+		done: true,
+	} );
+	const first = render( <App /> );
+	await check();
+	expect( screen.getByText( WARNING ) ).toBeInTheDocument();
+	first.unmount();
+
+	// Undone a moment ago: nothing is lost any more.
+	render( <App /> );
+	press( 'Undo the import' );
+	press( 'Delete 1 appointment' );
+	await screen.findByText( /1 appointment deleted/ );
+	await check();
+	expect( screen.queryByText( WARNING ) ).not.toBeInTheDocument();
+} );
+
 test( 'a_protected_phone_of_another_program_is_read', async () => {
 	render( <App /> );
 	choose( HEAD + '2027-01-05;10:00;Cut;Elif;"=""05550102030""";;\n' );

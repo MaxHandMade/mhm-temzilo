@@ -3428,10 +3428,6 @@ msgid "Something went wrong. Please try again."
 msgstr "Coś poszło nie tak. Spróbuj ponownie."
 
 #: build/front/manage.js:9
-msgid "To change or cancel, we will email a secure link to the address on this order."
-msgstr "Aby zmienić lub anulować, wyślemy bezpieczny link na adres email z tego zamówienia."
-
-#: build/front/manage.js:9
 msgid "Send me a new link"
 msgstr "Wyślij mi nowy link"
 
@@ -3797,15 +3793,15 @@ msgstr "MHM Temzilo: z powodu błędu nie można było zaktualizować rezerwacji
 msgid "The bookings of %s could not be compared with the new hours. Please check them yourself."
 msgstr "Nie udało się porównać rezerwacji usługi %s z nowymi godzinami. Sprawdź je samodzielnie."
 
-#: src/Admin/ImportController.php:165
+#: src/Admin/ImportController.php:166
 msgid "Too much data in one request."
 msgstr "Zbyt dużo danych w jednym żądaniu."
 
-#: src/Admin/ImportController.php:273
+#: src/Admin/ImportController.php:274
 msgid "The calendar is busy. Please try again in a moment."
 msgstr "Kalendarz jest zajęty. Spróbuj ponownie za chwilę."
 
-#: src/Admin/ImportController.php:279
+#: src/Admin/ImportController.php:282
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr "Ten import nie jest już bieżący. Odśwież stronę, aby zacząć od nowa; dodane już wizyty nie zostaną dodane drugi raz."
 
@@ -4359,3 +4355,11 @@ msgstr "Kroki"
 #: build/admin/import.js:28
 msgid "There is no bookable service yet. Add one first; then the appointments of the file can be matched to it."
 msgstr "Nie ma jeszcze usługi z rezerwacją. Najpierw ją dodaj; potem będzie można dopasować do niej wizyty z pliku."
+
+#: build/admin/import.js:9
+msgid "Once you add these appointments, your last import can no longer be undone."
+msgstr "Po dodaniu tych wizyt nie będzie już można cofnąć ostatniego importu."
+
+#: build/front/manage.js:9
+msgid "We will email a secure link to the address on this order."
+msgstr "Wyślemy bezpieczny link na adres email z tego zamówienia."

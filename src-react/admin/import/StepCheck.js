@@ -30,6 +30,7 @@ export default function StepCheck( {
 	services,
 	clash,
 	error,
+	replaces,
 	notify,
 	onNotify,
 	onBack,
@@ -218,6 +219,14 @@ export default function StepCheck( {
 						</label>
 					</p>
 				</Widget>
+			) }
+			{ adding > 0 && replaces && (
+				<p>
+					{ __(
+						'Once you add these appointments, your last import can no longer be undone.',
+						'mhm-temzilo'
+					) }
+				</p>
 			) }
 			<div className="mhmui-toolbar">
 				{ adding > 0 && (

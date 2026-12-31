@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T12:04:42+00:00\n"
+"POT-Creation-Date: 2026-12-31T12:36:23+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-temzilo\n"
@@ -156,15 +156,15 @@ msgstr ""
 msgid "Manual"
 msgstr ""
 
-#: src/Admin/ImportController.php:165
+#: src/Admin/ImportController.php:166
 msgid "Too much data in one request."
 msgstr ""
 
-#: src/Admin/ImportController.php:273
+#: src/Admin/ImportController.php:274
 msgid "The calendar is busy. Please try again in a moment."
 msgstr ""
 
-#: src/Admin/ImportController.php:279
+#: src/Admin/ImportController.php:282
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr ""
 
@@ -2391,6 +2391,10 @@ msgstr ""
 msgid "Email customers the reminder before the appointment and any later change (%1$d of %2$d have an email address)"
 msgstr ""
 
+#: build/admin/import.js:9
+msgid "Once you add these appointments, your last import can no longer be undone."
+msgstr ""
+
 #. translators: %d: number of appointments.
 #: build/admin/import.js:10
 #, js-format
@@ -4274,7 +4278,7 @@ msgid "Something went wrong. Please try again."
 msgstr ""
 
 #: build/front/manage.js:9
-msgid "To change or cancel, we will email a secure link to the address on this order."
+msgid "We will email a secure link to the address on this order."
 msgstr ""
 
 #: build/front/manage.js:9

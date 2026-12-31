@@ -3411,10 +3411,6 @@ msgid "Something went wrong. Please try again."
 msgstr "Bir şeyler ters gitti. Lütfen yeniden dene."
 
 #: build/front/manage.js:9
-msgid "To change or cancel, we will email a secure link to the address on this order."
-msgstr "Değiştirmek ya da iptal etmek için bu siparişteki adrese e-postayla güvenli bir bağlantı göndereceğiz."
-
-#: build/front/manage.js:9
 msgid "Send me a new link"
 msgstr "Bana yeni bir bağlantı gönder"
 
@@ -3779,15 +3775,15 @@ msgstr "MHM Temzilo: bir hata nedeniyle randevu tekrarlanan denemelere rağmen g
 msgid "The bookings of %s could not be compared with the new hours. Please check them yourself."
 msgstr "%s randevuları yeni saatlerle karşılaştırılamadı. Lütfen kendin kontrol et."
 
-#: src/Admin/ImportController.php:165
+#: src/Admin/ImportController.php:166
 msgid "Too much data in one request."
 msgstr "Tek istekte çok fazla veri var."
 
-#: src/Admin/ImportController.php:273
+#: src/Admin/ImportController.php:274
 msgid "The calendar is busy. Please try again in a moment."
 msgstr "Takvim şu an meşgul. Birazdan yeniden dene."
 
-#: src/Admin/ImportController.php:279
+#: src/Admin/ImportController.php:282
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr "Bu içe aktarma artık güncel değil. Yeniden başlamak için sayfayı yenile; eklenmiş randevular ikinci kez eklenmez."
 
@@ -4330,3 +4326,11 @@ msgstr "Kontrol"
 msgctxt "import step"
 msgid "Result"
 msgstr "Sonuç"
+
+#: build/admin/import.js:9
+msgid "Once you add these appointments, your last import can no longer be undone."
+msgstr "Bu randevuları eklediğinde son içe aktarmanı artık geri alamazsın."
+
+#: build/front/manage.js:9
+msgid "We will email a secure link to the address on this order."
+msgstr "Bu siparişteki adrese e-postayla güvenli bir bağlantı göndereceğiz."

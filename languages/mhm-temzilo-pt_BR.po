@@ -3411,10 +3411,6 @@ msgid "Something went wrong. Please try again."
 msgstr "Algo deu errado. Tente novamente."
 
 #: build/front/manage.js:9
-msgid "To change or cancel, we will email a secure link to the address on this order."
-msgstr "Para alterar ou cancelar, enviaremos por e-mail um link seguro para o endereço deste pedido."
-
-#: build/front/manage.js:9
 msgid "Send me a new link"
 msgstr "Enviar um novo link para mim"
 
@@ -3779,15 +3775,15 @@ msgstr "MHM Temzilo: não foi possível atualizar a reserva após várias tentat
 msgid "The bookings of %s could not be compared with the new hours. Please check them yourself."
 msgstr "Não foi possível comparar as reservas de %s com os novos horários. Verifique-as manualmente."
 
-#: src/Admin/ImportController.php:165
+#: src/Admin/ImportController.php:166
 msgid "Too much data in one request."
 msgstr "Dados demais em uma única solicitação."
 
-#: src/Admin/ImportController.php:273
+#: src/Admin/ImportController.php:274
 msgid "The calendar is busy. Please try again in a moment."
 msgstr "O calendário está ocupado. Tente novamente em instantes."
 
-#: src/Admin/ImportController.php:279
+#: src/Admin/ImportController.php:282
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr "Esta importação não é mais a atual. Recarregue a página para começar de novo; os agendamentos já adicionados não são adicionados duas vezes."
 
@@ -4330,3 +4326,11 @@ msgstr "Etapas"
 #: build/admin/import.js:28
 msgid "There is no bookable service yet. Add one first; then the appointments of the file can be matched to it."
 msgstr "Ainda não há serviço agendável. Adicione um primeiro; depois os agendamentos do arquivo poderão ser associados a ele."
+
+#: build/admin/import.js:9
+msgid "Once you add these appointments, your last import can no longer be undone."
+msgstr "Assim que você adicionar estes agendamentos, sua última importação não poderá mais ser desfeita."
+
+#: build/front/manage.js:9
+msgid "We will email a secure link to the address on this order."
+msgstr "Enviaremos por e-mail um link seguro para o endereço deste pedido."

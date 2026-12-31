@@ -293,7 +293,7 @@ export default function App( {
 				<>
 					<p>
 						{ __(
-							'To change or cancel, we will email a secure link to the address on this order.',
+							'We will email a secure link to the address on this order.',
 							'mhm-temzilo'
 						) }
 					</p>

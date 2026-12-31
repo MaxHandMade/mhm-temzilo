@@ -486,7 +486,7 @@ describe( 'manage screen', () => {
 		} );
 		expect(
 			screen.getByText(
-				'To change or cancel, we will email a secure link to the address on this order.'
+				'We will email a secure link to the address on this order.'
 			)
 		).toBeInTheDocument();
 		await act( async () => {
@@ -510,6 +510,7 @@ describe( 'manage screen', () => {
 		expect(
 			screen.getByText( 'You can cancel' + until )
 		).toBeInTheDocument();
+		expect( screen.queryByText( /change/i ) ).not.toBeInTheDocument();
 		unmount();
 		mount( { mode: 'link', actions: [ 'cancel', 'reschedule' ] } );
 		expect(

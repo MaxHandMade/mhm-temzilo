@@ -184,7 +184,7 @@ To build the plugin from source, from a clean checkout run:
 == Changelog ==
 
 = 1.7.0 - 2026-12-31 =
-* New: import upcoming appointments from a CSV file, from another booking tool or a spreadsheet. Temzilo → Appointments → Import CSV. You see for every row whether it can be added before anything is saved. Nobody gets a confirmation email, and you can undo the import for 30 days.
+* New: import upcoming appointments from a CSV file, from another booking tool or a spreadsheet. Temzilo → Appointments → Import CSV. You see for every row whether it can be added before anything is saved. Nobody gets a confirmation email, and you can undo the last import for 30 days.
 * Changed: help links also open the German, Spanish, French, Italian, Dutch, Polish and Brazilian Portuguese documentation. Until now they knew only English and Turkish.
 * Fixed: in "Change time", days without a free time are shown as closed.
 * Fixed: a guest who has no changes left is told that the appointment can only be cancelled. Until now the order page still offered to change it.
@@ -216,18 +216,6 @@ To build the plugin from source, from a clean checkout run:
 * Fixed: the appointment of a fully refunded order that becomes active again is shown as "Refunded", not "Paid". When you set a new time for it, it takes the payment status of the order again.
 * Fixed: when the calendar address cannot be saved, the settings page says so, and the page no longer keeps showing an old address while a new one is being created.
 * Fixed: screen readers announce that the calendar address was copied.
-
-= 1.5.0 - 2026-12-23 =
-* New: calendar subscription. Turn it on in Temzilo → Settings and add the secret address to Google Calendar, Thunderbird or another calendar app; your confirmed appointments appear there. Off by default.
-* Fixed: when a break is set, a time that was moved away can be moved back next to the other times of the same order, also in front of them or between them.
-* Fixed: the break after a completed or no-show appointment stays when the next time of the same order is cancelled or moved.
-* Fixed: when you turn on reminders or change the reminder time, appointments that are already booked follow the new setting.
-* Fixed: when a refunded order becomes active again, its times are not booked again without telling you. You get an order note and an email, and decide. This also applies when only part of the order was refunded and it is not clear which times the customer keeps.
-* Fixed: cancelling or deleting an order also closes its appointments that are marked as conflict.
-* Fixed: erasing a customer's personal data tells you which upcoming appointments stay booked.
-* Fixed: when the email address in an order was corrected, the personal data tools no longer give or erase that appointment for the old address.
-* Fixed: a time that stayed blocked after an interrupted database connection becomes free again by itself.
-* Developers: `mhmtemzilo_conflict` can also carry the reasons `refunded_order_active` and `partly_refunded_order_active`.
 
 Older versions are listed in the [full changelog](https://github.com/MaxHandMade/mhm-temzilo/blob/main/CHANGELOG.md).
 

@@ -8,7 +8,7 @@ were released under an earlier name; their entries describe them as they shipped
 ### Added
 - Import upcoming appointments from a CSV file, from another booking tool or a spreadsheet. Temzilo → Appointments →
   Import CSV. You see for every row whether it can be added before anything is saved. Nobody gets a confirmation
-  email, and you can undo the import for 30 days.
+  email, and you can undo the last import for 30 days.
 
 ### Changed
 - Help links also open the German, Spanish, French, Italian, Dutch, Polish and Brazilian Portuguese documentation.

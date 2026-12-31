@@ -238,6 +238,7 @@ final class ReservationRepository {
 	 * @param string $import İçe aktarma.
 	 * @return bool Silindi mi (false = kaldı ya da zaten yok).
 	 * @throws LockBusyException Takvim kilidi alınamadı.
+	 * @throws \RuntimeException Veritabanı hatası: karar verilemedi, satır "kaldı" sayılmaz.
 	 */
 	public static function removeImported( int $id, string $import ): bool {
 		$place = '' === $import ? null : self::placeOf( $id );
@@ -253,7 +254,7 @@ final class ReservationRepository {
 				}
 				self::assertLocked( $r->resourceId );
 				$made = 0;
-				foreach ( EventLog::for( $id ) as $e ) {
+				foreach ( EventLog::strict( $id ) as $e ) {
 					if ( 'status' === $e['type'] && '' === ( $e['data']['from'] ?? null ) && ( $e['data']['import'] ?? null ) === $import ) {
 						++$made;
 					} elseif ( ! in_array( $e['type'], array( 'mailed_confirmed', 'reminder_sent' ), true ) || array() === $e['data'] ) {
@@ -263,10 +264,11 @@ final class ReservationRepository {
 				if ( 1 !== $made ) {
 					return false;
 				}
-				self::deleteUnits( $id );
-				self::guard( $wpdb->delete( Schema::table( 'events' ), array( 'reservation_id' => $id ), array( '%d' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi olay tablomuza yazma; WordPress API'si yok.
-				self::guard( $wpdb->delete( Schema::table( 'reservations' ), array( 'id' => $id ), array( '%d' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi rezervasyon tablomuza yazma; WordPress API'si yok.
-				return true;
+				// Tek ifade, koşulu içinde: wpdb kopan bağlantıda ifadeyi işlemin ve kilidin dışında yineler; o zaman da üç tablo
+				// birlikte gider ve araya giren değişiklik satırı korur.
+				$ok = $wpdb->query( $wpdb->prepare( "DELETE r, o, e FROM %i r LEFT JOIN %i o ON o.reservation_id = r.id LEFT JOIN %i e ON e.reservation_id = r.id WHERE r.id = %d AND r.status = 'confirmed' AND r.sequence = 0 AND r.order_id IS NULL", Schema::table( 'reservations' ), Schema::table( 'occupancy' ), Schema::table( 'events' ), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi tablolarımıza yazma; WordPress API'si yok.
+				self::guard( $ok );
+				return 0 < (int) $ok;
 			},
 			static fn(): array => array(),
 			array(),
@@ -282,6 +284,7 @@ final class ReservationRepository {
 	 * @param callable():T $work İş.
 	 * @return T
 	 * @throws LockBusyException Alınamadı.
+	 * @throws \Throwable İşten gelen hata (kilit bırakıldıktan sonra).
 	 */
 	public static function underImportLock( callable $work ) {
 		global $wpdb;
@@ -1151,7 +1154,7 @@ final class ReservationRepository {
 					$criteria['sequence'] = $r->sequence;
 					$data['sequence']     = $r->sequence + ( $bumpSequence ? 1 : 0 );
 				}
-				foreach ( EventLog::for( $id ) as $e ) {
+				foreach ( EventLog::strict( $id ) as $e ) {
 					if ( $e['type'] === $type && array_intersect_key( $e['data'], $criteria ) == $criteria ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- JSON'dan çözülen dizi: anahtar sırası/sayı türü değil içerik karşılaştırılır.
 						return null;
 					}
@@ -2311,7 +2314,7 @@ final class ReservationRepository {
 				) )
 			);
 			if ( $req['quiet'] ) {
-				// `Emails::confirmed()` işareti (döngü başına) bulur ve hiçbir onay göndermez.
+				// Olayın `quiet` işareti onayı o an durdurur; bu kalıcı işaret (döngü başına) sonraki geçişlerde.
 				self::logEvent(
 					$id,
 					'mailed_confirmed',
@@ -2321,7 +2324,7 @@ final class ReservationRepository {
 					)
 				);
 			}
-			self::$pending[] = array( 'mhmtemzilo_reservation_status', array( $id, '', $req['status'], self::ctx( array( 'notify' => $req['notify'] ), $req['order_id'], 'claim' ) ) );
+			self::$pending[] = array( 'mhmtemzilo_reservation_status', array( $id, '', $req['status'], self::ctx( array( 'notify' => $req['notify'] ), $req['order_id'], 'claim' ) + ( $req['quiet'] ? array( 'quiet' => true ) : array() ) ) );
 			self::queueSaved( $id, 'claim' );
 		}
 

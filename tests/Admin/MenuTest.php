@@ -212,7 +212,11 @@ class MenuTest extends TemziloTestCase {
 		$this->assertSame( Menu::docsBase(), Menu::pageData( 'schedule' )['docsBase'], 'every bundle carries it' );
 	}
 
-	/** @return array<string,array{string,string}> */
+	/**
+	 * Yönetici dili ve belge yolu.
+	 *
+	 * @return array<string,array{string,string}>
+	 */
 	public static function docsLocales(): array {
 		return array(
 			'en_US'        => array( 'en_US', '' ),

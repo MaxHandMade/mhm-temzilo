@@ -3411,10 +3411,6 @@ msgid "Something went wrong. Please try again."
 msgstr "Une erreur s’est produite. Veuillez réessayer."
 
 #: build/front/manage.js:9
-msgid "To change or cancel, we will email a secure link to the address on this order."
-msgstr "Pour modifier ou annuler, nous vous enverrons par e-mail un lien sécurisé à l’adresse de cette commande."
-
-#: build/front/manage.js:9
 msgid "Send me a new link"
 msgstr "Envoyez-moi un nouveau lien"
 
@@ -3779,15 +3775,15 @@ msgstr "MHM Temzilo : la réservation n’a pas pu être mise à jour après plu
 msgid "The bookings of %s could not be compared with the new hours. Please check them yourself."
 msgstr "Les réservations de %s n’ont pas pu être comparées aux nouveaux horaires. Veuillez les vérifier vous-même."
 
-#: src/Admin/ImportController.php:165
+#: src/Admin/ImportController.php:166
 msgid "Too much data in one request."
 msgstr "Trop de données dans une seule requête."
 
-#: src/Admin/ImportController.php:273
+#: src/Admin/ImportController.php:274
 msgid "The calendar is busy. Please try again in a moment."
 msgstr "Le calendrier est occupé. Réessayez dans un instant."
 
-#: src/Admin/ImportController.php:279
+#: src/Admin/ImportController.php:282
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr "Cette importation n’est plus l’importation en cours. Rechargez la page pour recommencer ; les rendez-vous déjà ajoutés ne sont pas ajoutés deux fois."
 
@@ -4330,3 +4326,11 @@ msgstr "Étapes"
 #: build/admin/import.js:28
 msgid "There is no bookable service yet. Add one first; then the appointments of the file can be matched to it."
 msgstr "Il n’y a pas encore de service réservable. Ajoutez-en d’abord un ; les rendez-vous du fichier pourront ensuite y être associés."
+
+#: build/admin/import.js:9
+msgid "Once you add these appointments, your last import can no longer be undone."
+msgstr "Dès que vous ajoutez ces rendez-vous, votre dernière importation ne peut plus être annulée."
+
+#: build/front/manage.js:9
+msgid "We will email a secure link to the address on this order."
+msgstr "Nous vous enverrons par e-mail un lien sécurisé à l’adresse de cette commande."

@@ -3411,10 +3411,6 @@ msgid "Something went wrong. Please try again."
 msgstr "Er is iets misgegaan. Probeer het opnieuw."
 
 #: build/front/manage.js:9
-msgid "To change or cancel, we will email a secure link to the address on this order."
-msgstr "Om te wijzigen of te annuleren mailen we een beveiligde link naar het adres van deze bestelling."
-
-#: build/front/manage.js:9
 msgid "Send me a new link"
 msgstr "Stuur me een nieuwe link"
 
@@ -3779,15 +3775,15 @@ msgstr "MHM Temzilo: de boeking kon na herhaalde pogingen niet worden geüpdatet
 msgid "The bookings of %s could not be compared with the new hours. Please check them yourself."
 msgstr "De boekingen van %s konden niet met de nieuwe tijden worden vergeleken. Controleer ze zelf."
 
-#: src/Admin/ImportController.php:165
+#: src/Admin/ImportController.php:166
 msgid "Too much data in one request."
 msgstr "Te veel gegevens in één verzoek."
 
-#: src/Admin/ImportController.php:273
+#: src/Admin/ImportController.php:274
 msgid "The calendar is busy. Please try again in a moment."
 msgstr "De agenda is bezet. Probeer het zo opnieuw."
 
-#: src/Admin/ImportController.php:279
+#: src/Admin/ImportController.php:282
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr "Deze import is niet meer de huidige. Laad de pagina opnieuw om opnieuw te beginnen; afspraken die al zijn toegevoegd, worden niet dubbel toegevoegd."
 
@@ -4330,3 +4326,11 @@ msgstr "Stappen"
 #: build/admin/import.js:28
 msgid "There is no bookable service yet. Add one first; then the appointments of the file can be matched to it."
 msgstr "Er is nog geen boekbare dienst. Voeg er eerst een toe; daarna kunnen de afspraken uit het bestand eraan worden gekoppeld."
+
+#: build/admin/import.js:9
+msgid "Once you add these appointments, your last import can no longer be undone."
+msgstr "Zodra je deze afspraken toevoegt, kan je laatste import niet meer ongedaan worden gemaakt."
+
+#: build/front/manage.js:9
+msgid "We will email a secure link to the address on this order."
+msgstr "We mailen een beveiligde link naar het adres van deze bestelling."
