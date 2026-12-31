@@ -243,7 +243,8 @@ final class ImportController {
 						AvailabilityRest::bump_version();
 					}
 				}
-				if ( $done ) {
+				// Kilit yolda düştüyse seçenek başka bir içe aktarmanın olabilir; kalan kapalı kayıt teklif edilmez.
+				if ( $done && ReservationRepository::holdsImportLock() ) {
 					ImportState::forget();
 				}
 				return new \WP_REST_Response(

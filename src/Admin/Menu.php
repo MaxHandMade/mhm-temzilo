@@ -392,15 +392,20 @@ final class Menu {
 			$data['bufferMin']  = Rules::load()->bufferMin;
 			$data['lastImport'] = ImportState::offer();
 			// Dışa aktarım site dilinde yazar, bu sayfa kullanıcının dilinde açılır: kendi dosyamız site dilinden tanınır.
-			$switched              = switch_to_locale( get_locale() );
-			$data['exportHeaders'] = Csv::headers();
-			$data['statusLabels']  = array();
-			foreach ( array( 'confirmed', 'cancelled', 'expired', 'no_show', 'completed' ) as $status ) {
-				$data['statusLabels'][ $status ] = OrderDisplay::statusLabel( $status );
+			$data['siteLocale'] = get_locale();
+			$labels             = array();
+			$switched           = switch_to_locale( $data['siteLocale'] );
+			try {
+				$data['exportHeaders'] = Csv::headers();
+				foreach ( array( 'confirmed', 'cancelled', 'expired', 'no_show', 'completed' ) as $status ) {
+					$labels[ $status ] = OrderDisplay::statusLabel( $status );
+				}
+			} finally {
+				if ( $switched ) {
+					restore_previous_locale();
+				}
 			}
-			if ( $switched ) {
-				restore_previous_locale();
-			}
+			$data['statusLabels'] = $labels;
 		}
 		if ( 'setup' === $bundle ) {
 			$data['scheduleUrl'] = self::scheduleUrl();

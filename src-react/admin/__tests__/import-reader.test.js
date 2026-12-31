@@ -53,6 +53,13 @@ describe( 'decode', () => {
 		expect( decode( old, 'pl-PL' ) ).toBe( 'Aţ' );
 		expect( decode( old, 'de-DE' ) ).toBe( 'Aþ' );
 		expect( decode( old ) ).toBe( 'Aþ' );
+		expect( decode( old, 'ru_RU' ) ).toBe( 'Aю' );
+	} );
+
+	it( 'takes the site language before the language of the user', () => {
+		const old = new Uint8Array( [ 0x41, 0xfe ] );
+		expect( decode( old, 'tr_TR', 'en-US' ) ).toBe( 'Aş' );
+		expect( decode( old, 'en_US', 'tr-TR' ) ).toBe( 'Aş' );
 	} );
 
 	it( 'names an Excel file and a binary file', () => {
@@ -101,6 +108,15 @@ describe( 'parse', () => {
 			false,
 			false,
 			true,
+		] );
+	} );
+
+	it( 'reads a quote after a space as an opening quote', () => {
+		const file = parse( 'a, b\n1, "Veli, Ali" \n2,x "y"\n3,""' );
+		expect( file.rows.map( ( r ) => r.cells[ 1 ].trim() ) ).toEqual( [
+			'Veli, Ali',
+			'x "y"',
+			'',
 		] );
 	} );
 
@@ -158,15 +174,15 @@ describe( 'own export', () => {
 		);
 	} );
 
-	it( 'keeps the leading zero of a phone number in our own file', () => {
-		const text = write( [ [ '0555', '12', '01/02' ] ], true );
+	it( 'keeps the leading zero of a phone number', () => {
+		const text = write( [ [ '0555', '12', '01/02' ] ] );
 		expect( text ).toBe( '\uFEFF"=""0555""";12;01/02\r\n' );
-		expect( write( [ [ '0555' ] ] ) ).toBe( '\uFEFF0555\r\n' );
 	} );
 
 	it( 'leaves an apostrophe that somebody typed', () => {
 		expect( unprotect( "'t Hart" ) ).toBe( "'t Hart" );
 		expect( unprotect( '="05551234567"' ) ).toBe( '05551234567' );
+		expect( unprotect( '="+90 (555) 12-34"' ) ).toBe( '+90 (555) 12-34' );
 		expect( unprotect( '="A1"' ) ).toBe( '="A1"' );
 	} );
 
@@ -594,8 +610,8 @@ describe( 'our own export comes back in every language', () => {
 			'a: b',
 		];
 		const [ header, row ] = [
-			parse( write( [ local, line ], true ) ).header,
-			parse( write( [ local, line ], true ) ).rows[ 0 ],
+			parse( write( [ local, line ] ) ).header,
+			parse( write( [ local, line ] ) ).rows[ 0 ],
 		];
 		expect( isOwnExport( header, local ) ).toBe( true );
 		expect( row.cells.map( unprotect ) ).toEqual( line );

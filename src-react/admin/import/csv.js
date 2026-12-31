@@ -22,15 +22,26 @@ export class FileError extends Error {
 const startsWith = ( bytes, head ) =>
 	head.every( ( b, i ) => bytes[ i ] === b );
 
+/** Languages whose Windows code page is not the western one. */
+const PAGES = {
+	'windows-1250': [ 'bs', 'cs', 'hr', 'hu', 'pl', 'ro', 'sk', 'sl', 'sq' ],
+	'windows-1251': [ 'be', 'bg', 'mk', 'ru', 'sr', 'uk' ],
+	'windows-1253': [ 'el' ],
+	'windows-1254': [ 'az', 'tr' ],
+	'windows-1255': [ 'he' ],
+	'windows-1256': [ 'ar', 'fa' ],
+	'windows-1257': [ 'et', 'lt', 'lv' ],
+};
+
 /**
  * Bytes to text. UTF-8 and UTF-16 are recognised; bytes that are not valid UTF-8 are read as the Windows code page of
- * the site language. The first row on the screen shows whether that was right.
+ * the first language that has one of its own. The first row on the screen shows whether that was right.
  *
- * @param {Uint8Array} bytes    File content.
- * @param {string}     language Site language, e.g. "tr-TR".
+ * @param {Uint8Array} bytes     File content.
+ * @param {...string}  languages Site language, then the user's, e.g. "tr_TR".
  * @return {string} Text without a byte order mark.
  */
-export function decode( bytes, language = '' ) {
+export function decode( bytes, ...languages ) {
 	// "PK" = XLSX (a ZIP), D0 CF 11 E0 = the older XLS.
 	if (
 		startsWith( bytes, [ 0x50, 0x4b ] ) ||
@@ -48,11 +59,13 @@ export function decode( bytes, language = '' ) {
 	try {
 		text = new TextDecoder( 'utf-8', { fatal: true } ).decode( bytes );
 	} catch ( e ) {
-		const page =
-			{ tr: 'windows-1254', pl: 'windows-1250' }[
-				String( language ).slice( 0, 2 ).toLowerCase()
-			] || 'windows-1252';
-		text = new TextDecoder( page ).decode( bytes );
+		const page = languages
+			.map( ( l ) => String( l ).slice( 0, 2 ).toLowerCase() )
+			.map( ( l ) =>
+				Object.keys( PAGES ).find( ( p ) => PAGES[ p ].includes( l ) )
+			)
+			.find( Boolean );
+		text = new TextDecoder( page || 'windows-1252' ).decode( bytes );
 	}
 	if ( text.includes( '\0' ) ) {
 		throw new FileError( 'unreadable' );
@@ -61,7 +74,8 @@ export function decode( bytes, language = '' ) {
 }
 
 /**
- * RFC 4180 rows. A quote inside an unquoted cell is an ordinary character.
+ * RFC 4180 rows. A quote inside an unquoted cell is an ordinary character; spaces before an opening quote are not part
+ * of the cell.
  *
  * @param {string} text      File text.
  * @param {string} separator One character.
@@ -73,7 +87,7 @@ function split( text, separator, limit = Infinity ) {
 	let row = [];
 	let cell = '';
 	let quoted = false;
-	let fresh = true; // Nothing of this cell has been read.
+	let fresh = true; // Nothing but spaces of this cell has been read.
 	const endCell = () => {
 		row.push( cell );
 		cell = '';
@@ -98,6 +112,7 @@ function split( text, separator, limit = Infinity ) {
 		} else if ( c === '"' && fresh ) {
 			quoted = true;
 			fresh = false;
+			cell = '';
 		} else if ( c === separator ) {
 			endCell();
 		} else if ( c === '\n' || c === '\r' ) {
@@ -107,7 +122,7 @@ function split( text, separator, limit = Infinity ) {
 			endRow();
 		} else {
 			cell += c;
-			fresh = false;
+			fresh = fresh && c.trim() === '';
 		}
 	}
 	if ( rows.length < limit && ( cell !== '' || row.length || ! fresh ) ) {
@@ -187,14 +202,14 @@ const FORMULA =
 	/^[\t\r\n]|^[\s\u00A0\u0000-\u001F\u007F]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/;
 
 /**
- * Undoes what our own export does to a cell: the apostrophe in front of a formula start, and ="0555…" around digits.
- * Only for a file whose header is our export's; an apostrophe that somebody typed stays.
+ * Undoes what our export and other careful programs do to a cell: the apostrophe in front of a formula start, and
+ * ="0555…" around a number. Any other apostrophe was typed by somebody and stays.
  *
  * @param {string} value Cell.
  * @return {string} The value before the export.
  */
 export function unprotect( value ) {
-	const digits = /^="(\d+)"$/.exec( value );
+	const digits = /^="([\d\s+()./-]+)"$/.exec( value );
 	if ( digits ) {
 		return digits[ 1 ];
 	}
@@ -203,9 +218,9 @@ export function unprotect( value ) {
 		: value;
 }
 
-function protect( value, own ) {
+function protect( value ) {
 	let text = FORMULA.test( value ) ? `'${ value }` : value;
-	if ( own && /^(0\d*|\d{16,})$/.test( value ) ) {
+	if ( /^(0\d*|\d{16,})$/.test( value ) ) {
 		text = `="${ value }"`; // Csv::phoneCell(): Excel keeps the leading zero.
 	}
 	return /[;"\r\n]/.test( text ) ? `"${ text.replace( /"/g, '""' ) }"` : text;
@@ -215,13 +230,10 @@ function protect( value, own ) {
  * The same format as our export: UTF-8 with a byte order mark, semicolons, formulas made harmless.
  *
  * @param {Array<Array<string>>} rows Rows of cells.
- * @param {boolean}              own  The rows come from our own export: digits are wrapped as there.
  * @return {string} File text.
  */
-export const write = ( rows, own = false ) =>
+export const write = ( rows ) =>
 	'\uFEFF' +
 	rows
-		.map(
-			( r ) => r.map( ( c ) => protect( c, own ) ).join( ';' ) + '\r\n'
-		)
+		.map( ( r ) => r.map( ( c ) => protect( c ) ).join( ';' ) + '\r\n' )
 		.join( '' );

@@ -374,6 +374,17 @@ test( 'the_last_import_can_be_undone_from_the_first_step', async () => {
 	).toBeInTheDocument();
 } );
 
+test( 'a_protected_phone_of_another_program_is_read', async () => {
+	render( <App /> );
+	choose( HEAD + '2027-01-05;10:00;Cut;Elif;"=""05550102030""";;\n' );
+	await screen.findByText( 'book.csv' );
+	press( 'Check the rows' );
+	await screen.findByRole( 'button', { name: 'Add 1 appointment' } );
+	expect( sent( 'POST /import/rows' )[ 0 ].rows[ 0 ].phone ).toBe(
+		'05550102030'
+	);
+} );
+
 test( 'after_an_undo_the_result_no_longer_says_added', async () => {
 	handlers[ `DELETE /import/${ ID }` ] = () => ( {
 		deleted: 2,
@@ -404,7 +415,7 @@ test( 'without_a_service_there_is_nothing_to_choose', () => {
 } );
 
 test( 'the_left_over_file_keeps_the_cells_and_adds_the_reason', () => {
-	const text = leftOver( { header: [ 'a', 'b' ], own: false }, [
+	const text = leftOver( { header: [ 'a', 'b' ] }, [
 		{ cells: [ '=1+1', 'x;y' ], result: 'bad', reason: 'taken' },
 		{ cells: [ 'short' ], result: 'bad', reason: 'cells' },
 		{ cells: [ '1', '2', '3' ], result: '', reason: '' },

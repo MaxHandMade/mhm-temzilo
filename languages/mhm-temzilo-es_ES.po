@@ -172,7 +172,7 @@ msgstr "Configuración"
 msgid "Appointments"
 msgstr "Citas"
 
-#: src/Admin/Menu.php:520
+#: src/Admin/Menu.php:525
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/schedule.js:8
@@ -181,7 +181,7 @@ msgstr "Citas"
 msgid "Loading…"
 msgstr "Cargando…"
 
-#: src/Admin/Menu.php:522
+#: src/Admin/Menu.php:527
 msgid "This screen needs JavaScript."
 msgstr "Esta pantalla necesita JavaScript."
 
@@ -3783,11 +3783,11 @@ msgstr "No se han podido comparar las reservas de %s con el nuevo horario. Compr
 msgid "Too much data in one request."
 msgstr "Demasiados datos en una sola solicitud."
 
-#: src/Admin/ImportController.php:272
+#: src/Admin/ImportController.php:273
 msgid "The calendar is busy. Please try again in a moment."
 msgstr "El calendario está ocupado. Vuelve a intentarlo en un momento."
 
-#: src/Admin/ImportController.php:278
+#: src/Admin/ImportController.php:279
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr "Esta importación ya no es la actual. Recarga la página para empezar de nuevo; las citas ya añadidas no se añaden dos veces."
 

@@ -15,7 +15,7 @@ import {
 	sendImportRows,
 	startImport,
 } from '../shared/api';
-import { FIELDS, guess, isOwnExport, missing } from './columns';
+import { FIELDS, guess, missing } from './columns';
 import { FileError, MAX_BYTES, decode, parse, unprotect } from './csv';
 import { orderOf } from './dates';
 import {
@@ -128,23 +128,20 @@ export default function App() {
 			const { header, rows } = parse(
 				decode(
 					new Uint8Array( await chosen.arrayBuffer() ),
+					data.siteLocale || '',
 					document.documentElement.lang
 				)
 			);
-			const own = isOwnExport( header, local );
-			const clean = own
-				? rows.map( ( r ) => ( {
-						...r,
-						cells: r.cells.map( unprotect ),
-					} ) )
-				: rows;
+			const clean = rows.map( ( r ) => ( {
+				...r,
+				cells: r.cells.map( unprotect ),
+			} ) );
 			const first = clean.find( ( r ) => r.whole );
 			setFile(
 				withServices( {
 					name: chosen.name,
 					header,
 					rows: clean,
-					own,
 					fields: guess(
 						header,
 						first ? first.cells : [],

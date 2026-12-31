@@ -188,7 +188,7 @@ msgstr "Setup"
 msgid "Appointments"
 msgstr "Afspraken"
 
-#: src/Admin/Menu.php:520
+#: src/Admin/Menu.php:525
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/schedule.js:8
@@ -197,7 +197,7 @@ msgstr "Afspraken"
 msgid "Loading…"
 msgstr "Aan het laden…"
 
-#: src/Admin/Menu.php:522
+#: src/Admin/Menu.php:527
 msgid "This screen needs JavaScript."
 msgstr "Voor dit scherm is JavaScript nodig."
 
@@ -3783,11 +3783,11 @@ msgstr "De boekingen van %s konden niet met de nieuwe tijden worden vergeleken. 
 msgid "Too much data in one request."
 msgstr "Te veel gegevens in één verzoek."
 
-#: src/Admin/ImportController.php:272
+#: src/Admin/ImportController.php:273
 msgid "The calendar is busy. Please try again in a moment."
 msgstr "De agenda is bezet. Probeer het zo opnieuw."
 
-#: src/Admin/ImportController.php:278
+#: src/Admin/ImportController.php:279
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr "Deze import is niet meer de huidige. Laad de pagina opnieuw om opnieuw te beginnen; afspraken die al zijn toegevoegd, worden niet dubbel toegevoegd."
 

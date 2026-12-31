@@ -15,22 +15,19 @@ import Undo from './Undo';
 /**
  * The rows that were not added: their cells as in the file, and why.
  *
- * @param {Object}        file  File { header, own }.
+ * @param {Object}        file  File { header }.
  * @param {Array<Object>} items Rows.
  * @return {string} CSV text.
  */
 export const leftOver = ( file, items ) =>
-	write(
-		[
-			[ ...file.header, __( 'Reason', 'mhm-temzilo' ) ],
-			...items.map( ( i ) => [
-				...file.header.map( ( h, n ) => i.cells[ n ] ?? '' ),
-				...i.cells.slice( file.header.length ),
-				reasonText( i ),
-			] ),
-		],
-		file.own
-	);
+	write( [
+		[ ...file.header, __( 'Reason', 'mhm-temzilo' ) ],
+		...items.map( ( i ) => [
+			...file.header.map( ( h, n ) => i.cells[ n ] ?? '' ),
+			...i.cells.slice( file.header.length ),
+			reasonText( i ),
+		] ),
+	] );
 
 function download( text ) {
 	const url = window.URL.createObjectURL(

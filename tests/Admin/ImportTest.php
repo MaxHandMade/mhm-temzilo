@@ -490,6 +490,18 @@ class ImportTest extends TemziloTestCase {
 		$this->assertNull( ReservationRepository::find( $id ) );
 	}
 
+	/** Bağlantı yenilenip kilit düştüyse seçenek başka bir içe aktarmanın olabilir: silinmez, boş kayıt da teklif edilmez. */
+	public function test_undo_without_the_lock_leaves_the_option(): void {
+		$import = $this->start();
+		$this->send( array( $this->row( 2, '2026-11-18T10:30' ) ), $import );
+		$lost = static fn( string $q ): string => str_contains( $q, 'IS_USED_LOCK' ) && str_contains( $q, 'mhmtemzilo_import' ) ? 'SELECT 0' : $q;
+		add_filter( 'query', $lost );
+		$this->undo( $import );
+		remove_filter( 'query', $lost );
+		$this->assertIsArray( get_option( ImportState::OPTION ) );
+		$this->assertNull( ImportState::offer() );
+	}
+
 	public function test_undo_is_offered_for_thirty_days_to_the_same_user(): void {
 		$import = $this->start();
 		$this->assertNull( ImportState::offer(), 'hiç satır yazılmadı' );
