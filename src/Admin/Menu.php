@@ -63,6 +63,9 @@ final class Menu {
 	/** Sihirbaz sayfasında gövdeye eklenen sınıf (yönetim menüsü ve altbilgi gizlenir, `setup.scss`). */
 	public const SETUP_BODY_CLASS = 'mhmtemzilo-setup-screen';
 
+	/** Belge sitesinin dil klasörleri (bölgeye bakılmaz); Brezilya Portekizcesi docsBase() içinde ayrıca ele alınır. */
+	private const DOCS_LANGUAGES = array( 'de', 'es', 'fr', 'it', 'nl', 'pl', 'tr' );
+
 	/** Menüde görünmeyen sayfalar: slug → paket. Temzilo altına kaydedilir (başlık ve yetki çekirdekçe çözülür), menü çizilmeden kaldırılır. */
 	private const HIDDEN = array(
 		self::DETAIL_SLUG => 'detail',
@@ -330,13 +333,21 @@ final class Menu {
 	}
 
 	/**
-	 * Docs site root for help links: Turkish pages under `tr/` when the admin user's locale is Turkish.
+	 * Yardım bağlantılarının belge sitesi kökü: yöneticinin dilinde sayfa varsa o dilin, yoksa İngilizce kök.
 	 *
 	 * @return string Ends with `docs/`.
 	 */
 	public static function docsBase(): string {
-		$tr = str_starts_with( strtolower( (string) get_user_locale() ), 'tr' );
-		return 'https://maxhandmade.github.io/mhm-temzilo-docs/' . ( $tr ? 'tr/' : '' ) . 'docs/';
+		$locale   = (string) get_user_locale();
+		$language = (string) strtok( $locale, '_' );
+		$path     = '';
+		if ( in_array( $language, self::DOCS_LANGUAGES, true ) ) {
+			$path = $language . '/';
+		} elseif ( 'pt_BR' === $locale ) {
+			// Portekizce sayfalar yalnız Brezilya dilindedir.
+			$path = 'pt-BR/';
+		}
+		return 'https://maxhandmade.github.io/mhm-temzilo-docs/' . $path . 'docs/';
 	}
 
 	/**

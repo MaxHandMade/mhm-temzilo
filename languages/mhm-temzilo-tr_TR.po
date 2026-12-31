@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Temzilo 1.6.0\n"
+"Project-Id-Version: MHM Temzilo 1.7.0\n"
 "Report-Msgid-Bugs-To: https://wpalemi.com\n"
 "Last-Translator: MaxHandMade\n"
 "Language-Team: Turkish\n"
@@ -137,7 +137,7 @@ msgstr "İade edildi"
 msgid "Manual"
 msgstr "Elle eklendi"
 
-#: src/Admin/Menu.php:142
+#: src/Admin/Menu.php:145
 #: src/Product/ProductTab.php:191
 #: src/Product/ProductTab.php:534
 #: build/admin/appointments.js:6
@@ -147,19 +147,19 @@ msgstr "Elle eklendi"
 msgid "Working hours"
 msgstr "Çalışma saatleri"
 
-#: src/Admin/Menu.php:143
+#: src/Admin/Menu.php:146
 #: build/admin/settings.js:3
 msgid "Settings"
 msgstr "Ayarlar"
 
-#: src/Admin/Menu.php:159
-#: src/Admin/Menu.php:160
+#: src/Admin/Menu.php:162
+#: src/Admin/Menu.php:163
 #: src/Product/ProductTab.php:52
 #: build/admin/setup.js:2
 msgid "Temzilo"
 msgstr "Temzilo"
 
-#: src/Admin/Menu.php:257
+#: src/Admin/Menu.php:260
 #: src/Privacy/Exporter.php:86
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:12
@@ -167,7 +167,7 @@ msgstr "Temzilo"
 msgid "Appointments"
 msgstr "Randevular"
 
-#: src/Admin/Menu.php:525
+#: src/Admin/Menu.php:536
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/schedule.js:8
@@ -176,7 +176,7 @@ msgstr "Randevular"
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
-#: src/Admin/Menu.php:527
+#: src/Admin/Menu.php:538
 msgid "This screen needs JavaScript."
 msgstr "Bu ekran için JavaScript gerekir."
 
@@ -401,7 +401,7 @@ msgstr "Çakışma"
 msgid "Superseded"
 msgstr "Yeni siparişle değişti"
 
-#: src/Admin/Menu.php:188
+#: src/Admin/Menu.php:191
 #: src/Front/OrderDisplay.php:780
 #: src/Front/OrderDisplay.php:824
 #: src/Front/OrderDisplay.php:850
@@ -1973,7 +1973,7 @@ msgstr "Bu randevu iptal edilsin mi? Randevu saat tutmuyor, boşa çıkan bir sa
 msgid "Your booking has been cancelled."
 msgstr "Randevun iptal edildi."
 
-#: src/Admin/Menu.php:190
+#: src/Admin/Menu.php:193
 #: build/admin/setup.js:2
 msgid "Setup"
 msgstr "Kurulum"
@@ -3791,7 +3791,7 @@ msgstr "Takvim şu an meşgul. Birazdan yeniden dene."
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr "Bu içe aktarma artık güncel değil. Yeniden başlamak için sayfayı yenile; eklenmiş randevular ikinci kez eklenmez."
 
-#: src/Admin/Menu.php:189
+#: src/Admin/Menu.php:192
 msgid "Import appointments"
 msgstr "Randevuları içe aktar"
 

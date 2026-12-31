@@ -7,7 +7,7 @@ Requires PHP: 8.2
 Requires Plugins: woocommerce
 WC requires at least: 11.2
 WC tested up to: 11.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -183,6 +183,16 @@ To build the plugin from source, from a clean checkout run:
 
 == Changelog ==
 
+= 1.7.0 - 2026-12-31 =
+* New: import upcoming appointments from a CSV file, from another booking tool or a spreadsheet. Temzilo → Appointments → Import CSV. You see for every row whether it can be added before anything is saved. Nobody gets a confirmation email, and you can undo the import for 30 days.
+* Changed: help links also open the German, Spanish, French, Italian, Dutch, Polish and Brazilian Portuguese documentation. Until now they knew only English and Turkish.
+* Fixed: in "Change time", days without a free time are shown as closed.
+* Fixed: at checkout, old times can no longer be chosen while new ones load, a new "Place order" attempt removes the message of the last one, and the day arrows point the right way in right-to-left languages.
+* Fixed: raising the capacity of a service removes a warning that no longer applies.
+* Fixed: when a booking could not be saved after several attempts because of an error, the order note no longer says that the order was busy.
+* Fixed: the personal data export no longer skips or repeats an appointment when another one is added or deleted while it runs.
+* Fixed: deleting the plugin with its data also removes the booking answers from orders in very large shops.
+
 = 1.6.0 - 2026-12-24 =
 * New: own working hours per service. On the product's Temzilo tab, a service can use the general hours or its own week. Closed days still apply to it, extra opening hours do not. When new hours leave booked appointments outside them, you are told; they are not cancelled.
 * Fixed: on the day the clocks go forward, times in the skipped hour are no longer offered as later times, so no time appears twice in the booking calendar or in the admin time list.
@@ -221,6 +231,9 @@ To build the plugin from source, from a clean checkout run:
 Older versions are listed in the [full changelog](https://github.com/MaxHandMade/mhm-temzilo/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 1.7.0 =
+Import upcoming appointments from a CSV file, and small fixes at checkout and in the admin. No database change.
 
 = 1.6.0 =
 Requires PHP 8.2 or newer. Own working hours per service, and fixes for clock-change days and for typing end times. No database change.

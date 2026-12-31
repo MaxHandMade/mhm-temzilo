@@ -192,24 +192,41 @@ class MenuTest extends TemziloTestCase {
 		$this->assertArrayNotHasKey( 'products', Menu::pageData( 'schedule' ) );
 	}
 
-	public function test_docs_base_follows_user_locale(): void {
-		$en = self::factory()->user->create(
-			array(
-				'role'   => 'administrator',
-				'locale' => 'en_US',
+	/**
+	 * Belge sitesinin her dili kendi sayfasına, sayfası olmayan dil İngilizceye gider.
+	 *
+	 * @dataProvider docsLocales
+	 * @param string $locale Yöneticinin dili.
+	 * @param string $path   Beklenen dil klasörü.
+	 */
+	public function test_docs_base_follows_user_locale( string $locale, string $path ): void {
+		wp_set_current_user(
+			self::factory()->user->create(
+				array(
+					'role'   => 'administrator',
+					'locale' => $locale,
+				)
 			)
 		);
-		$tr = self::factory()->user->create(
-			array(
-				'role'   => 'administrator',
-				'locale' => 'tr_TR',
-			)
-		);
+		$this->assertSame( 'https://maxhandmade.github.io/mhm-temzilo-docs/' . $path . 'docs/', Menu::pageData( 'settings' )['docsBase'] );
+		$this->assertSame( Menu::docsBase(), Menu::pageData( 'schedule' )['docsBase'], 'every bundle carries it' );
+	}
 
-		wp_set_current_user( $en );
-		$this->assertSame( 'https://maxhandmade.github.io/mhm-temzilo-docs/docs/', Menu::pageData( 'settings' )['docsBase'] );
-		wp_set_current_user( $tr );
-		$this->assertSame( 'https://maxhandmade.github.io/mhm-temzilo-docs/tr/docs/', Menu::pageData( 'license' )['docsBase'], 'every bundle carries it' );
+	/** @return array<string,array{string,string}> */
+	public static function docsLocales(): array {
+		return array(
+			'en_US'        => array( 'en_US', '' ),
+			'tr_TR'        => array( 'tr_TR', 'tr/' ),
+			'de_DE_formal' => array( 'de_DE_formal', 'de/' ),
+			'es_MX'        => array( 'es_MX', 'es/' ),
+			'fr_CA'        => array( 'fr_CA', 'fr/' ),
+			'it_IT'        => array( 'it_IT', 'it/' ),
+			'nl_BE'        => array( 'nl_BE', 'nl/' ),
+			'pl_PL'        => array( 'pl_PL', 'pl/' ),
+			'pt_BR'        => array( 'pt_BR', 'pt-BR/' ),
+			'pt_PT'        => array( 'pt_PT', '' ),
+			'ja'           => array( 'ja', '' ),
+		);
 	}
 
 	/** İçe aktarma sayfası: paketi, hizmetleri (varyasyonlar ayrı satır) ve kendi dışa aktarımımızı tanıtan metinler. */
