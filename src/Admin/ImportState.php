@@ -65,6 +65,23 @@ final class ImportState {
 	 * @phpstan-return Import|null
 	 */
 	public static function mine( ?string $id = null ): ?array {
+		$import = self::current();
+		return null === $import || get_current_user_id() !== $import['user'] || ( null !== $id && ! hash_equals( $import['id'], $id ) ) ? null : $import;
+	}
+
+	/** Yeni içe aktarma birinin (başka yöneticinin de olabilir) geri alma hakkını bitirir mi? */
+	public static function replaces(): bool {
+		$import = self::current();
+		return null !== $import && null !== self::offer_of( $import );
+	}
+
+	/**
+	 * Süresi geçmemiş güncel içe aktarma, kiminse.
+	 *
+	 * @return array|null
+	 * @phpstan-return Import|null
+	 */
+	private static function current(): ?array {
 		global $wpdb;
 		$raw = $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $wpdb->options, self::OPTION ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- önbelleğin değil satırın değeri gerekir.
 		$v   = is_string( $raw ) ? maybe_unserialize( $raw ) : null;
@@ -80,8 +97,7 @@ final class ImportState {
 			'first_event_id' => (int) ( $v['first_event_id'] ?? 0 ),
 			'closed'         => (bool) ( $v['closed'] ?? false ),
 		);
-		$old    = Clock::now()->getTimestamp() - $import['at'] > self::UNDO_DAYS * DAY_IN_SECONDS;
-		return $old || get_current_user_id() !== $import['user'] || ( null !== $id && ! hash_equals( $import['id'], $id ) ) ? null : $import;
+		return Clock::now()->getTimestamp() - $import['at'] > self::UNDO_DAYS * DAY_IN_SECONDS ? null : $import;
 	}
 
 	/**
@@ -140,9 +156,17 @@ final class ImportState {
 	 */
 	public static function offer(): ?array {
 		$import = self::mine();
-		if ( null === $import ) {
-			return null;
-		}
+		return null === $import ? null : self::offer_of( $import );
+	}
+
+	/**
+	 * İçe aktarmadan kalan randevular (null = kalmadı ya da okunamadı).
+	 *
+	 * @param array $import İçe aktarma.
+	 * @phpstan-param Import $import
+	 * @return array{id:string,at:int,count:int}|null
+	 */
+	private static function offer_of( array $import ): ?array {
 		try {
 			$count = count( self::written( $import ) );
 		} catch ( \RuntimeException $e ) {

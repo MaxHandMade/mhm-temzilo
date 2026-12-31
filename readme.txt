@@ -7,7 +7,7 @@ Requires PHP: 8.2
 Requires Plugins: woocommerce
 WC requires at least: 11.2
 WC tested up to: 11.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -183,6 +183,17 @@ To build the plugin from source, from a clean checkout run:
 
 == Changelog ==
 
+= 1.7.0 - 2026-12-31 =
+* New: import upcoming appointments from a CSV file, from another booking tool or a spreadsheet. Temzilo → Appointments → Import CSV. You see for every row whether it can be added before anything is saved. Nobody gets a confirmation email, and you can undo the last import for 30 days.
+* Changed: help links also open the German, Spanish, French, Italian, Dutch, Polish and Brazilian Portuguese documentation. Until now they knew only English and Turkish.
+* Fixed: in "Change time", days without a free time are shown as closed.
+* Fixed: a guest who has no changes left is told that the appointment can only be cancelled. Until now the order page still offered to change it.
+* Fixed: at checkout, old times can no longer be chosen while new ones load, a new "Place order" attempt removes the message of the last one, and the day arrows point the right way in right-to-left languages.
+* Fixed: raising the capacity of a service removes a warning that no longer applies.
+* Fixed: when a booking could not be saved after several attempts because of an error, the order note no longer says that the order was busy.
+* Fixed: the personal data export no longer skips or repeats an appointment when another one is added or deleted while it runs.
+* Fixed: deleting the plugin with its data also removes the booking answers from orders in very large shops.
+
 = 1.6.0 - 2026-12-24 =
 * New: own working hours per service. On the product's Temzilo tab, a service can use the general hours or its own week. Closed days still apply to it, extra opening hours do not. When new hours leave booked appointments outside them, you are told; they are not cancelled.
 * Fixed: on the day the clocks go forward, times in the skipped hour are no longer offered as later times, so no time appears twice in the booking calendar or in the admin time list.
@@ -206,21 +217,12 @@ To build the plugin from source, from a clean checkout run:
 * Fixed: when the calendar address cannot be saved, the settings page says so, and the page no longer keeps showing an old address while a new one is being created.
 * Fixed: screen readers announce that the calendar address was copied.
 
-= 1.5.0 - 2026-12-23 =
-* New: calendar subscription. Turn it on in Temzilo → Settings and add the secret address to Google Calendar, Thunderbird or another calendar app; your confirmed appointments appear there. Off by default.
-* Fixed: when a break is set, a time that was moved away can be moved back next to the other times of the same order, also in front of them or between them.
-* Fixed: the break after a completed or no-show appointment stays when the next time of the same order is cancelled or moved.
-* Fixed: when you turn on reminders or change the reminder time, appointments that are already booked follow the new setting.
-* Fixed: when a refunded order becomes active again, its times are not booked again without telling you. You get an order note and an email, and decide. This also applies when only part of the order was refunded and it is not clear which times the customer keeps.
-* Fixed: cancelling or deleting an order also closes its appointments that are marked as conflict.
-* Fixed: erasing a customer's personal data tells you which upcoming appointments stay booked.
-* Fixed: when the email address in an order was corrected, the personal data tools no longer give or erase that appointment for the old address.
-* Fixed: a time that stayed blocked after an interrupted database connection becomes free again by itself.
-* Developers: `mhmtemzilo_conflict` can also carry the reasons `refunded_order_active` and `partly_refunded_order_active`.
-
 Older versions are listed in the [full changelog](https://github.com/MaxHandMade/mhm-temzilo/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 1.7.0 =
+Import upcoming appointments from a CSV file, and small fixes at checkout and in the admin. No database change.
 
 = 1.6.0 =
 Requires PHP 8.2 or newer. Own working hours per service, and fixes for clock-change days and for typing end times. No database change.

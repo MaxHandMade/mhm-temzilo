@@ -23,6 +23,7 @@ use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SlotTakenException;
 use MhmTemzilo\Schedule\Rules;
 use MhmTemzilo\Support\Clock;
+use MhmTemzilo\Support\Options;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -271,6 +272,11 @@ final class ImportController {
 			return ReservationRepository::underImportLock( $work );
 		} catch ( LockBusyException $e ) {
 			return new \WP_Error( 'mhmtemzilo_import_busy', __( 'The calendar is busy. Please try again in a moment.', 'mhm-temzilo' ), array( 'status' => 503 ) );
+		} catch ( \RuntimeException $e ) {
+			if ( function_exists( 'wc_get_logger' ) ) {
+				wc_get_logger()->error( sprintf( 'temzilo import: %s: %s', get_class( $e ), $e->getMessage() ), array( 'source' => 'mhm-temzilo' ) );
+			}
+			return Options::failed(); // Okunamayan veritabanı: karar verilmedi, aynı istek yinelenebilir.
 		}
 	}
 

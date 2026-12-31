@@ -78,10 +78,13 @@ final class Emails {
 	 * @param int|mixed                 $id  Rezervasyon.
 	 * @param string|mixed              $old Eski durum.
 	 * @param string|mixed              $to  Yeni durum.
-	 * @param array<string,mixed>|mixed $ctx notify, reason, order_id.
+	 * @param array<string,mixed>|mixed $ctx notify, reason, order_id, quiet.
 	 */
 	public static function onStatus( $id, $old, $to, $ctx = array() ): void {
-		$ctx    = is_array( $ctx ) ? $ctx : array();
+		$ctx = is_array( $ctx ) ? $ctx : array();
+		if ( ! empty( $ctx['quiet'] ) ) {
+			return; // İçe aktarma: ne müşteriye ne mağazaya e-posta.
+		}
 		$notify = (bool) ( $ctx['notify'] ?? true );
 		$reason = (string) ( $ctx['reason'] ?? '' );
 		$r      = ReservationRepository::find( (int) $id );

@@ -68,6 +68,7 @@ export default function App() {
 	const [ items, setItems ] = useState( [] );
 	const [ notify, setNotify ] = useState( true );
 	const [ importId, setImportId ] = useState( '' );
+	const [ undone, setUndone ] = useState( false ); // The last import, from the first step.
 	const [ over, setOver ] = useState( false ); // Another import took the place of this one.
 	const [ busy, setBusy ] = useState( null ); // { kind: 'check'|'add'|'undo', done, total }
 	const body = useRef( null );
@@ -338,6 +339,7 @@ export default function App() {
 							onBusy={ ( on ) =>
 								setBusy( on ? { kind: 'undo' } : null )
 							}
+							onDone={ () => setUndone( true ) }
 						/>
 					)
 				}
@@ -350,6 +352,7 @@ export default function App() {
 				services={ services }
 				clash={ clashes( items, services, data.bufferMin || 0 ) }
 				error={ error }
+				replaces={ !! data.replacesImport && ! undone }
 				notify={ notify }
 				onNotify={ setNotify }
 				onBack={ () => {

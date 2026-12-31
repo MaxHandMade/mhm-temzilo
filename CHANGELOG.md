@@ -3,6 +3,30 @@
 All notable changes to MHM Temzilo. Versions follow [Semantic Versioning](https://semver.org/). Versions before 1.2.0
 were released under an earlier name; their entries describe them as they shipped, with the old name removed.
 
+## 1.7.0 — 2026-12-31
+
+### Added
+- Import upcoming appointments from a CSV file, from another booking tool or a spreadsheet. Temzilo → Appointments →
+  Import CSV. You see for every row whether it can be added before anything is saved. Nobody gets a confirmation
+  email, and you can undo the last import for 30 days.
+
+### Changed
+- Help links also open the German, Spanish, French, Italian, Dutch, Polish and Brazilian Portuguese documentation.
+  Until now they knew only English and Turkish.
+
+### Fixed
+- In "Change time", days without a free time are shown as closed.
+- A guest who has no changes left is told that the appointment can only be cancelled. Until now the order page still
+  offered to change it.
+- At checkout, old times can no longer be chosen while new ones load, a new "Place order" attempt removes the message
+  of the last one, and the day arrows point the right way in right-to-left languages.
+- Raising the capacity of a service removes a warning that no longer applies.
+- When a booking could not be saved after several attempts because of an error, the order note no longer says that the
+  order was busy.
+- The personal data export no longer skips or repeats an appointment when another one is added or deleted while it
+  runs.
+- Deleting the plugin with its data also removes the booking answers from orders in very large shops.
+
 ## 1.6.0 — 2026-12-24
 
 ### Added

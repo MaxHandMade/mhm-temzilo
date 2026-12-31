@@ -502,17 +502,104 @@ class ImportTest extends TemziloTestCase {
 		$this->assertNull( ImportState::offer() );
 	}
 
+	/** Olay geçmişini okuyan sorguyu bozar (yazma ve `written()` okuması sağlam kalır). */
+	private function break_history(): \Closure {
+		$break = static fn( string $q ): string => str_starts_with( $q, 'SELECT id, reservation_id, type, actor' ) ? 'SELECT 1 FROM yok_boyle_tablo' : $q;
+		add_filter( 'query', $break );
+		return $break;
+	}
+
+	/** Geçmiş okunamadıysa satır "dokunulmuş" sayılmaz: hata döner, geri alma hakkı durur. */
+	public function test_undo_with_an_unreadable_history_can_be_repeated(): void {
+		$import = $this->start();
+		$id     = $this->send( array( $this->row( 2, '2026-11-18T10:30' ) ), $import )->get_data()['rows'][0]['id'];
+		$break  = $this->break_history();
+		$res    = $this->undo( $import );
+		remove_filter( 'query', $break );
+		$this->assertSame( 500, $res->get_status() );
+		$this->assertNotNull( ReservationRepository::find( $id ) );
+		$this->assertIsArray( get_option( ImportState::OPTION ) );
+		$this->assertSame( 1, $this->undo( $import )->get_data()['deleted'] );
+	}
+
+	/** "Onay gitti" işareti okunamadıysa e-posta gönderilmez. */
+	public function test_an_unreadable_history_sends_no_mail(): void {
+		$import = $this->start();
+		$seen   = array();
+		$listen = static function ( $id, $from, $to, $ctx ) use ( &$seen ): void {
+			$seen[] = $ctx['quiet'] ?? null;
+		};
+		add_action( 'mhmtemzilo_reservation_status', $listen, 10, 4 );
+		$break = $this->break_history();
+		$got   = $this->results( array( $this->row( 2, '2026-11-18T10:30' ) ), $import );
+		remove_filter( 'query', $break );
+		$this->rival( $this->pid, '2026-11-18T07:00:00Z' );
+		remove_action( 'mhmtemzilo_reservation_status', $listen );
+		$this->assertSame( array( 2 => 'ok' ), $got );
+		$this->assertSame( array( true, null ), $seen, 'kanca içe aktarmayı ayırt eder' );
+		$this->assertNotContains( 'kisi2@example.test', array_column( $this->sent, 'to' ) );
+		$this->assertCount( 1, $this->sent, 'yalnız elle eklenenin mağaza bildirimi' );
+	}
+
+	/**
+	 * Okumayla silme arasına giren değişiklikler.
+	 *
+	 * @return array<string,array{array<string,mixed>}>
+	 */
+	public static function late_changes(): array {
+		return array(
+			'taşındı'  => array( array( 'sequence' => 1 ) ),
+			'iptal'    => array( array( 'status' => 'cancelled' ) ),
+			'başladı'  => array( array( 'starts_at' => '2026-01-01 08:00:00' ) ),
+			'siparişe' => array( array( 'order_id' => 5 ) ),
+		);
+	}
+
+	/**
+	 * Geri alma tek ifadedir ve koşulunu kendi taşır: araya giren değişiklik satırı da doluluğu da korur.
+	 *
+	 * @dataProvider late_changes
+	 * @param array<string,mixed> $change Değişen sütun.
+	 */
+	public function test_undo_is_one_statement_that_checks_the_row_again( array $change ): void {
+		global $wpdb;
+		$import  = $this->start();
+		$id      = $this->send( array( $this->row( 2, '2026-11-18T10:30' ) ), $import )->get_data()['rows'][0]['id'];
+		$deletes = array();
+		$race    = static function ( string $q ) use ( &$deletes, &$race, $id, $wpdb, $change ): string {
+			if ( str_starts_with( $q, 'DELETE' ) && str_contains( $q, Schema::table( 'occupancy' ) ) ) {
+				$deletes[] = $q;
+				remove_filter( 'query', $race );
+				$wpdb->update( Schema::table( 'reservations' ), $change, array( 'id' => $id ) );
+				add_filter( 'query', $race );
+			}
+			return $q;
+		};
+		add_filter( 'query', $race );
+		$data = $this->undo( $import )->get_data();
+		remove_filter( 'query', $race );
+		$this->assertSame( array( 0, 1 ), array( $data['deleted'], $data['kept'] ) );
+		$this->assertCount( 1, $deletes );
+		$this->assertStringContainsString( Schema::table( 'reservations' ), $deletes[0] );
+		$this->assertStringContainsString( Schema::table( 'events' ), $deletes[0] );
+		$this->assertNotNull( ReservationRepository::find( $id ) );
+		$this->assertNotSame( '0', $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE reservation_id = %d', Schema::table( 'occupancy' ), $id ) ) );
+	}
+
 	public function test_undo_is_offered_for_thirty_days_to_the_same_user(): void {
 		$import = $this->start();
 		$this->assertNull( ImportState::offer(), 'hiç satır yazılmadı' );
+		$this->assertFalse( ImportState::replaces() );
 		$this->send( array( $this->row( 2, '2026-11-17T10:00' ) ), $import );
 		$offer = ImportState::offer();
 		$this->assertSame( array( $import, 1 ), array( $offer['id'], $offer['count'] ) );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$this->assertNull( ImportState::offer() );
+		$this->assertTrue( ImportState::replaces(), 'başka yöneticininki de uyarı ister' );
 		wp_set_current_user( $this->admin );
 		Clock::freeze( new \DateTimeImmutable( '2026-12-17T06:00:00Z' ) );
 		$this->assertNull( ImportState::offer() );
+		$this->assertFalse( ImportState::replaces() );
 		$this->assertSame( 409, $this->undo( $import )->get_status() );
 	}
 

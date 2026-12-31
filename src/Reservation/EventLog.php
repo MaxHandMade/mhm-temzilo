@@ -105,6 +105,22 @@ final class EventLog {
 	}
 
 	/**
+	 * `for()`; geçmiş okunamadıysa boş liste değil hata ("hiç olay yok" kararı geri almada yanlış karar demektir).
+	 *
+	 * @param int $reservationId Rezervasyon.
+	 * @return list<array{id:int,reservation_id:int,type:string,actor:string,data:array<string,mixed>,created_at:string}>
+	 * @throws \RuntimeException Veritabanı hatası.
+	 */
+	public static function strict( int $reservationId ): array {
+		global $wpdb;
+		$out = self::for( $reservationId );
+		if ( '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( 'mhmtemzilo_db_error: ' . esc_html( $wpdb->last_error ) );
+		}
+		return $out;
+	}
+
+	/**
 	 * Müşterinin kullandığı değişiklik hakkı: kendi taşımaları ve yöneticinin "müşteri istedi" diye saydığı taşımalar.
 	 *
 	 * @param int $id Rezervasyon.

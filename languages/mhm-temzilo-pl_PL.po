@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Temzilo 1.6.0\n"
+"Project-Id-Version: MHM Temzilo 1.7.0\n"
 "Report-Msgid-Bugs-To: https://wpalemi.com\n"
 "Last-Translator: machine translation (Claude), pending native review\n"
 "Language-Team: Polish (Poland)\n"
@@ -142,7 +142,7 @@ msgstr "Zwrócono"
 msgid "Manual"
 msgstr "Ręcznie"
 
-#: src/Admin/Menu.php:142
+#: src/Admin/Menu.php:145
 #: src/Product/ProductTab.php:191
 #: src/Product/ProductTab.php:534
 #: build/admin/appointments.js:6
@@ -152,19 +152,19 @@ msgstr "Ręcznie"
 msgid "Working hours"
 msgstr "Godziny pracy"
 
-#: src/Admin/Menu.php:143
+#: src/Admin/Menu.php:146
 #: build/admin/settings.js:3
 msgid "Settings"
 msgstr "Ustawienia"
 
-#: src/Admin/Menu.php:159
-#: src/Admin/Menu.php:160
+#: src/Admin/Menu.php:162
+#: src/Admin/Menu.php:163
 #: src/Product/ProductTab.php:52
 #: build/admin/setup.js:2
 msgid "Temzilo"
 msgstr "Temzilo"
 
-#: src/Admin/Menu.php:188
+#: src/Admin/Menu.php:191
 #: src/Front/OrderDisplay.php:780
 #: src/Front/OrderDisplay.php:824
 #: src/Front/OrderDisplay.php:850
@@ -175,12 +175,12 @@ msgstr "Temzilo"
 msgid "Appointment"
 msgstr "Wizyta"
 
-#: src/Admin/Menu.php:190
+#: src/Admin/Menu.php:193
 #: build/admin/setup.js:2
 msgid "Setup"
 msgstr "Konfiguracja"
 
-#: src/Admin/Menu.php:257
+#: src/Admin/Menu.php:260
 #: src/Privacy/Exporter.php:86
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:12
@@ -188,7 +188,7 @@ msgstr "Konfiguracja"
 msgid "Appointments"
 msgstr "Wizyty"
 
-#: src/Admin/Menu.php:525
+#: src/Admin/Menu.php:538
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/schedule.js:8
@@ -197,7 +197,7 @@ msgstr "Wizyty"
 msgid "Loading…"
 msgstr "Wczytywanie…"
 
-#: src/Admin/Menu.php:527
+#: src/Admin/Menu.php:540
 msgid "This screen needs JavaScript."
 msgstr "Ten ekran wymaga JavaScriptu."
 
@@ -3428,10 +3428,6 @@ msgid "Something went wrong. Please try again."
 msgstr "Coś poszło nie tak. Spróbuj ponownie."
 
 #: build/front/manage.js:9
-msgid "To change or cancel, we will email a secure link to the address on this order."
-msgstr "Aby zmienić lub anulować, wyślemy bezpieczny link na adres email z tego zamówienia."
-
-#: build/front/manage.js:9
 msgid "Send me a new link"
 msgstr "Wyślij mi nowy link"
 
@@ -3797,19 +3793,19 @@ msgstr "MHM Temzilo: z powodu błędu nie można było zaktualizować rezerwacji
 msgid "The bookings of %s could not be compared with the new hours. Please check them yourself."
 msgstr "Nie udało się porównać rezerwacji usługi %s z nowymi godzinami. Sprawdź je samodzielnie."
 
-#: src/Admin/ImportController.php:165
+#: src/Admin/ImportController.php:166
 msgid "Too much data in one request."
 msgstr "Zbyt dużo danych w jednym żądaniu."
 
-#: src/Admin/ImportController.php:273
+#: src/Admin/ImportController.php:274
 msgid "The calendar is busy. Please try again in a moment."
 msgstr "Kalendarz jest zajęty. Spróbuj ponownie za chwilę."
 
-#: src/Admin/ImportController.php:279
+#: src/Admin/ImportController.php:282
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr "Ten import nie jest już bieżący. Odśwież stronę, aby zacząć od nowa; dodane już wizyty nie zostaną dodane drugi raz."
 
-#: src/Admin/Menu.php:189
+#: src/Admin/Menu.php:192
 msgid "Import appointments"
 msgstr "Import wizyt"
 
@@ -4359,3 +4355,11 @@ msgstr "Kroki"
 #: build/admin/import.js:28
 msgid "There is no bookable service yet. Add one first; then the appointments of the file can be matched to it."
 msgstr "Nie ma jeszcze usługi z rezerwacją. Najpierw ją dodaj; potem będzie można dopasować do niej wizyty z pliku."
+
+#: build/front/manage.js:9
+msgid "We will email a secure link to the address on this order."
+msgstr "Wyślemy bezpieczny link na adres email z tego zamówienia."
+
+#: build/admin/import.js:9
+msgid "Once you add these appointments, the last import can no longer be undone."
+msgstr "Po dodaniu tych wizyt nie będzie już można cofnąć ostatniego importu."

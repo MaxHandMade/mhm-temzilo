@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Temzilo 1.6.0\n"
+"Project-Id-Version: MHM Temzilo 1.7.0\n"
 "Report-Msgid-Bugs-To: https://wpalemi.com\n"
 "Last-Translator: machine translation (Claude), pending native review\n"
 "Language-Team: Dutch (Netherlands)\n"
@@ -142,7 +142,7 @@ msgstr "Terugbetaald"
 msgid "Manual"
 msgstr "Handmatig"
 
-#: src/Admin/Menu.php:142
+#: src/Admin/Menu.php:145
 #: src/Product/ProductTab.php:191
 #: src/Product/ProductTab.php:534
 #: build/admin/appointments.js:6
@@ -152,19 +152,19 @@ msgstr "Handmatig"
 msgid "Working hours"
 msgstr "Werktijden"
 
-#: src/Admin/Menu.php:143
+#: src/Admin/Menu.php:146
 #: build/admin/settings.js:3
 msgid "Settings"
 msgstr "Instellingen"
 
-#: src/Admin/Menu.php:159
-#: src/Admin/Menu.php:160
+#: src/Admin/Menu.php:162
+#: src/Admin/Menu.php:163
 #: src/Product/ProductTab.php:52
 #: build/admin/setup.js:2
 msgid "Temzilo"
 msgstr "Temzilo"
 
-#: src/Admin/Menu.php:188
+#: src/Admin/Menu.php:191
 #: src/Front/OrderDisplay.php:780
 #: src/Front/OrderDisplay.php:824
 #: src/Front/OrderDisplay.php:850
@@ -175,12 +175,12 @@ msgstr "Temzilo"
 msgid "Appointment"
 msgstr "Afspraak"
 
-#: src/Admin/Menu.php:190
+#: src/Admin/Menu.php:193
 #: build/admin/setup.js:2
 msgid "Setup"
 msgstr "Setup"
 
-#: src/Admin/Menu.php:257
+#: src/Admin/Menu.php:260
 #: src/Privacy/Exporter.php:86
 #: build/admin/appointments.js:6
 #: build/admin/detail.js:12
@@ -188,7 +188,7 @@ msgstr "Setup"
 msgid "Appointments"
 msgstr "Afspraken"
 
-#: src/Admin/Menu.php:525
+#: src/Admin/Menu.php:538
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/schedule.js:8
@@ -197,7 +197,7 @@ msgstr "Afspraken"
 msgid "Loading…"
 msgstr "Aan het laden…"
 
-#: src/Admin/Menu.php:527
+#: src/Admin/Menu.php:540
 msgid "This screen needs JavaScript."
 msgstr "Voor dit scherm is JavaScript nodig."
 
@@ -3411,10 +3411,6 @@ msgid "Something went wrong. Please try again."
 msgstr "Er is iets misgegaan. Probeer het opnieuw."
 
 #: build/front/manage.js:9
-msgid "To change or cancel, we will email a secure link to the address on this order."
-msgstr "Om te wijzigen of te annuleren mailen we een beveiligde link naar het adres van deze bestelling."
-
-#: build/front/manage.js:9
 msgid "Send me a new link"
 msgstr "Stuur me een nieuwe link"
 
@@ -3779,19 +3775,19 @@ msgstr "MHM Temzilo: de boeking kon na herhaalde pogingen niet worden geüpdatet
 msgid "The bookings of %s could not be compared with the new hours. Please check them yourself."
 msgstr "De boekingen van %s konden niet met de nieuwe tijden worden vergeleken. Controleer ze zelf."
 
-#: src/Admin/ImportController.php:165
+#: src/Admin/ImportController.php:166
 msgid "Too much data in one request."
 msgstr "Te veel gegevens in één verzoek."
 
-#: src/Admin/ImportController.php:273
+#: src/Admin/ImportController.php:274
 msgid "The calendar is busy. Please try again in a moment."
 msgstr "De agenda is bezet. Probeer het zo opnieuw."
 
-#: src/Admin/ImportController.php:279
+#: src/Admin/ImportController.php:282
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr "Deze import is niet meer de huidige. Laad de pagina opnieuw om opnieuw te beginnen; afspraken die al zijn toegevoegd, worden niet dubbel toegevoegd."
 
-#: src/Admin/Menu.php:189
+#: src/Admin/Menu.php:192
 msgid "Import appointments"
 msgstr "Afspraken importeren"
 
@@ -4330,3 +4326,11 @@ msgstr "Stappen"
 #: build/admin/import.js:28
 msgid "There is no bookable service yet. Add one first; then the appointments of the file can be matched to it."
 msgstr "Er is nog geen boekbare dienst. Voeg er eerst een toe; daarna kunnen de afspraken uit het bestand eraan worden gekoppeld."
+
+#: build/front/manage.js:9
+msgid "We will email a secure link to the address on this order."
+msgstr "We mailen een beveiligde link naar het adres van deze bestelling."
+
+#: build/admin/import.js:9
+msgid "Once you add these appointments, the last import can no longer be undone."
+msgstr "Zodra je deze afspraken toevoegt, kan de laatste import niet meer ongedaan worden gemaakt."

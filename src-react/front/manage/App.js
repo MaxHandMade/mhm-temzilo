@@ -250,13 +250,13 @@ export default function App( {
 	const showSentence =
 		'done' !== phase && ( 'link' === mode || actions.length );
 	let sentence;
-	if ( canCancel && ! canMove && 'link' !== mode ) {
+	if ( canCancel && ! canMove ) {
 		sentence = sprintf(
 			/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
 			__( 'You can cancel this appointment until %s.', 'mhm-temzilo' ),
 			booking.deadline
 		);
-	} else if ( canMove && ! canCancel && 'link' !== mode ) {
+	} else if ( canMove && ! canCancel ) {
 		sentence = sprintf(
 			/* translators: %s: date and time, e.g. "December 14, 2026, 10:00". */
 			__(
@@ -293,7 +293,7 @@ export default function App( {
 				<>
 					<p>
 						{ __(
-							'To change or cancel, we will email a secure link to the address on this order.',
+							'We will email a secure link to the address on this order.',
 							'mhm-temzilo'
 						) }
 					</p>
