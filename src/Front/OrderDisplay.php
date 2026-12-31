@@ -282,6 +282,7 @@ final class OrderDisplay {
 					'policy'     => null !== $bp ? trim( $bp->policyText ) : '',
 					'days'       => $days,
 					'firstDay'   => '',
+					'closed'     => array(),
 					'refundNote' => RefundHint::customerNote( $r, $o ),
 				),
 				self::manageTimes( $r, $when, $decisions )
@@ -290,7 +291,7 @@ final class OrderDisplay {
 				$item['state'] = 'manage';
 				$item['auth']  = $valid ? $auth : '';
 				if ( null !== $bp && $decisions[ Policy::RESCHEDULE ]->allowed ) {
-					$item['firstDay'] = self::firstDay( $bp, $r->resourceId, $days ); // Takvimi tarar: yalnız seçici açılabiliyorsa.
+					$item = array_merge( $item, self::openings( $bp, $r->resourceId, $days ) ); // Takvimi tarar: yalnız seçici açılabiliyorsa.
 				}
 				if ( $guest ) {
 					// Belirteç oturum ortasında dolarsa 404 sonrası "yeni bağlantı" istenebilsin (anahtar zaten adreste).
@@ -349,27 +350,30 @@ final class OrderDisplay {
 	}
 
 	/**
-	 * Seçicinin açılacağı gün: gün şeridindeki ilk aday günü ('' = şeridin ilk günü). Şerit çağırandan gelir: iki ayrı
-	 * saat okuması gece yarısında şerit dışı bir gün verebilirdi.
+	 * Seçicinin açılacağı gün (gün şeridindeki ilk aday günü; '' = şeridin ilk günü) ve şeritte saat verilemeyen günler. Şerit
+	 * çağırandan gelir: iki ayrı saat okuması gece yarısında şerit dışı bir gün verebilirdi.
 	 *
-	 * Saat süzgeçlerine bağlı başka bir eklenti hata atarsa sayfa yine çizilir: hata yalnız günlüğe yazılır.
+	 * Saat süzgeçlerine bağlı başka bir eklenti hata atarsa sayfa yine çizilir: hata yalnız günlüğe yazılır, hiçbir gün kapalı
+	 * sayılmaz.
 	 *
 	 * @param BookableProduct $bp       Ürün.
 	 * @param int             $calendar Randevunun takvimi.
-	 * @param list<string>    $days     Gün şeridi (`manageDays()`).
+	 * @param list<string>    $days     Şerit günleri (Y-m-d, artan).
+	 * @return array{firstDay:string,closed:list<string>}
 	 */
-	private static function firstDay( BookableProduct $bp, int $calendar, array $days ): string { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
-		if ( ! $days ) {
-			return '';
-		}
+	private static function openings( BookableProduct $bp, int $calendar, array $days ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$open = null;
 		try {
-			return SlotCalculator::firstOpenDay( $bp, $calendar, $days[0], $days[ count( $days ) - 1 ] );
+			$open = $days ? SlotCalculator::openDays( $bp, $calendar, $days[0], $days[ count( $days ) - 1 ] ) : null;
 		} catch ( \Throwable $e ) {
 			if ( function_exists( 'wc_get_logger' ) ) {
 				wc_get_logger()->error( sprintf( 'temzilo order page, product #%d: %s: %s', $bp->productId, get_class( $e ), $e->getMessage() ), array( 'source' => 'mhm-temzilo' ) );
 			}
-			return '';
 		}
+		return array(
+			'firstDay' => $open[0] ?? '',
+			'closed'   => null === $open ? array() : array_values( array_diff( $days, $open ) ),
+		);
 	}
 
 	/**

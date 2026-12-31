@@ -28,6 +28,7 @@ export default function TimeGrid( {
 	onToggle,
 	capReached = false,
 	multi = false,
+	disabled = false,
 } ) {
 	if ( ! slots.length ) {
 		return (
@@ -56,7 +57,7 @@ export default function TimeGrid( {
 							on ? ' is-selected' : ''
 						}` }
 						aria-pressed={ on ? 'true' : 'false' }
-						disabled={ ! on && capReached }
+						disabled={ disabled || ( ! on && capReached ) }
 						onClick={ () => onToggle( s ) }
 					>
 						{ on && multi ? (

@@ -7,6 +7,7 @@
 
 namespace MhmTemzilo\Tests\Privacy;
 
+use MhmTemzilo\Db\Schema;
 use MhmTemzilo\Privacy\Exporter;
 use MhmTemzilo\Tests\Support\CheckoutFixtures;
 use MhmTemzilo\Tests\Support\PrivacyFixtures;
@@ -124,5 +125,120 @@ class ExporterTest extends TemziloTestCase {
 			),
 			$out
 		);
+	}
+
+	/**
+	 * Kalan sayfaları okur.
+	 *
+	 * @param string $email E-posta.
+	 * @param int    $page  İlk okunacak sayfa.
+	 * @return list<string> Öğe kimlikleri.
+	 */
+	private static function rest_of( string $email, int $page ): array {
+		$ids = array();
+		for ( $last = $page + 20; $page < $last; $page++ ) {
+			$out = Exporter::export( $email, $page );
+			$ids = array_merge( $ids, array_column( $out['data'], 'item_id' ) );
+			if ( $out['done'] ) {
+				return $ids;
+			}
+		}
+		self::fail( 'dışa aktarma bitmedi' );
+	}
+
+	/** İki sayfa arasında silinen randevular kalanları kaydırmaz: ikinci sayfa kaldığı yerden sürer. */
+	public function test_a_booking_deleted_between_two_pages_hides_no_other(): void {
+		global $wpdb;
+		$ids   = $this->make_bookings( 130, 'cok@example.test' );
+		$first = Exporter::export( 'cok@example.test', 1 );
+		$this->assertFalse( $first['done'] );
+		foreach ( array_slice( $ids, 0, 10 ) as $gone ) {
+			$wpdb->delete( Schema::table( 'reservations' ), array( 'id' => $gone ) ); // phpcs:ignore WordPress.DB -- test kurgusu.
+		}
+
+		$all = array_merge( array_column( $first['data'], 'item_id' ), self::rest_of( 'cok@example.test', 2 ) );
+		foreach ( $ids as $id ) {
+			$this->assertContains( 'mhmtemzilo-reservation-' . $id, $all );
+		}
+	}
+
+	/** İki sayfa arasında gelen yeni randevu, verilmiş olayları ikinci kez getirmez. */
+	public function test_a_booking_added_between_two_pages_repeats_nothing(): void {
+		$this->make_bookings( 60, 'cok@example.test' );
+		$first = Exporter::export( 'cok@example.test', 1 );
+		$this->assertFalse( $first['done'] );
+		$this->make_bookings( 5, 'cok@example.test', '2026-12-20T07:00:00Z' );
+
+		$all = array_merge( array_column( $first['data'], 'item_id' ), self::rest_of( 'cok@example.test', 2 ) );
+		$this->assertSame( array_values( array_unique( $all ) ), $all );
+	}
+
+	/** Kalınan yer kaybolursa (nesne önbelleği boşaldı) sayfa numarasından bulunur: yine eksiksiz, tekrarsız. */
+	public function test_pages_go_on_when_the_position_was_lost(): void {
+		$ids   = $this->make_bookings( 60, 'cok@example.test' );
+		$whole = array_merge( array_column( Exporter::export( 'cok@example.test', 1 )['data'], 'item_id' ), self::rest_of( 'cok@example.test', 2 ) );
+		$lossy = array();
+		$page  = 0;
+		do {
+			$this->drop_positions();
+			$out   = Exporter::export( 'cok@example.test', ++$page );
+			$lossy = array_merge( $lossy, array_column( $out['data'], 'item_id' ) );
+		} while ( ! $out['done'] && $page < 20 );
+		$this->assertSame( $whole, $lossy );
+		$this->assertGreaterThan( 2 * count( $ids ), count( $whole ) );
+	}
+
+	/** Dışa aktarıcının geçici kayıtlarını siler. */
+	private function drop_positions(): void {
+		global $wpdb;
+		foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_mhmappt\\_export\\_%'" ) as $name ) { // phpcs:ignore WordPress.DB -- test kurgusu.
+			delete_transient( substr( (string) $name, strlen( '_transient_' ) ) );
+		}
+	}
+
+	/** Aynı adresin iki isteği aynı anda koşar: biri ötekinin kaldığı yeri değiştirmez. */
+	public function test_two_requests_for_one_address_keep_their_own_position(): void {
+		global $wpdb;
+		$ids   = $this->make_bookings( 130, 'cok@example.test' );
+		$first = $this->export_as_request( 501, 1 );
+		foreach ( array_slice( $ids, 0, 10 ) as $gone ) {
+			$wpdb->delete( Schema::table( 'reservations' ), array( 'id' => $gone ) ); // phpcs:ignore WordPress.DB -- test kurgusu.
+		}
+		$this->export_as_request( 502, 1 );
+
+		$all = array_merge( $first, $this->export_as_request( 501, 2 ) );
+		foreach ( $ids as $id ) {
+			$this->assertContains( 'mhmtemzilo-reservation-' . $id, $all );
+		}
+	}
+
+	/**
+	 * Bir sayfayı WordPress'in kendi isteği içinden alır.
+	 *
+	 * @param int $request İstek kimliği.
+	 * @param int $page    Sayfa.
+	 * @return list<string>
+	 */
+	private function export_as_request( int $request, int $page ): array {
+		$out         = array();
+		$call        = static function () use ( &$out, $page ): void {
+			$out = array_column( Exporter::export( 'cok@example.test', $page )['data'], 'item_id' );
+		};
+		$_POST['id'] = (string) $request;
+		add_action( 'wp_ajax_wp-privacy-export-personal-data', $call );
+		do_action( 'wp_ajax_wp-privacy-export-personal-data' ); // phpcs:ignore WordPress.NamingConventions -- çekirdeğin kancası.
+		remove_action( 'wp_ajax_wp-privacy-export-personal-data', $call );
+		unset( $_POST['id'] );
+		return $out;
+	}
+
+	/** Geçici kayıt e-postayı taşımaz. */
+	public function test_the_stored_position_holds_no_email(): void {
+		global $wpdb;
+		$this->make_bookings( 60, 'cok@example.test' );
+		Exporter::export( 'cok@example.test', 1 );
+		$rows = (array) $wpdb->get_results( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_mhmappt\\_export\\_%'", ARRAY_A ); // phpcs:ignore WordPress.DB -- test okuması.
+		$this->assertCount( 1, $rows );
+		$this->assertStringNotContainsString( 'example', (string) wp_json_encode( $rows ) );
 	}
 }

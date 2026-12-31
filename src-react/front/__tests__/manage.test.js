@@ -77,6 +77,19 @@ describe( 'manage screen', () => {
 		).toBeInTheDocument();
 	} );
 
+	it( 'closed days cannot be chosen', async () => {
+		apiFetch.mockResolvedValue( { slots } );
+		mount( { booking: { ...booking, closed: [ '2026-12-17' ] } } );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Change time' } )
+		);
+		await screen.findByRole( 'button', { name: '10:00' } );
+		expect(
+			screen.getByRole( 'button', { name: /17.*closed/ } )
+		).toBeDisabled();
+		expect( screen.getByRole( 'button', { name: /16/ } ) ).toBeEnabled();
+	} );
+
 	it( 'opens a modal dialog with deadline, policy and refund sentence, and traps focus', () => {
 		mount();
 		fireEvent.click(

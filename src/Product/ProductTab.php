@@ -485,9 +485,10 @@ final class ProductTab {
 				'capacity' => $capacity,
 			)
 		);
-		if ( $capacity < $old_cap ) {
-			// Mevcut rezervasyonlara dokunulmaz; yalnız yöneticiyi uyarırız (ekran yenilenince bir kez gösterilir).
-			CapacityNotice::flag( ReservationRepository::slotsOverCapacity( $post_id, $capacity ) );
+		if ( $capacity !== $old_cap ) {
+			// Mevcut rezervasyonlara dokunulmaz; yalnız yöneticiyi uyarırız (ekran yenilenince bir kez gösterilir). Yükseltmede de
+			// sorulur: gösterilmemiş uyarı, koltuklar yetince geçersizdir.
+			CapacityNotice::flag( $post_id, ReservationRepository::slotsOverCapacity( $post_id, $capacity ) );
 		}
 		if ( OwnHours::of( $post_id ) !== $old_hours ) {
 			self::flag_outside_hours( $post_id );
@@ -496,7 +497,7 @@ final class ProductTab {
 
 	/**
 	 * Saatleri değişen hizmetin yeni saatler dışında kalan randevularını uyarıya yazar; randevulara dokunulmaz. Ürün bu
-	 * noktada kaydedilmiştir: saat süzgecine bağlı bir kod hata atarsa uyarı "dışarıda yok" sayılır, hata günlüğe yazılır.
+	 * noktada kaydedilmiştir: saat süzgecine bağlı bir kod hata atarsa uyarı "karşılaştırılamadı" der, hata günlüğe yazılır.
 	 *
 	 * @param int $post_id Ürün.
 	 */
@@ -514,7 +515,7 @@ final class ProductTab {
 			if ( function_exists( 'wc_get_logger' ) ) {
 				wc_get_logger()->error( sprintf( 'temzilo outside working hours, product #%d: %s: %s', $post_id, get_class( $e ), $e->getMessage() ), array( 'source' => 'mhm-temzilo' ) );
 			}
-			$count = 0;
+			$count = null;
 			$times = array();
 		}
 		HoursNotice::flag( $post_id, html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ), $count, $times );

@@ -256,7 +256,7 @@ class ProductTabTest extends TemziloTestCase {
 	public function test_notice_renders_for_the_user_and_is_consumed(): void {
 		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		wp_set_current_user( $admin );
-		set_transient( CapacityNotice::KEY_PREFIX . $admin, 2, 300 );
+		CapacityNotice::flag( 7, 2 );
 
 		ob_start();
 		CapacityNotice::render();
@@ -269,9 +269,25 @@ class ProductTabTest extends TemziloTestCase {
 		CapacityNotice::render();
 		$this->assertSame( '', (string) ob_get_clean(), 'ikinci yüklemede yok' );
 
-		set_transient( CapacityNotice::KEY_PREFIX . $admin, 1, 300 );
+		CapacityNotice::flag( 7, 1 );
 		ob_start();
 		CapacityNotice::render();
 		$this->assertStringContainsString( '1 upcoming time', (string) ob_get_clean() );
+	}
+
+	/** Kapasite, uyarı gösterilmeden yeniden yükseltilirse eski uyarı kalmaz; başka hizmetin uyarısı kalır. */
+	public function test_a_pending_capacity_notice_goes_when_the_seats_are_enough_again(): void {
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin );
+		$id = $this->bookable_product();
+		$this->save_with( $id, array( '_mhmappt_capacity' => '1' ) );
+
+		CapacityNotice::flag( $id, 2 );
+		$this->save_with( $id, array( '_mhmappt_capacity' => '5' ) );
+		$this->assertFalse( get_transient( CapacityNotice::KEY_PREFIX . $admin ) );
+
+		CapacityNotice::flag( $id + 1, 2 );
+		$this->save_with( $id, array( '_mhmappt_capacity' => '4' ) );
+		$this->assertNotFalse( get_transient( CapacityNotice::KEY_PREFIX . $admin ), 'başka hizmetin uyarısı' );
 	}
 }

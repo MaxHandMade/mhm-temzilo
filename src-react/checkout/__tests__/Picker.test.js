@@ -573,6 +573,45 @@ test( 'refresh_event_clears_and_reloads', async () => {
 	expect( screen.queryByRole( 'alert' ) ).toBeNull();
 } );
 
+test( 'old_times_cannot_be_chosen_while_the_new_ones_load', async () => {
+	const { setExtensionData } = setup();
+	await waitFor( () => timeButton( '10:00' ) );
+	const answer = apiFetch.getMockImplementation();
+	let release;
+	const gate = new Promise( ( resolve ) => ( release = resolve ) );
+	apiFetch.mockImplementation( ( args ) =>
+		gate.then( () => answer( args ) )
+	);
+	refresh();
+	expect( timeButton( '10:00' ) ).toBeDisabled();
+	fireEvent.click( timeButton( '10:00' ) );
+	expect( lastSlots( setExtensionData ) ).toEqual( [] );
+	await act( async () => release() );
+	await waitFor( () => expect( timeButton( '10:00' ) ).toBeEnabled() );
+	fireEvent.click( timeButton( '10:00' ) );
+	expect( lastSlots( setExtensionData ) ).toEqual( [
+		'2026-11-16T07:00:00Z',
+	] );
+} );
+
+test( 'a_new_order_attempt_clears_the_message_of_the_last_one', async () => {
+	setup();
+	await waitFor( () => timeButton( '10:00' ) );
+	fireEvent.click( timeButton( '10:00' ) );
+	const busy = {
+		code: 'mhmtemzilo_busy',
+		message: 'x',
+		data: { status: 409 },
+	};
+	act( () => notifyLikeWooCommerce( busy ) );
+	expect( await screen.findByRole( 'alert' ) ).toBeInTheDocument();
+	// The next attempt fails for another reason (a declined card): WooCommerce shows that one, ours is over.
+	pressPlaceOrder();
+	await waitFor( () => expect( screen.queryByRole( 'alert' ) ).toBeNull() );
+	act( () => notifyLikeWooCommerce( busy ) );
+	expect( await screen.findByRole( 'alert' ) ).toBeInTheDocument();
+} );
+
 test( 'refresh_event_listener_is_removed_on_unmount', async () => {
 	const added = jest.spyOn( window, 'addEventListener' );
 	const removed = jest.spyOn( window, 'removeEventListener' );
@@ -1252,6 +1291,33 @@ test( 'a_fully_visible_active_day_is_not_moved', async () => {
 		await waitFor( () => timeButton( '11:00' ) );
 		expect( scrollBy ).not.toHaveBeenCalled();
 	} finally {
+		restore();
+	}
+} );
+
+test.each( [
+	[ 'left to right', '', 700 ],
+	[ 'right to left', 'rtl', -700 ],
+] )( 'the_arrows_page_through_the_days: %s', ( name, direction, step ) => {
+	const { scrollBy, restore } = mockStrip(
+		{ left: 0, right: 90 },
+		direction
+	);
+	const width = jest
+		.spyOn( window.Element.prototype, 'clientWidth', 'get' )
+		.mockReturnValue( 700 );
+	try {
+		render( <DayStrip days={ DAYS } activeDay="" onPick={ () => {} } /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Next days' } ) );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Previous days' } )
+		);
+		expect( scrollBy.mock.calls.map( ( c ) => c[ 0 ].left ) ).toEqual( [
+			step,
+			-step,
+		] );
+	} finally {
+		width.mockRestore();
 		restore();
 	}
 } );

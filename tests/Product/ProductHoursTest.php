@@ -392,7 +392,11 @@ class ProductHoursTest extends TemziloTestCase {
 			self::release_wc_log();
 		}
 		$this->assertStringContainsString( '14:00', $this->stored() );
-		$this->assertSame( '', self::notice() );
+		$html = self::notice();
+		$this->assertStringContainsString( 'The bookings of Fixture Danışmanlık could not be compared with the new hours.', $html, '"dışarıda yok" ile "bakılamadı" ayrılır' );
+		$this->assertStringContainsString( 'href="' . esc_url( Menu::listUrl() ) . '"', $html );
+		$this->assertStringNotContainsString( 'callback broke', $html );
+		$this->assertSame( '', self::notice(), 'bir kez' );
 		$this->assertCount( 1, $logger->lines );
 		$this->assertSame( 'error', $logger->lines[0]['level'] );
 		$this->assertSame( 'mhm-temzilo', $logger->lines[0]['context']['source'] );

@@ -183,11 +183,11 @@ class SelfServiceCancelTest extends TemziloTestCase {
 		add_action(
 			'mhmtemzilo_reservation_status',
 			static function () {
-				throw new \LogicException( 'x' );
+				throw new \LogicException( 'mhmtemzilo_reservation_not_found' ); // Depomuzun koduyla aynı yazı: sınıf ayırır, metin değil.
 			}
 		);
 		$this->expectException( \LogicException::class );
-		$this->expectExceptionMessage( 'x' );
+		$this->expectExceptionMessage( 'mhmtemzilo_reservation_not_found' );
 		$this->manage(
 			'POST',
 			$id,

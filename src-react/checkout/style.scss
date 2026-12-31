@@ -148,6 +148,10 @@ $gap: var(--mhmtemzilo-gap, 8px);
 	background: transparent;
 }
 
+[dir="rtl"] .mhmtemzilo-picker__nav svg {
+	transform: scaleX(-1);
+}
+
 .mhmtemzilo-picker__day-list {
 	flex: 1 1 auto;
 	min-width: 0;

@@ -32,6 +32,7 @@ use MhmTemzilo\Reservation\Reservation;
 use MhmTemzilo\Reservation\ReservationRepository;
 use MhmTemzilo\Reservation\SeatPolicy;
 use MhmTemzilo\Reservation\SlotTakenException;
+use MhmTemzilo\Reservation\StaleReservationException;
 use MhmTemzilo\Schedule\ExceptionRepository;
 use MhmTemzilo\Schedule\OwnHours;
 use MhmTemzilo\Schedule\Rules;
@@ -610,7 +611,6 @@ final class RestController {
 	 *
 	 * @param \WP_REST_Request $request İstek.
 	 * @return \WP_REST_Response|\WP_Error
-	 * @throws \LogicException Satırın durumuyla ilgisi olmayan hata (süzgeç).
 	 */
 	public static function reschedule( \WP_REST_Request $request ) {
 		$id = (int) $request['id'];
@@ -630,12 +630,8 @@ final class RestController {
 			$ok     = ReservationRepository::reschedule( $id, $start, (bool) $request['count_change'], (bool) $request['notify'], (int) $request['expect_sequence'], 'admin', null, $repaid );
 		} catch ( SlotTakenException | LockBusyException $e ) {
 			return self::from_exception( $e );
-		} catch ( \LogicException $e ) {
-			// Yalnız kaybolmuş / etkin olmayan satır "bu durumda olmaz" demektir; süzgeç hatası öyle gösterilmez.
-			if ( in_array( $e->getMessage(), array( 'mhmtemzilo_reservation_not_found', 'mhmtemzilo_reservation_not_active' ), true ) ) {
-				return self::invalid_state();
-			}
-			throw $e;
+		} catch ( StaleReservationException $e ) {
+			return self::invalid_state(); // Yalnız kaybolmuş / etkin olmayan satır; süzgeç hatası öyle gösterilmez.
 		}
 		if ( ! $ok ) {
 			return new \WP_Error( 'mhmtemzilo_stale', __( 'This appointment was changed in the meantime. Reload and try again.', 'mhm-temzilo' ), array( 'status' => 409 ) );

@@ -30,14 +30,30 @@ final class CapacityNotice {
 	}
 
 	/**
-	 * Geçerli kullanıcı için uyarıyı işaretler.
+	 * Geçerli kullanıcı için uyarıyı işaretler; aşan saat yoksa AYNI ürünün henüz gösterilmemiş eski uyarısını siler.
 	 *
-	 * @param int $slots Yeni kapasiteyi aşan gelecek saat sayısı.
+	 * @param int $product_id Ürün.
+	 * @param int $slots      Yeni kapasiteyi aşan gelecek saat sayısı.
 	 */
-	public static function flag( int $slots ): void {
+	public static function flag( int $product_id, int $slots ): void {
 		$user = get_current_user_id();
-		if ( $user > 0 && $slots > 0 ) {
-			set_transient( self::KEY_PREFIX . $user, $slots, self::TTL );
+		if ( $user <= 0 ) {
+			return;
+		}
+		if ( $slots > 0 ) {
+			set_transient(
+				self::KEY_PREFIX . $user,
+				array(
+					'product' => $product_id,
+					'slots'   => $slots,
+				),
+				self::TTL
+			);
+			return;
+		}
+		$pending = get_transient( self::KEY_PREFIX . $user );
+		if ( is_array( $pending ) && ( $pending['product'] ?? 0 ) === $product_id ) {
+			delete_transient( self::KEY_PREFIX . $user );
 		}
 	}
 
@@ -53,7 +69,8 @@ final class CapacityNotice {
 		if ( null !== $screen && 'product' !== $screen->post_type ) {
 			return;
 		}
-		$slots = (int) get_transient( self::KEY_PREFIX . $user );
+		$notice = get_transient( self::KEY_PREFIX . $user );
+		$slots  = is_array( $notice ) ? (int) ( $notice['slots'] ?? 0 ) : 0;
 		if ( $slots < 1 ) {
 			return;
 		}
