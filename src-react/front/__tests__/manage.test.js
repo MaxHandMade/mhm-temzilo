@@ -87,9 +87,7 @@ describe( 'manage screen', () => {
 		expect(
 			screen.getByRole( 'button', { name: /17.*closed/ } )
 		).toBeDisabled();
-		expect(
-			screen.getByRole( 'button', { name: /16/ } )
-		).toBeEnabled();
+		expect( screen.getByRole( 'button', { name: /16/ } ) ).toBeEnabled();
 	} );
 
 	it( 'opens a modal dialog with deadline, policy and refund sentence, and traps focus', () => {

@@ -220,8 +220,8 @@ class ExporterTest extends TemziloTestCase {
 	 * @return list<string>
 	 */
 	private function export_as_request( int $request, int $page ): array {
-		$out  = array();
-		$call = static function () use ( &$out, $page ): void {
+		$out         = array();
+		$call        = static function () use ( &$out, $page ): void {
 			$out = array_column( Exporter::export( 'cok@example.test', $page )['data'], 'item_id' );
 		};
 		$_POST['id'] = (string) $request;
