@@ -13,6 +13,7 @@
 namespace MhmTemzilo\Admin;
 
 use MhmTemzilo\Availability\HoursSource;
+use MhmTemzilo\Availability\RestController as AvailabilityRest;
 use MhmTemzilo\Availability\SlotCalculator;
 use MhmTemzilo\Notify\Reminders;
 use MhmTemzilo\Product\BookableProduct;
@@ -239,7 +240,7 @@ final class ImportController {
 					}
 				} finally {
 					if ( $deleted ) {
-						do_action( 'mhmtemzilo_flush_availability' );
+						AvailabilityRest::bump_version();
 					}
 				}
 				if ( $done ) {

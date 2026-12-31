@@ -19,7 +19,7 @@ use MhmTemzilo\Setup\SetupRest;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- yöntem adları sözleşmeyle camelCase (Menu::addSubpage, Task 15/17).
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase, WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- BookableProduct alanları ve yöntem adları sözleşmeyle camelCase (Menu::addSubpage, Task 15/17).
 
 /**
  * Menü kaydı, sayfa iskeleti ve paket yükleme.
@@ -388,9 +388,9 @@ final class Menu {
 			);
 		}
 		if ( 'import' === $bundle ) {
-			$data['services']      = self::importServices();
-			$data['bufferMin']     = Rules::load()->bufferMin;
-			$data['lastImport']    = ImportState::offer();
+			$data['services']   = self::importServices();
+			$data['bufferMin']  = Rules::load()->bufferMin;
+			$data['lastImport'] = ImportState::offer();
 			// Dışa aktarım site dilinde yazar, bu sayfa kullanıcının dilinde açılır: kendi dosyamız site dilinden tanınır.
 			$switched              = switch_to_locale( get_locale() );
 			$data['exportHeaders'] = Csv::headers();

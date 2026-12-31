@@ -3779,15 +3779,15 @@ msgstr "MHM Temzilo: bir hata nedeniyle randevu tekrarlanan denemelere rağmen g
 msgid "The bookings of %s could not be compared with the new hours. Please check them yourself."
 msgstr "%s randevuları yeni saatlerle karşılaştırılamadı. Lütfen kendin kontrol et."
 
-#: src/Admin/ImportController.php:164
+#: src/Admin/ImportController.php:165
 msgid "Too much data in one request."
 msgstr "Tek istekte çok fazla veri var."
 
-#: src/Admin/ImportController.php:271
+#: src/Admin/ImportController.php:272
 msgid "The calendar is busy. Please try again in a moment."
 msgstr "Takvim şu an meşgul. Birazdan yeniden dene."
 
-#: src/Admin/ImportController.php:277
+#: src/Admin/ImportController.php:278
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr "Bu içe aktarma artık güncel değil. Yeniden başlamak için sayfayı yenile; eklenmiş randevular ikinci kez eklenmez."
 

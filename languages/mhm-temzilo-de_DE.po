@@ -3779,15 +3779,15 @@ msgstr "MHM Temzilo: Die Buchung konnte nach mehreren Versuchen wegen eines Fehl
 msgid "The bookings of %s could not be compared with the new hours. Please check them yourself."
 msgstr "Die Buchungen von %s konnten nicht mit den neuen Zeiten verglichen werden. Bitte prüfe sie selbst."
 
-#: src/Admin/ImportController.php:164
+#: src/Admin/ImportController.php:165
 msgid "Too much data in one request."
 msgstr "Zu viele Daten in einer Anfrage."
 
-#: src/Admin/ImportController.php:271
+#: src/Admin/ImportController.php:272
 msgid "The calendar is busy. Please try again in a moment."
 msgstr "Der Kalender ist gerade beschäftigt. Versuche es gleich noch einmal."
 
-#: src/Admin/ImportController.php:277
+#: src/Admin/ImportController.php:278
 msgid "This import is no longer the current one. Reload the page to start again; appointments already added are not added twice."
 msgstr "Dieser Import ist nicht mehr der aktuelle. Lade die Seite neu, um noch einmal zu beginnen; bereits hinzugefügte Termine werden nicht doppelt hinzugefügt."
 

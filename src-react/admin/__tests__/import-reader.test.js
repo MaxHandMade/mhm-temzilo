@@ -555,7 +555,6 @@ describe( 'rows for the server', () => {
 
 describe( 'our own export comes back in every language', () => {
 	const { readFileSync, readdirSync } = require( 'fs' );
-	const { po } = require( 'gettext-parser' );
 	const dir = `${ process.cwd() }/languages/`;
 	const files = readdirSync( dir ).filter( ( f ) => f.endsWith( '.po' ) );
 
@@ -564,10 +563,19 @@ describe( 'our own export comes back in every language', () => {
 	} );
 
 	it.each( files )( '%s', ( file ) => {
-		const { translations } = po.parse( readFileSync( dir + file ) );
-		const t = ( text, context = '' ) => {
-			const found = translations[ context ]?.[ text ]?.msgstr[ 0 ];
-			expect( found ).toBeTruthy();
+		const entries = readFileSync( dir + file, 'utf8' )
+			.split( /\r?\n\r?\n/ )
+			.map( ( entry ) => entry.split( /\r?\n/ ) );
+		const t = ( text ) => {
+			const entry = entries.find(
+				( lines ) =>
+					lines.includes( `msgid "${ text }"` ) &&
+					! lines.some( ( l ) => l.startsWith( 'msgctxt' ) )
+			);
+			const found = entry
+				.find( ( l ) => l.startsWith( 'msgstr "' ) )
+				.slice( 8, -1 );
+			expect( found ).not.toBe( '' );
 			return found;
 		};
 		// The order of Admin\Csv::headers().
