@@ -504,6 +504,19 @@ describe( 'manage screen', () => {
 		);
 	} );
 
+	it( 'says what a guest without a link can still do', () => {
+		const until = ' this appointment until Sun, 14 Dec, 10:00.';
+		const { unmount } = mount( { mode: 'link', actions: [ 'cancel' ] } );
+		expect(
+			screen.getByText( 'You can cancel' + until )
+		).toBeInTheDocument();
+		unmount();
+		mount( { mode: 'link', actions: [ 'cancel', 'reschedule' ] } );
+		expect(
+			screen.getByText( 'You can change or cancel' + until )
+		).toBeInTheDocument();
+	} );
+
 	it( 'drops mhmappt_auth from the address bar on load', () => {
 		window.history.replaceState(
 			{},

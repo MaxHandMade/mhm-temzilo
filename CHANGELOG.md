@@ -16,6 +16,8 @@ were released under an earlier name; their entries describe them as they shipped
 
 ### Fixed
 - In "Change time", days without a free time are shown as closed.
+- A guest who has no changes left is told that the appointment can only be cancelled. Until now the order page still
+  offered to change it.
 - At checkout, old times can no longer be chosen while new ones load, a new "Place order" attempt removes the message
   of the last one, and the day arrows point the right way in right-to-left languages.
 - Raising the capacity of a service removes a warning that no longer applies.

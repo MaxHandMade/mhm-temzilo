@@ -187,6 +187,7 @@ To build the plugin from source, from a clean checkout run:
 * New: import upcoming appointments from a CSV file, from another booking tool or a spreadsheet. Temzilo → Appointments → Import CSV. You see for every row whether it can be added before anything is saved. Nobody gets a confirmation email, and you can undo the import for 30 days.
 * Changed: help links also open the German, Spanish, French, Italian, Dutch, Polish and Brazilian Portuguese documentation. Until now they knew only English and Turkish.
 * Fixed: in "Change time", days without a free time are shown as closed.
+* Fixed: a guest who has no changes left is told that the appointment can only be cancelled. Until now the order page still offered to change it.
 * Fixed: at checkout, old times can no longer be chosen while new ones load, a new "Place order" attempt removes the message of the last one, and the day arrows point the right way in right-to-left languages.
 * Fixed: raising the capacity of a service removes a warning that no longer applies.
 * Fixed: when a booking could not be saved after several attempts because of an error, the order note no longer says that the order was busy.
