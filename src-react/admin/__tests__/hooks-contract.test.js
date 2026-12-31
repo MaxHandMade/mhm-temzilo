@@ -77,6 +77,7 @@ beforeEach( () => {
 	window.mhmTemziloAdmin = {
 		restRoot: 'http://x.test/wp-json/',
 		listUrl: 'http://x.test/wp-admin/admin.php?page=mhm-temzilo',
+		importUrl: 'http://x.test/wp-admin/admin.php?page=mhmtemzilo-import',
 		detailUrl:
 			'http://x.test/wp-admin/admin.php?page=mhmtemzilo-appointment&id=',
 		today: '2026-11-17',

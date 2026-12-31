@@ -361,8 +361,24 @@ final class SlotCalculator {
 	 * @param HoursSource|null   $hours       Birden çok takvim denetleyenin paylaştığı kaynak (null = o gün burada okunur).
 	 */
 	public static function isAdminBookable( int $durationMin, \DateTimeImmutable $startUtc, int $productId, int $calendar, ?HoursSource $hours = null ): bool {
-		return $startUtc->getTimestamp() >= Clock::now()->getTimestamp()
-			&& self::withinOpenHours( $startUtc, $durationMin, ( $hours ?? self::day_source( $startUtc->setTimezone( wp_timezone() ) ) )->for( $productId, $calendar ) );
+		return null === self::adminRefusal( $durationMin, $startUtc, $productId, $calendar, $hours );
+	}
+
+	/**
+	 * `isAdminBookable()` neden hayır der: `past`, `grid`, `closed` ya da `outside` (`OpenHours::refusal`); null = eklenebilir.
+	 *
+	 * @param int                $durationMin Süre (dk).
+	 * @param \DateTimeImmutable $startUtc    Başlangıç.
+	 * @param int                $productId   Ebeveyn ürün.
+	 * @param int                $calendar    Takvim.
+	 * @param HoursSource|null   $hours       Paylaşılan kaynak (null = o gün burada okunur; geçmiş saatte hiç okunmaz).
+	 * @return 'past'|'grid'|'closed'|'outside'|null
+	 */
+	public static function adminRefusal( int $durationMin, \DateTimeImmutable $startUtc, int $productId, int $calendar, ?HoursSource $hours = null ): ?string {
+		if ( $startUtc->getTimestamp() < Clock::now()->getTimestamp() ) {
+			return 'past';
+		}
+		return ( $hours ?? self::day_source( $startUtc->setTimezone( wp_timezone() ) ) )->for( $productId, $calendar )->refusal( $startUtc, $durationMin );
 	}
 
 	/**

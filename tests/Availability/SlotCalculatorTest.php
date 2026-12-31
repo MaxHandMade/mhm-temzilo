@@ -416,6 +416,29 @@ class SlotCalculatorTest extends TemziloTestCase {
 		}
 	}
 
+	/** Ret nedeni ile evet/hayır yanıtı aynı karardır: neden yoksa eklenebilir, varsa eklenemez. */
+	public function test_admin_refusal_names_the_rule(): void {
+		Clock::freeze( new \DateTimeImmutable( '2026-11-16T06:00:00Z' ) );
+		ExceptionRepository::add(
+			array(
+				'date' => '2026-11-18',
+				'type' => 'closed',
+			)
+		);
+		$tz = wp_timezone();
+		foreach ( array(
+			'2026-11-17 10:00' => null,
+			'2026-11-13 10:00' => 'past',
+			'2026-11-17 10:07' => 'grid',
+			'2026-11-18 10:00' => 'closed',
+			'2026-11-17 03:00' => 'outside',
+		) as $local => $reason ) {
+			$start = new \DateTimeImmutable( $local, $tz );
+			$this->assertSame( $reason, SlotCalculator::adminRefusal( 30, $start, 0, Calendars::DEFAULT_ID ), $local );
+			$this->assertSame( null === $reason, SlotCalculator::isAdminBookable( 30, $start, 0, Calendars::DEFAULT_ID ), $local );
+		}
+	}
+
 	public function test_offset_timezone_equals_named(): void {
 		ExceptionRepository::add(
 			array(

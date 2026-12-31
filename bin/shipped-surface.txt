@@ -7,6 +7,10 @@ build/admin/detail-rtl.css
 build/admin/detail.asset.php
 build/admin/detail.css
 build/admin/detail.js
+build/admin/import-rtl.css
+build/admin/import.asset.php
+build/admin/import.css
+build/admin/import.js
 build/admin/product-hours-rtl.css
 build/admin/product-hours.asset.php
 build/admin/product-hours.css
@@ -35,6 +39,7 @@ build/front/style-manage-rtl.css
 build/front/style-manage.css
 composer.json
 includes/functions.php
+languages/mhm-temzilo-de_DE-013e20fd5bd13ff02384fa284ffda529.json
 languages/mhm-temzilo-de_DE-08496eb1ca594c9da81c72dcf59bf547.json
 languages/mhm-temzilo-de_DE-088b67b9fe97090572b82cbe50e3ef3c.json
 languages/mhm-temzilo-de_DE-11e9232471e39e67e4add93625ae1d3f.json
@@ -47,6 +52,7 @@ languages/mhm-temzilo-de_DE-e2e5d33df6318098fb737ce0e34943af.json
 languages/mhm-temzilo-de_DE.l10n.php
 languages/mhm-temzilo-de_DE.mo
 languages/mhm-temzilo-de_DE.po
+languages/mhm-temzilo-es_ES-013e20fd5bd13ff02384fa284ffda529.json
 languages/mhm-temzilo-es_ES-08496eb1ca594c9da81c72dcf59bf547.json
 languages/mhm-temzilo-es_ES-088b67b9fe97090572b82cbe50e3ef3c.json
 languages/mhm-temzilo-es_ES-11e9232471e39e67e4add93625ae1d3f.json
@@ -59,6 +65,7 @@ languages/mhm-temzilo-es_ES-e2e5d33df6318098fb737ce0e34943af.json
 languages/mhm-temzilo-es_ES.l10n.php
 languages/mhm-temzilo-es_ES.mo
 languages/mhm-temzilo-es_ES.po
+languages/mhm-temzilo-fr_FR-013e20fd5bd13ff02384fa284ffda529.json
 languages/mhm-temzilo-fr_FR-08496eb1ca594c9da81c72dcf59bf547.json
 languages/mhm-temzilo-fr_FR-088b67b9fe97090572b82cbe50e3ef3c.json
 languages/mhm-temzilo-fr_FR-11e9232471e39e67e4add93625ae1d3f.json
@@ -71,6 +78,7 @@ languages/mhm-temzilo-fr_FR-e2e5d33df6318098fb737ce0e34943af.json
 languages/mhm-temzilo-fr_FR.l10n.php
 languages/mhm-temzilo-fr_FR.mo
 languages/mhm-temzilo-fr_FR.po
+languages/mhm-temzilo-it_IT-013e20fd5bd13ff02384fa284ffda529.json
 languages/mhm-temzilo-it_IT-08496eb1ca594c9da81c72dcf59bf547.json
 languages/mhm-temzilo-it_IT-088b67b9fe97090572b82cbe50e3ef3c.json
 languages/mhm-temzilo-it_IT-11e9232471e39e67e4add93625ae1d3f.json
@@ -83,6 +91,7 @@ languages/mhm-temzilo-it_IT-e2e5d33df6318098fb737ce0e34943af.json
 languages/mhm-temzilo-it_IT.l10n.php
 languages/mhm-temzilo-it_IT.mo
 languages/mhm-temzilo-it_IT.po
+languages/mhm-temzilo-nl_NL-013e20fd5bd13ff02384fa284ffda529.json
 languages/mhm-temzilo-nl_NL-08496eb1ca594c9da81c72dcf59bf547.json
 languages/mhm-temzilo-nl_NL-088b67b9fe97090572b82cbe50e3ef3c.json
 languages/mhm-temzilo-nl_NL-11e9232471e39e67e4add93625ae1d3f.json
@@ -95,6 +104,7 @@ languages/mhm-temzilo-nl_NL-e2e5d33df6318098fb737ce0e34943af.json
 languages/mhm-temzilo-nl_NL.l10n.php
 languages/mhm-temzilo-nl_NL.mo
 languages/mhm-temzilo-nl_NL.po
+languages/mhm-temzilo-pl_PL-013e20fd5bd13ff02384fa284ffda529.json
 languages/mhm-temzilo-pl_PL-08496eb1ca594c9da81c72dcf59bf547.json
 languages/mhm-temzilo-pl_PL-088b67b9fe97090572b82cbe50e3ef3c.json
 languages/mhm-temzilo-pl_PL-11e9232471e39e67e4add93625ae1d3f.json
@@ -107,6 +117,7 @@ languages/mhm-temzilo-pl_PL-e2e5d33df6318098fb737ce0e34943af.json
 languages/mhm-temzilo-pl_PL.l10n.php
 languages/mhm-temzilo-pl_PL.mo
 languages/mhm-temzilo-pl_PL.po
+languages/mhm-temzilo-pt_BR-013e20fd5bd13ff02384fa284ffda529.json
 languages/mhm-temzilo-pt_BR-08496eb1ca594c9da81c72dcf59bf547.json
 languages/mhm-temzilo-pt_BR-088b67b9fe97090572b82cbe50e3ef3c.json
 languages/mhm-temzilo-pt_BR-11e9232471e39e67e4add93625ae1d3f.json
@@ -119,6 +130,7 @@ languages/mhm-temzilo-pt_BR-e2e5d33df6318098fb737ce0e34943af.json
 languages/mhm-temzilo-pt_BR.l10n.php
 languages/mhm-temzilo-pt_BR.mo
 languages/mhm-temzilo-pt_BR.po
+languages/mhm-temzilo-tr_TR-013e20fd5bd13ff02384fa284ffda529.json
 languages/mhm-temzilo-tr_TR-08496eb1ca594c9da81c72dcf59bf547.json
 languages/mhm-temzilo-tr_TR-088b67b9fe97090572b82cbe50e3ef3c.json
 languages/mhm-temzilo-tr_TR-11e9232471e39e67e4add93625ae1d3f.json
@@ -135,6 +147,9 @@ languages/mhm-temzilo.pot
 mhm-temzilo.php
 readme.txt
 src/Admin/Csv.php
+src/Admin/ImportController.php
+src/Admin/ImportState.php
+src/Admin/ManualBooking.php
 src/Admin/Menu.php
 src/Admin/RestController.php
 src/Availability/BusyTimes.php
@@ -187,6 +202,7 @@ src/Reservation/Appointments.php
 src/Reservation/Breaks.php
 src/Reservation/Capacity.php
 src/Reservation/ChangesUsedException.php
+src/Reservation/DuplicateException.php
 src/Reservation/EventLog.php
 src/Reservation/HoldQuotaException.php
 src/Reservation/LockBusyException.php

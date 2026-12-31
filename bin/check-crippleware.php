@@ -8,6 +8,7 @@
  *  - `quota`: Temzilo'nun kötüye kullanım önleme sınırı. Müşteri başına ödenmemiş bekleyen tutma (hold) sayısını
  *    sınırlar (güvenlik), her sürümde aynıdır, hiçbir yerde yükseltmeye bağlanmaz (Karar R2). Yalnız aşağıdaki
  *    kimlikler ve dosyalar muaftır; başka bir dosyada ya da başka bir `quota` kimliğinde kapı yine başarısız olur.
+ *  - `quotation mark`: CSV okuyucusunun kapanmamış tırnak iletisi; yalnız o dosyada, yalnız bu iki kelime.
  *
  * @package MhmTemzilo
  */
@@ -32,9 +33,11 @@ $exemptions = array(
 	'src/Reservation/HoldQuotaException.php'      => array( 'HoldQuotaException', 'mhmtemzilo_hold_quota' ),
 	'src/Reservation/ReservationRepository.php'   => array( 'HoldQuotaException', 'HOLD_QUOTA', 'mhmtemzilo_hold_quota' ),
 	'src/Admin/RestController.php'                => array( 'HoldQuotaException', 'mhmtemzilo_hold_quota' ),
+	'src/Admin/ManualBooking.php'                 => array( 'HoldQuotaException' ),
 	'src/Checkout/CheckoutFlow.php'               => array( 'HoldQuotaException', 'mhmtemzilo_hold_quota' ),
 	'src-react/checkout/api.js'                   => array( 'mhmtemzilo_hold_quota' ),
 	'src-react/checkout/Picker.js'                => array( 'mhmtemzilo_hold_quota' ),
+	'src-react/admin/import/texts.js'             => array( 'quotation mark' ),
 );
 
 $files = array();

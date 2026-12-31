@@ -65,3 +65,23 @@ test( 'history_labels_customer_actions', async () => {
 		2
 	);
 } );
+
+test( 'an_imported_appointment_does_not_claim_a_confirmation', async () => {
+	apiFetch.mockImplementation( () =>
+		Promise.resolve( {
+			...detail,
+			events: [
+				{
+					type: 'mailed_confirmed',
+					actor: 'system',
+					data: { sequence: 0, quiet: true },
+					created_at: '2026-11-09T18:41:00Z',
+				},
+			],
+		} )
+	);
+	render( <App id={ 7 } /> );
+	const history = await screen.findByRole( 'list', { name: 'History' } );
+	expect( history ).toHaveTextContent( 'no confirmation email sent' );
+	expect( history ).not.toHaveTextContent( 'Confirmation handled' );
+} );

@@ -31,13 +31,15 @@ never booked by more customers than the product allows (one by default).
 * Change or cancel by yourself (when the shop allows it): on the order page, a logged-in customer can move a confirmed
   appointment to another free time or cancel it, within the shop's rules. A guest asks for a one-time link by email
   ("Send me a link", valid for 30 minutes).
-* Short questions at checkout (for example "Any allergies?"). The answers are saved with the booking and
-  shown on the appointment card and in the emails.
+* Short questions at checkout (for example "Any allergies?"). The answers are shown on the
+  appointment card and in the emails.
 
 = For the shop =
 
 * Appointments list with Today / Upcoming / Past / Cancelled tabs, payment badges and CSV export that opens correctly in
-  Excel with Turkish settings (UTF-8 BOM, `;` separator, formula-safe cells).
+  Excel with Turkish settings (formula-safe cells).
+* CSV import: bring your upcoming appointments from another booking tool. Every row is checked before anything is added,
+  and the import can be undone.
 * Appointment detail: change the time (the new time is locked before the old one is released), cancel, mark completed or
   no-show, extend a bank-transfer payment window, full history.
 * Add appointments by hand (phone or walk-in bookings).
@@ -48,12 +50,10 @@ never booked by more customers than the product allows (one by default).
 * Own working hours per service: general hours or its own week. Closed days still apply to it, extra opening hours do not.
 * Per-product settings on the product's Temzilo tab: slot length, minimum and maximum number of slots, per-slot or fixed
   pricing, location, policy text.
-* Customer self-service rules: let customers change the time or cancel on their own, set how many hours before the
-  appointment this stops and how many changes one booking may have, and override the rules per product. Off by default.
-  You get an email when a customer changes or cancels.
-* Booking questions per product: up to 10 simple questions (short text, long text, choice, checkbox), each optional or
-  required. Answers appear in the shop and customer emails, the appointment detail, the order box, the appointment card
-  and the CSV export.
+* Customer self-service (off by default): let customers change the time or cancel, up to how many hours before and how
+  many times, with other rules per product. You get an email each time.
+* Booking questions per product: up to 10 questions (short text, long text, choice, checkbox), each optional or
+  required. Answers appear in the emails, the appointment detail, the order, the appointment card and the CSV export.
 * Capacity per product: how many customers can book the same time, from 1 to 50 (default 1). With more than one seat the
   time picker shows the seats left and the Appointments list shows booked and total seats. Lowering the capacity never
   cancels existing bookings.
