@@ -167,7 +167,7 @@ msgstr "Temzilo"
 msgid "Appointments"
 msgstr "Randevular"
 
-#: src/Admin/Menu.php:536
+#: src/Admin/Menu.php:538
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/schedule.js:8
@@ -176,7 +176,7 @@ msgstr "Randevular"
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
-#: src/Admin/Menu.php:538
+#: src/Admin/Menu.php:540
 msgid "This screen needs JavaScript."
 msgstr "Bu ekran için JavaScript gerekir."
 
@@ -4327,10 +4327,10 @@ msgctxt "import step"
 msgid "Result"
 msgstr "Sonuç"
 
-#: build/admin/import.js:9
-msgid "Once you add these appointments, your last import can no longer be undone."
-msgstr "Bu randevuları eklediğinde son içe aktarmanı artık geri alamazsın."
-
 #: build/front/manage.js:9
 msgid "We will email a secure link to the address on this order."
 msgstr "Bu siparişteki adrese e-postayla güvenli bir bağlantı göndereceğiz."
+
+#: build/admin/import.js:9
+msgid "Once you add these appointments, the last import can no longer be undone."
+msgstr "Bu randevuları eklediğinde son içe aktarma artık geri alınamaz."

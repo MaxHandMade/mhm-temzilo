@@ -188,7 +188,7 @@ msgstr "Setup"
 msgid "Appointments"
 msgstr "Afspraken"
 
-#: src/Admin/Menu.php:536
+#: src/Admin/Menu.php:538
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/schedule.js:8
@@ -197,7 +197,7 @@ msgstr "Afspraken"
 msgid "Loading…"
 msgstr "Aan het laden…"
 
-#: src/Admin/Menu.php:538
+#: src/Admin/Menu.php:540
 msgid "This screen needs JavaScript."
 msgstr "Voor dit scherm is JavaScript nodig."
 
@@ -4327,10 +4327,10 @@ msgstr "Stappen"
 msgid "There is no bookable service yet. Add one first; then the appointments of the file can be matched to it."
 msgstr "Er is nog geen boekbare dienst. Voeg er eerst een toe; daarna kunnen de afspraken uit het bestand eraan worden gekoppeld."
 
-#: build/admin/import.js:9
-msgid "Once you add these appointments, your last import can no longer be undone."
-msgstr "Zodra je deze afspraken toevoegt, kan je laatste import niet meer ongedaan worden gemaakt."
-
 #: build/front/manage.js:9
 msgid "We will email a secure link to the address on this order."
 msgstr "We mailen een beveiligde link naar het adres van deze bestelling."
+
+#: build/admin/import.js:9
+msgid "Once you add these appointments, the last import can no longer be undone."
+msgstr "Zodra je deze afspraken toevoegt, kan de laatste import niet meer ongedaan worden gemaakt."

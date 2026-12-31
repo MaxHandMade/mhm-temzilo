@@ -266,7 +266,7 @@ final class ReservationRepository {
 				}
 				// Tek ifade, koşulu içinde: wpdb kopan bağlantıda ifadeyi işlemin ve kilidin dışında yineler; o zaman da üç tablo
 				// birlikte gider ve araya giren değişiklik satırı korur.
-				$ok = $wpdb->query( $wpdb->prepare( "DELETE r, o, e FROM %i r LEFT JOIN %i o ON o.reservation_id = r.id LEFT JOIN %i e ON e.reservation_id = r.id WHERE r.id = %d AND r.status = 'confirmed' AND r.sequence = 0 AND r.order_id IS NULL", Schema::table( 'reservations' ), Schema::table( 'occupancy' ), Schema::table( 'events' ), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi tablolarımıza yazma; WordPress API'si yok.
+				$ok = $wpdb->query( $wpdb->prepare( "DELETE r, o, e FROM %i r LEFT JOIN %i o ON o.reservation_id = r.id LEFT JOIN %i e ON e.reservation_id = r.id WHERE r.id = %d AND r.status = 'confirmed' AND r.sequence = 0 AND r.order_id IS NULL AND r.starts_at > %s", Schema::table( 'reservations' ), Schema::table( 'occupancy' ), Schema::table( 'events' ), $id, Clock::now()->format( self::FMT ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kendi tablolarımıza yazma; WordPress API'si yok.
 				self::guard( $ok );
 				return 0 < (int) $ok;
 			},
@@ -1154,7 +1154,8 @@ final class ReservationRepository {
 					$criteria['sequence'] = $r->sequence;
 					$data['sequence']     = $r->sequence + ( $bumpSequence ? 1 : 0 );
 				}
-				foreach ( EventLog::strict( $id ) as $e ) {
+				// `strict()` değil: okuma hatasında olağan e-postanın hiç gitmemesi, nadir bir yinelemeden kötüdür.
+				foreach ( EventLog::for( $id ) as $e ) {
 					if ( $e['type'] === $type && array_intersect_key( $e['data'], $criteria ) == $criteria ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- JSON'dan çözülen dizi: anahtar sırası/sayı türü değil içerik karşılaştırılır.
 						return null;
 					}

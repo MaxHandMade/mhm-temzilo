@@ -288,6 +288,7 @@ class MenuTest extends TemziloTestCase {
 		$this->assertSame( array( 'confirmed', 'cancelled', 'expired', 'no_show', 'completed' ), array_keys( $data['statusLabels'] ) );
 		$this->assertSame( get_locale(), $data['siteLocale'] );
 		$this->assertNull( $data['lastImport'] );
+		$this->assertFalse( $data['replacesImport'] );
 		$this->assertIsInt( $data['bufferMin'] );
 		$this->assertArrayNotHasKey( 'services', Menu::pageData( 'appointments' ) );
 	}

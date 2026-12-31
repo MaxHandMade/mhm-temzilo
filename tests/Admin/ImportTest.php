@@ -541,17 +541,36 @@ class ImportTest extends TemziloTestCase {
 		$this->assertCount( 1, $this->sent, 'yalnız elle eklenenin mağaza bildirimi' );
 	}
 
-	/** Geri alma tek ifadedir ve koşulunu kendi taşır: araya giren değişiklik satırı da doluluğu da korur. */
-	public function test_undo_is_one_statement_that_checks_the_row_again(): void {
+	/**
+	 * Okumayla silme arasına giren değişiklikler.
+	 *
+	 * @return array<string,array{array<string,mixed>}>
+	 */
+	public static function late_changes(): array {
+		return array(
+			'taşındı'  => array( array( 'sequence' => 1 ) ),
+			'iptal'    => array( array( 'status' => 'cancelled' ) ),
+			'başladı'  => array( array( 'starts_at' => '2026-01-01 08:00:00' ) ),
+			'siparişe' => array( array( 'order_id' => 5 ) ),
+		);
+	}
+
+	/**
+	 * Geri alma tek ifadedir ve koşulunu kendi taşır: araya giren değişiklik satırı da doluluğu da korur.
+	 *
+	 * @dataProvider late_changes
+	 * @param array<string,mixed> $change Değişen sütun.
+	 */
+	public function test_undo_is_one_statement_that_checks_the_row_again( array $change ): void {
 		global $wpdb;
 		$import  = $this->start();
 		$id      = $this->send( array( $this->row( 2, '2026-11-18T10:30' ) ), $import )->get_data()['rows'][0]['id'];
 		$deletes = array();
-		$race    = static function ( string $q ) use ( &$deletes, &$race, $id, $wpdb ): string {
+		$race    = static function ( string $q ) use ( &$deletes, &$race, $id, $wpdb, $change ): string {
 			if ( str_starts_with( $q, 'DELETE' ) && str_contains( $q, Schema::table( 'occupancy' ) ) ) {
 				$deletes[] = $q;
 				remove_filter( 'query', $race );
-				$wpdb->update( Schema::table( 'reservations' ), array( 'sequence' => 1 ), array( 'id' => $id ) );
+				$wpdb->update( Schema::table( 'reservations' ), $change, array( 'id' => $id ) );
 				add_filter( 'query', $race );
 			}
 			return $q;
@@ -570,14 +589,17 @@ class ImportTest extends TemziloTestCase {
 	public function test_undo_is_offered_for_thirty_days_to_the_same_user(): void {
 		$import = $this->start();
 		$this->assertNull( ImportState::offer(), 'hiç satır yazılmadı' );
+		$this->assertFalse( ImportState::replaces() );
 		$this->send( array( $this->row( 2, '2026-11-17T10:00' ) ), $import );
 		$offer = ImportState::offer();
 		$this->assertSame( array( $import, 1 ), array( $offer['id'], $offer['count'] ) );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$this->assertNull( ImportState::offer() );
+		$this->assertTrue( ImportState::replaces(), 'başka yöneticininki de uyarı ister' );
 		wp_set_current_user( $this->admin );
 		Clock::freeze( new \DateTimeImmutable( '2026-12-17T06:00:00Z' ) );
 		$this->assertNull( ImportState::offer() );
+		$this->assertFalse( ImportState::replaces() );
 		$this->assertSame( 409, $this->undo( $import )->get_status() );
 	}
 

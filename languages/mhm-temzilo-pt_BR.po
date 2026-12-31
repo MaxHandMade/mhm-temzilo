@@ -188,7 +188,7 @@ msgstr "Configurar"
 msgid "Appointments"
 msgstr "Agendamentos"
 
-#: src/Admin/Menu.php:536
+#: src/Admin/Menu.php:538
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/schedule.js:8
@@ -197,7 +197,7 @@ msgstr "Agendamentos"
 msgid "Loading…"
 msgstr "Carregando…"
 
-#: src/Admin/Menu.php:538
+#: src/Admin/Menu.php:540
 msgid "This screen needs JavaScript."
 msgstr "Esta tela precisa de JavaScript."
 
@@ -4327,10 +4327,10 @@ msgstr "Etapas"
 msgid "There is no bookable service yet. Add one first; then the appointments of the file can be matched to it."
 msgstr "Ainda não há serviço agendável. Adicione um primeiro; depois os agendamentos do arquivo poderão ser associados a ele."
 
-#: build/admin/import.js:9
-msgid "Once you add these appointments, your last import can no longer be undone."
-msgstr "Assim que você adicionar estes agendamentos, sua última importação não poderá mais ser desfeita."
-
 #: build/front/manage.js:9
 msgid "We will email a secure link to the address on this order."
 msgstr "Enviaremos por e-mail um link seguro para o endereço deste pedido."
+
+#: build/admin/import.js:9
+msgid "Once you add these appointments, the last import can no longer be undone."
+msgstr "Assim que você adicionar estes agendamentos, a última importação não poderá mais ser desfeita."

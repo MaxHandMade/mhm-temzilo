@@ -105,7 +105,7 @@ final class EventLog {
 	}
 
 	/**
-	 * `for()`; geçmiş okunamadıysa boş liste değil hata ("hiç olay yok" kararı yanlış e-posta ya da yanlış silme demektir).
+	 * `for()`; geçmiş okunamadıysa boş liste değil hata ("hiç olay yok" kararı geri almada yanlış karar demektir).
 	 *
 	 * @param int $reservationId Rezervasyon.
 	 * @return list<array{id:int,reservation_id:int,type:string,actor:string,data:array<string,mixed>,created_at:string}>

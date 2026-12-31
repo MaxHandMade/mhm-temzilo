@@ -352,7 +352,7 @@ export default function App() {
 				services={ services }
 				clash={ clashes( items, services, data.bufferMin || 0 ) }
 				error={ error }
-				replaces={ !! last && ! undone }
+				replaces={ !! data.replacesImport && ! undone }
 				notify={ notify }
 				onNotify={ setNotify }
 				onBack={ () => {

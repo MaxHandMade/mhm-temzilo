@@ -402,6 +402,8 @@ final class Menu {
 			$data['services']   = self::importServices();
 			$data['bufferMin']  = Rules::load()->bufferMin;
 			$data['lastImport'] = ImportState::offer();
+
+			$data['replacesImport'] = ImportState::replaces();
 			// Dışa aktarım site dilinde yazar, bu sayfa kullanıcının dilinde açılır: kendi dosyamız site dilinden tanınır.
 			$data['siteLocale'] = get_locale();
 			$labels             = array();

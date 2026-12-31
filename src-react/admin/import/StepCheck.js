@@ -223,7 +223,7 @@ export default function StepCheck( {
 			{ adding > 0 && replaces && (
 				<p>
 					{ __(
-						'Once you add these appointments, your last import can no longer be undone.',
+						'Once you add these appointments, the last import can no longer be undone.',
 						'mhm-temzilo'
 					) }
 				</p>

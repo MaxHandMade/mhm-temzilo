@@ -375,7 +375,7 @@ test( 'the_last_import_can_be_undone_from_the_first_step', async () => {
 } );
 
 test( 'the_check_says_when_the_last_import_is_replaced', async () => {
-	const WARNING = /your last import can no longer be undone/;
+	const WARNING = /the last import can no longer be undone/;
 	const check = async () => {
 		choose( HEAD + '2027-01-05;10:00;Cut;Elif;;;\n' );
 		await screen.findByRole( 'button', { name: 'Check the rows' } );
@@ -383,6 +383,7 @@ test( 'the_check_says_when_the_last_import_is_replaced', async () => {
 		await screen.findByText( '1 of 1 rows will be added.' );
 	};
 	window.mhmTemziloAdmin.lastImport = { id: ID, at: 1, count: 1 };
+	window.mhmTemziloAdmin.replacesImport = true;
 	handlers[ `DELETE /import/${ ID }` ] = () => ( {
 		deleted: 1,
 		kept: 0,

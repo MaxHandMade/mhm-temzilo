@@ -188,7 +188,7 @@ msgstr "Configuration"
 msgid "Appointments"
 msgstr "Rendez-vous"
 
-#: src/Admin/Menu.php:536
+#: src/Admin/Menu.php:538
 #: build/admin/appointments.js:8
 #: build/admin/detail.js:12
 #: build/admin/schedule.js:8
@@ -197,7 +197,7 @@ msgstr "Rendez-vous"
 msgid "Loading…"
 msgstr "Chargement…"
 
-#: src/Admin/Menu.php:538
+#: src/Admin/Menu.php:540
 msgid "This screen needs JavaScript."
 msgstr "Cet écran nécessite JavaScript."
 
@@ -4327,10 +4327,10 @@ msgstr "Étapes"
 msgid "There is no bookable service yet. Add one first; then the appointments of the file can be matched to it."
 msgstr "Il n’y a pas encore de service réservable. Ajoutez-en d’abord un ; les rendez-vous du fichier pourront ensuite y être associés."
 
-#: build/admin/import.js:9
-msgid "Once you add these appointments, your last import can no longer be undone."
-msgstr "Dès que vous ajoutez ces rendez-vous, votre dernière importation ne peut plus être annulée."
-
 #: build/front/manage.js:9
 msgid "We will email a secure link to the address on this order."
 msgstr "Nous vous enverrons par e-mail un lien sécurisé à l’adresse de cette commande."
+
+#: build/admin/import.js:9
+msgid "Once you add these appointments, the last import can no longer be undone."
+msgstr "Dès que vous ajoutez ces rendez-vous, la dernière importation ne peut plus être annulée."
