@@ -33,6 +33,13 @@ class EmailsTest extends TemziloTestCase {
 
 	private const ADMIN = 'admin@example.org';
 
+	/**
+	 * `break_cancel_mark()`'ın bozduğu sorgu sayısı.
+	 *
+	 * @var int
+	 */
+	private int $broken_marks = 0;
+
 	public function set_up(): void {
 		parent::set_up();
 		$this->set_up_checkout();
@@ -577,6 +584,129 @@ class EmailsTest extends TemziloTestCase {
 		}
 		PaymentListener::onFullyRefunded( $oid );
 		$this->assertCount( 1, $this->sent_of( 'mhmappt_customer_cancelled' ), 'yinelenen iade yeniden göndermez' );
+	}
+
+	/**
+	 * Bir rezervasyonun `mailed_cancelled` işaretini yazan sorguyu bozar.
+	 *
+	 * @param int $id    Rezervasyon.
+	 * @param int $times Kaç kez bozulsun.
+	 * @return \Closure Süzgeç (çağıran kaldırır); bozma sayısı `$broken_marks`'ta.
+	 */
+	private function break_cancel_mark( int $id, int $times ): \Closure {
+		$this->broken_marks = 0;
+
+		$break = function ( $sql ) use ( $id, $times ) {
+			if ( $this->broken_marks < $times && preg_match( '/^\s*INSERT INTO\s+\S*mhmappt_events\b.*VALUES \(' . $id . ", 'mailed_cancelled'/s", (string) $sql ) ) {
+				++$this->broken_marks;
+				return 'INSERT INTO mhmappt_no_such_table VALUES (1)';
+			}
+			return $sql;
+		};
+		add_filter( 'query', $break );
+		return $break;
+	}
+
+	/**
+	 * Gönderilen iptal e-postalarında her rezervasyonun kaç kez yer aldığı (`.ics` UID'inden).
+	 *
+	 * @param list<int> $ids Rezervasyonlar.
+	 * @return array<int,int>
+	 */
+	private function cancel_counts( array $ids ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		$all = '';
+		foreach ( $this->sent_of( 'mhmappt_customer_cancelled' ) as $mail ) {
+			$all .= implode( '', $mail['ics'] );
+		}
+		$counts = array();
+		foreach ( $ids as $id ) {
+			$counts[ $id ] = substr_count( $all, 'UID:' . $this->row( $id )->token . '@' );
+		}
+		return $counts;
+	}
+
+	/**
+	 * Çok satırlı iptalde bir satırın işareti geçici bir veritabanı hatasıyla yazılamazsa: daha önce işaretlenen satırlar
+	 * e-postasız kalmaz, hata veren satır kendi olayında yeniden denenir; her randevu tam bir kez bildirilir.
+	 *
+	 * @dataProvider provide_row_positions
+	 * @param int $broken Hata veren satırın sırası.
+	 */
+	public function test_cancel_mail_survives_a_passing_db_error_on_one_row( int $broken ): void {
+		[ $oid, $ids ] = $this->booked_order( TestCardGateway::ID, 'confirmed', 'paid', null, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z', '2026-11-17T08:00:00Z' ) );
+		$this->sent    = array();
+		$break         = $this->break_cancel_mark( $ids[ $broken ], 1 );
+		$this->order( $oid )->update_status( 'cancelled' );
+		remove_filter( 'query', $break );
+
+		$this->assertSame( 1, $this->broken_marks, 'kurgu: hata gerçekten oluştu' );
+		$this->assertSame( array_fill_keys( $ids, 1 ), $this->cancel_counts( $ids ), 'her randevu tam bir kez bildirilir' );
+	}
+
+	/**
+	 * Hata veren satırın siparişteki sırası.
+	 *
+	 * @return array<string,array{int}>
+	 */
+	public static function provide_row_positions(): array {
+		return array(
+			'ilk'  => array( 0 ),
+			'orta' => array( 1 ),
+			'son'  => array( 2 ),
+		);
+	}
+
+	/**
+	 * Hata kalıcıysa yalnız o satır bildirilemez (günlüğe yazılır); ötekilerin e-postası yine gider, bir kez.
+	 */
+	public function test_cancel_mail_reports_the_other_rows_when_one_row_keeps_failing(): void {
+		[ $oid, $ids ] = $this->booked_order( TestCardGateway::ID, 'confirmed', 'paid', null, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z', '2026-11-17T08:00:00Z' ) );
+		$this->sent    = array();
+		$break         = $this->break_cancel_mark( $ids[1], PHP_INT_MAX );
+		$logger        = self::capture_wc_log();
+		try {
+			$this->order( $oid )->update_status( 'cancelled' );
+		} finally {
+			self::release_wc_log();
+			remove_filter( 'query', $break );
+		}
+
+		$this->assertGreaterThan( 0, $this->broken_marks, 'kurgu: hata gerçekten oluştu' );
+		$this->assertSame(
+			array(
+				$ids[0] => 1,
+				$ids[1] => 0,
+				$ids[2] => 1,
+			),
+			$this->cancel_counts( $ids )
+		);
+		$this->assertStringContainsString( 'temzilo notify cancelled #' . $ids[1], implode( "\n", array_column( $logger->lines, 'message' ) ) );
+		$this->assertSame( 'cancelled', $this->row( $ids[1] )->status, 'iptalin kendisi etkilenmez' );
+	}
+
+	/**
+	 * Sipariş bir an okunamazsa satırlar "bildirildi" diye işaretlenip e-postasız kalmaz: sonraki satırın olayı hepsini
+	 * tek e-postada bildirir.
+	 */
+	public function test_cancel_mail_survives_a_passing_error_while_loading_the_order(): void {
+		[ $oid, $ids ] = $this->booked_order( TestCardGateway::ID, 'confirmed', 'paid', null, array( '2026-11-17T07:00:00Z', '2026-11-17T07:30:00Z', '2026-11-17T08:00:00Z' ) );
+		$this->sent    = array();
+		$thrown        = 0;
+		$break         = static function ( $name ) use ( &$thrown ) {
+			$callers = array_column( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS ), 'function' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- yalnız iptal e-postasının sipariş okuması bozulur.
+			if ( 0 === $thrown && in_array( 'orderOf', $callers, true ) ) {
+				++$thrown;
+				throw new \Error( 'sipariş okunamadı' );
+			}
+			return $name;
+		};
+		add_filter( 'woocommerce_order_class', $break );
+		$this->order( $oid )->update_status( 'cancelled' );
+		remove_filter( 'woocommerce_order_class', $break );
+
+		$this->assertSame( 1, $thrown, 'kurgu: hata gerçekten oluştu' );
+		$this->assertSame( array_fill_keys( $ids, 1 ), $this->cancel_counts( $ids ) );
+		$this->assertCount( 1, $this->sent_of( 'mhmappt_customer_cancelled' ), 'tek toplu e-posta' );
 	}
 
 	/**

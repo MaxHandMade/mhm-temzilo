@@ -337,18 +337,26 @@ final class Emails {
 				}
 			}
 		}
-		$rows = array();
+		$order = self::orderOf( $r ); // İşaretlerden ÖNCE: okuma hata verirse hiçbir satır işaretli ama e-postasız kalmaz.
+		$rows  = array();
 		foreach ( $candidates as $row ) {
 			// İptal `.ics`'i yeni bir sürümdür (§15.11, I1): `cancelled` geçişi sequence'i iptal işleminde zaten artırdı
 			// (bildirimden bağımsız, Codex final 4); havale son tarihi (`expired`) ise işaretle aynı işlemde artırır. İşaret
 			// döngü başına: CANCEL → reclaim (sequence++) → REQUEST → yeniden iptal kendi CANCEL'ını alır; aynı döngüde
 			// yineleme bastırılır.
-			$locked = ReservationRepository::recordOnce( $row->id, 'mailed_cancelled', array(), array( 'expect_status' => array( $r->status ) ), null, 'cancelled' !== $r->status, true );
+			try {
+				$locked = ReservationRepository::recordOnce( $row->id, 'mailed_cancelled', array(), array( 'expect_status' => array( $r->status ) ), null, 'cancelled' !== $r->status, true );
+			} catch ( \Throwable $e ) {
+				// Hata e-postayı düşürmez: önceki satırların işareti yazıldı, e-postaları şimdi gitmezse bir daha gitmez.
+				// Kalan satırlar burada beklenmez (kilitli satır başına süre birikir): her biri kendi olayında ilk sırada denenir.
+				self::log( 'cancelled', $row->id, $e );
+				break;
+			}
 			if ( $locked ) {
 				$rows[] = $locked;
 			}
 		}
-		self::safeSend( 'Temzilo_Customer_Cancelled', $rows, self::orderOf( $r ), 'expired' === $r->status ? 'bank_expired' : ( 'customer' === $reason ? 'customer' : 'cancelled' ) );
+		self::safeSend( 'Temzilo_Customer_Cancelled', $rows, $order, 'expired' === $r->status ? 'bank_expired' : ( 'customer' === $reason ? 'customer' : 'cancelled' ) );
 	}
 
 	/**
