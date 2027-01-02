@@ -1175,6 +1175,60 @@ final class ReservationRepository {
 	}
 
 	/**
+	 * Ödenmiş siparişin saatini alamayan satırlarını mağazaya TEK uyarıda bildirmek için TEK işlemde işaretler: `$lost`
+	 * satırları `conflict` olur, `$cancelled` satırları `cancelled` kalır ve bir kez `admin_cancelled_paid` olayı alır. Hata
+	 * olursa hiçbiri işaretlenmez, yeniden deneme hepsini birden bildirir. Arada değişen, silinen ya da zaten işaretli satır
+	 * atlanır. Gelen satırlar birim tutmaz (bırakılmış durumdadırlar): takvim kilidi ve mola devri gerekmez.
+	 *
+	 * @param list<Reservation> $lost         Çakışmaya geçecek satırlar.
+	 * @param string            $reason       Çakışma nedeni (olaya yazılır).
+	 * @param string            $paymentState Çakışan satırların yeni ödeme durumu.
+	 * @param list<Reservation> $cancelled    Ödemeden önce iptal edilmiş satırlar.
+	 * @param callable|null     $onHookError  COMMIT sonrası dinleyici hatasını alır (bkz. `transact()`): işaretler kalıcıdır,
+	 *                                        çağıran sonucu yine alır ve uyarıyı gönderir.
+	 * @return array{lost:list<int>,cancelled:list<int>} Yeni işaretlenenler, verilen sırayla.
+	 * @throws LockBusyException İki kez kilitlenme ya da kilit bekleme zaman aşımı.
+	 * @throws \RuntimeException Veritabanı hatası.
+	 */
+	public static function markUnbooked( array $lost, string $reason, string $paymentState, array $cancelled = array(), ?callable $onHookError = null ): array { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+		return self::transact(
+			static function () use ( $lost, $reason, $paymentState, $cancelled ): array {
+				// Önce bütün satırlar kilitlenir, olaylar sonra okunur: bkz. `recordOnce()` okuma sırası.
+				$rows = array();
+				foreach ( self::lockIds( array_map( static fn( Reservation $r ): int => $r->id, array_merge( $lost, $cancelled ) ), static fn(): bool => true ) as $r ) {
+					$rows[ $r->id ] = $r;
+				}
+				$done = array(
+					'lost'      => array(),
+					'cancelled' => array(),
+				);
+				foreach ( $lost as $was ) {
+					$r = $rows[ $was->id ] ?? null;
+					if ( null === $r || $r->status !== $was->status ) {
+						continue;
+					}
+					self::deleteUnits( $r->id );
+					self::writeStatus( $r, 'conflict', $paymentState, self::ctx( array( 'reason' => $reason ), $r->orderId ) );
+					$done['lost'][] = $r->id;
+				}
+				foreach ( $cancelled as $was ) {
+					$r = $rows[ $was->id ] ?? null;
+					if ( null === $r || 'cancelled' !== $r->status || in_array( 'admin_cancelled_paid', array_column( EventLog::for( $r->id ), 'type' ), true ) ) {
+						continue;
+					}
+					self::logEvent( $r->id, 'admin_cancelled_paid', array( 'order_id' => $r->orderId ) );
+					$done['cancelled'][] = $r->id;
+				}
+				return $done;
+			},
+			static fn(): array => array(),
+			array(),
+			array(),
+			$onHookError
+		);
+	}
+
+	/**
 	 * Müşteriye bildirim tercihi: alma anında olaya yazılan `notify` (siparişsiz elle eklenende "e-posta gönderme" seçilmiş
 	 * olabilir). Kayıt yoksa (eski satır) true.
 	 *
@@ -1555,6 +1609,8 @@ final class ReservationRepository {
 	 * @param callable(string,int):list<\DateTimeImmutable> $taken     Çakışan birim ve takviminden dolu dilim listesini üretir (ROLLBACK sonrası).
 	 * @param list<string>                                  $locks     Adlı kilitler, alınma sırasıyla.
 	 * @param array<int>                                    $calendars Birim eklenecek ya da sahibi değişecek takvimler (yinelenebilir, sırasız).
+	 * @param (callable(\Throwable):void)|null              $onHookError Verilirse COMMIT sonrası bir dinleyicinin hatası buna gider: öteki
+	 *                                                                olaylar yine tetiklenir ve sonuç döner (null = hata çağırana çıkar).
 	 * @return T
 	 * @throws SlotTakenException Birim çakışması (1062).
 	 * @throws LockBusyException Adlı kilit alınamadı/okunamadı, iki kez 1213/1205 ya da ROLLBACK başarısız.
@@ -1562,7 +1618,7 @@ final class ReservationRepository {
 	 * @throws \RuntimeException İşlem açılamadı, bağlantı değişti ya da COMMIT başarısız.
 	 * @throws \Throwable İş içinden gelen diğer hatalar (ROLLBACK sonrası yeniden atılır).
 	 */
-	private static function transact( callable $work, callable $taken, array $locks, array $calendars ) { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
+	private static function transact( callable $work, callable $taken, array $locks, array $calendars, ?callable $onHookError = null ) { // phpcs:ignore Squiz.Commenting.FunctionComment.IncorrectTypeHint -- list<> sözdizimi.
 		global $wpdb;
 		if ( self::$in_tx ) {
 			throw new \LogicException( 'mhmtemzilo_nested_transaction' );
@@ -1636,7 +1692,14 @@ final class ReservationRepository {
 		}
 
 		foreach ( self::takePending() as [ $hook, $args ] ) {
-			do_action( $hook, ...$args ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- kanca adları yukarıdaki sabit 'mhmtemzilo_reservation_*' dizgileri.
+			try {
+				do_action( $hook, ...$args ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- kanca adları yukarıdaki sabit 'mhmtemzilo_reservation_*' dizgileri.
+			} catch ( \Throwable $e ) {
+				if ( null === $onHookError ) {
+					throw $e;
+				}
+				$onHookError( $e );
+			}
 		}
 		return $result;
 	}

@@ -29,7 +29,6 @@ final class StatementLog {
 		// Mola ayarlıyken tek satır bırakma: hangi takvimin kilitleneceği, bırakılan satır başına bir kez.
 		'admin_cancels_one_break_15' => array( array( self::READS_CALENDAR, 1 ) ),
 		'hold_expires'               => array( array( self::READS_CALENDAR, 2 ) ),
-		'late_payment_time_taken'    => array( array( self::READS_CALENDAR, 2 ) ),
 	);
 
 	/** Tek satırın takvimi, birincil anahtarla. */

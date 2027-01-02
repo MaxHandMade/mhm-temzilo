@@ -1,7 +1,8 @@
 <?php
 /**
  * Yeni ayarların hiçbirini kullanmayan mağazada yazma yolları 1.5.2'deki gibi çalışır: aynı adlı kilitler aynı sırayla, aynı
- * ifadeler aynı sırayla. İzinli sapmalar yalnız `StatementLog::ALLOWED_READS` ve `ALLOWED_CHANGES`'tedir.
+ * ifadeler aynı sırayla. İzinli sapmalar yalnız `StatementLog::ALLOWED_READS` ve `ALLOWED_CHANGES`'tedir; tek istisna
+ * `marked_together()` (1.7.0 sonrası: çakışan satırlar tek işlemde işaretlenir).
  *
  * E-posta gönderen akışlarda COMMIT'ten sonraki düz okumalar WooCommerce'in e-posta kancalarını kaç kez çalıştırdığına bağlıdır:
  * yeni bir WC sürümü testi kırmızıya çevirirse önce oraya bakılır.
@@ -121,7 +122,27 @@ class StatementLogTest extends TemziloTestCase {
 		$recorded = DefaultsSeed::recorded( self::FILE );
 		$this->assertNotNull( $recorded, self::FILE . ' yok' );
 		$this->assertObjectHasProperty( $flow, $recorded );
-		$this->assertSame( '', StatementLog::compare( $flow, $recorded->$flow, $lines ), $flow );
+		$this->assertSame( '', StatementLog::compare( $flow, 'late_payment_time_taken' === $flow ? self::marked_together( $recorded->$flow ) : $recorded->$flow, $lines ), $flow );
+	}
+
+	/**
+	 * 1.5.2 iki çakışan satırı ayrı işlemlerde işaretliyordu; arada hata olursa uyarı eksik saatle gidiyordu. Yeni sıra kaydın
+	 * KENDİ satırlarından kurulur: önce iki satır artan kimlikle kilitlenir, sonra aynı yazmalar tek COMMIT'te. Kalkanlar:
+	 * takvim kilidi ve siparişin yeniden okunması (ikisi de mola devri içindi, bu satırlar birim tutmaz), ikinci işlemin sınırları.
+	 *
+	 * @param string[] $was 1.5.2 kaydı.
+	 * @return string[]
+	 */
+	private static function marked_together( array $was ): array {
+		$pick = static fn( int ...$numbers ): array => array_map( static fn( int $n ): string => $was[ $n - 1 ], $numbers );
+		return array_merge(
+			array_slice( $was, 0, 16 ),
+			$pick( 18, 19, 29 ),          // START TRANSACTION, iki satırın kilidi.
+			$pick( 21, 22, 23 ),          // İlk satır: birimler, durum, olay.
+			$pick( 31, 32, 33 ),          // İkinci satır: birimler, durum, olay.
+			$pick( 34, 26, 36 ),          // COMMIT, sonra dinleyicilerin okumaları.
+			array_slice( $was, 36 )
+		);
 	}
 
 	// ------------------------------------------------------------------------------------------------ akışlar
