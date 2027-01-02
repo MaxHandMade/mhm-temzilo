@@ -184,6 +184,7 @@ were released under an earlier name; their entries describe them as they shipped
 - Orders with a zero total show the payment state "Free" instead of "Paid".
 - Turkish and Dutch translations follow the WordPress glossaries more closely.
 - Updated build tooling.
+- Adds one database column (`answers`); no data is moved.
 - Hook reference: `Since` values start at 1.2.0, the first release with the `mhmtemzilo` prefix.
 
 Email templates overridden in a theme keep working but do not show the answers until the new

@@ -16,8 +16,8 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: mhm-temzilo.php
-msgid "MHM Temzilo – Service Appointments for WooCommerce"
-msgstr "MHM Temzilo – wizyty na usługi dla WooCommerce"
+msgid "MHM Temzilo – Appointment Booking for WooCommerce"
+msgstr "MHM Temzilo – rezerwacja wizyt dla WooCommerce"
 
 #. Description of the plugin
 #: mhm-temzilo.php
