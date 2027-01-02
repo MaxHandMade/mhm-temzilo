@@ -555,6 +555,20 @@ class OrderRevivedTest extends TemziloTestCase {
 		$this->assert_outcome( $oid, $ids, array( 'conflict', 'conflict' ), self::PARTLY );
 	}
 
+	/** İkinci satır bir kez yazılamazsa yeniden deneme eksik satırla karar vermez: iki saat de tek uyarıda. */
+	public function test_unclear_refund_warns_about_every_time_after_a_passing_db_error(): void {
+		[ $oid, $ids ] = $this->paid_order();
+		$this->order( $oid )->update_status( 'cancelled' );
+		$this->refund( $oid, 100.0, 1 );
+		$break = $this->break_event( $ids[1], 'status', 1 );
+		$this->order( $oid )->update_status( 'processing' );
+		remove_filter( 'query', $break );
+		$this->assertSame( 1, $this->broken_events, 'kurgu: hata gerçekten oluştu' );
+		PaymentListener::sync( $oid, 1 );
+		$this->assert_outcome( $oid, $ids, array( 'conflict', 'conflict' ), self::PARTLY );
+		$this->assertSame( $ids, $this->conflicts[0][1] );
+	}
+
 	public function test_goodwill_refund_still_gives_all_times_back(): void {
 		[ $oid, $ids ] = $this->paid_order();
 		$this->order( $oid )->update_status( 'cancelled' );

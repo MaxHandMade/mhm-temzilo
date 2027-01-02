@@ -34,6 +34,35 @@ trait LifecycleFixtures {
 	 */
 	private array $conflicts = array();
 
+	/**
+	 * `break_event()`'in bozduğu sorgu sayısı.
+	 *
+	 * @var int
+	 */
+	private int $broken_events = 0;
+
+	/**
+	 * Bir rezervasyonun verilen türde olayını yazan sorguyu bozar (gerçek veritabanı hatası doğar).
+	 *
+	 * @param int    $id    Rezervasyon.
+	 * @param string $type  Olay türü.
+	 * @param int    $times Kaç kez bozulsun.
+	 * @return \Closure Süzgeç (çağıran kaldırır); bozma sayısı `$broken_events`'te.
+	 */
+	private function break_event( int $id, string $type, int $times ): \Closure {
+		$this->broken_events = 0;
+
+		$break = function ( $sql ) use ( $id, $type, $times ) {
+			if ( $this->broken_events < $times && preg_match( '/^\s*INSERT INTO\s+\S*mhmappt_events\b.*VALUES \(' . $id . ", '" . $type . "'/s", (string) $sql ) ) {
+				++$this->broken_events;
+				return 'INSERT INTO mhmappt_no_such_table VALUES (1)';
+			}
+			return $sql;
+		};
+		add_filter( 'query', $break );
+		return $break;
+	}
+
 	private function set_up_lifecycle(): void {
 		$this->status_events = array();
 		$this->conflicts     = array();
