@@ -2939,8 +2939,8 @@ msgstr[1] "%d yer kaldı"
 
 #. Plugin Name of the plugin
 #: mhm-temzilo.php
-msgid "MHM Temzilo – Service Appointments for WooCommerce"
-msgstr "MHM Temzilo – WooCommerce için Hizmet Randevuları"
+msgid "MHM Temzilo – Appointment Booking for WooCommerce"
+msgstr "MHM Temzilo – WooCommerce için Randevu Sistemi"
 
 #: src/Admin/Csv.php:96
 #: src/Privacy/Exporter.php:262

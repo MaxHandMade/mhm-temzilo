@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:          MHM Temzilo – Service Appointments for WooCommerce
+ * Plugin Name:          MHM Temzilo – Appointment Booking for WooCommerce
  * Description:          WooCommerce service appointment booking: time slots chosen at checkout, payment-aware holds, an admin calendar and reminders.
  * Version:              1.7.0
  * Requires at least:    7.0

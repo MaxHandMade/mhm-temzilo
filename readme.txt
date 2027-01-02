@@ -1,6 +1,6 @@
-=== MHM Temzilo – Service Appointments for WooCommerce ===
+=== MHM Temzilo – Appointment Booking for WooCommerce ===
 Contributors: maxhandmade
-Tags: woocommerce, appointments, booking, scheduling, time slots
+Tags: woocommerce, appointments, booking, scheduling, appointment booking
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.2
@@ -11,13 +11,18 @@ Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Service appointment booking for WooCommerce: customers pick a day and time on the Checkout block and pay in the same order.
+Appointment booking for WooCommerce: customers pick a day and time at checkout and pay in the same order. Reminders, calendar file, self-service.
 
 == Description ==
 
 MHM Temzilo turns a WooCommerce product into a bookable service. The customer chooses a day and time inside the
 Checkout block and pays for the order in one step. The time slot is held while the payment is pending, so a time is
 never booked by more customers than the product allows (one by default).
+
+It is made for small businesses that work from one calendar, such as a hairdresser, a consultant or a tutor. Two different
+services are never booked for the same moment; one service can take several customers at once if you allow it.
+
+Setup guide and help in nine languages: [MHM Temzilo documentation](https://maxhandmade.github.io/mhm-temzilo-docs/).
 
 = For customers =
 
@@ -75,11 +80,9 @@ MHM Temzilo works with any payment method that supports the WooCommerce Checkout
 * WordPress personal data export and erasure include appointments and their history.
 * Personal details of past appointments are anonymised after a retention period you choose (default 24 months).
 * When you erase a customer who still has an upcoming appointment, WordPress shows you which one stays booked.
-* Deleting the plugin keeps your data unless you turn on "Delete all Temzilo data when the plugin is deleted".
 * Booking answers are personal data: they are stored on the order and with the booking, are included in the WordPress
   export, and are erased or anonymised together with the booking (including after the retention period). Please do not
   ask for sensitive data such as health information.
-* Deleting all Temzilo data also removes booking answers stored on orders; the booking line on the order (date and time) stays as order history. Delete the plugin while WooCommerce is active so the answers are removed through WooCommerce.
 
 == Requirements ==
 
@@ -125,6 +128,12 @@ all of its bookings.
 = Can two services be booked at the same time? =
 
 No. Two different services cannot be booked for the same moment, also when each has its own working hours.
+
+= What happens to my data when I delete the plugin? =
+
+It is kept unless you turn on "Delete all Temzilo data when the plugin is deleted". Deleting all Temzilo data also
+removes booking answers stored on orders; the booking line on the order (date and time) stays as order history. Delete
+the plugin while WooCommerce is active so the answers are removed through WooCommerce.
 
 = I customised the email templates. Will the booking answers show up? =
 
@@ -194,62 +203,9 @@ To build the plugin from source, from a clean checkout run:
 * Fixed: the personal data export no longer skips or repeats an appointment when another one is added or deleted while it runs.
 * Fixed: deleting the plugin with its data also removes the booking answers from orders in very large shops.
 
-= 1.6.0 - 2026-12-24 =
-* New: own working hours per service. On the product's Temzilo tab, a service can use the general hours or its own week. Closed days still apply to it, extra opening hours do not. When new hours leave booked appointments outside them, you are told; they are not cancelled.
-* Fixed: on the day the clocks go forward, times in the skipped hour are no longer offered as later times, so no time appears twice in the booking calendar or in the admin time list.
-* Fixed: in time zones where the clock change skips midnight (for example Chile), the last day of the booking calendar was missing when the shown dates included that day.
-* Fixed: typing an end time that starts with 0, such as 09:00, no longer turns into 09:59 in the working hours.
-* Fixed: when the next free day is further ahead, the row of days at checkout and in "Change time" moves to it. Before, only closed days could be in view.
-* Fixed: a cart with a quantity above 1 of a fixed-price service could not be ordered. The quantity goes back to 1 when a time is chosen, and "Sold individually" is kept when the product is saved.
-* Changed: PHP 8.2 or newer is required. Sites on PHP 8.1 see the update but cannot install it, and stay on 1.5.2 until PHP is updated.
-* Developers: new filters `mhmtemzilo_calendars`, `mhmtemzilo_weekly_hours`, `mhmtemzilo_date_exceptions` and `mhmtemzilo_busy_times`, the action `mhmtemzilo_reminder_due`, the window event `mhmtemzilo-refresh-times` and the functions `mhmtemzilo_get_appointment()` and `mhmtemzilo_get_appointments()`. See [docs/hooks.md](https://github.com/MaxHandMade/mhm-temzilo/blob/main/docs/hooks.md).
-
-= 1.5.2 - 2026-12-24 =
-* Fixed: when an order is set to "Refunded" and WooCommerce has nothing left to refund (a free order, or an order that was refunded before), its appointments are cancelled and their times become free.
-* Fixed: when the settings or working hours cannot be saved, the page says so. Until now it could say they were saved.
-* Fixed: an appointment marked as conflict can get its own time back when that time is free.
-* Fixed: a free order that becomes active again shows "Free", not "Paid". A refunded order shows "Refunded", also when its total was raised after the refund.
-* Fixed: when creating a new calendar address ends with an error, the page shows the address that works now.
-
-= 1.5.1 - 2026-12-23 =
-* Fixed: turning the calendar subscription on always creates a new secret address, so the address from before you turned it off does not work again.
-* Fixed: the appointment of a fully refunded order that becomes active again is shown as "Refunded", not "Paid". When you set a new time for it, it takes the payment status of the order again.
-* Fixed: when the calendar address cannot be saved, the settings page says so, and the page no longer keeps showing an old address while a new one is being created.
-* Fixed: screen readers announce that the calendar address was copied.
-
 Older versions are listed in the [full changelog](https://github.com/MaxHandMade/mhm-temzilo/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
 
 = 1.7.0 =
 Import upcoming appointments from a CSV file, and small fixes at checkout and in the admin. No database change.
-
-= 1.6.0 =
-Requires PHP 8.2 or newer. Own working hours per service, and fixes for clock-change days and for typing end times. No database change.
-
-= 1.5.2 =
-Fixes for orders set to "Refunded", for settings that could not be saved, and for appointments marked as conflict. No database change.
-
-= 1.5.1 =
-Small fixes for the calendar subscription and for refunded orders that become active again. No database change.
-
-= 1.5.0 =
-See your appointments in your own calendar app (off by default), and fixes for moved times, reminders and refunded orders. No database change.
-
-= 1.4.1 =
-Customers can book back-to-back times when you use a break, and a cancelled order that is paid later gets its appointment back or a warning. No database change.
-
-= 1.4.0 =
-After a cancellation the shop sees whether money has to go back and how much. Also fixes missing change and cancel buttons when a policy text contains an HTML entity.
-
-= 1.3.1 =
-WordPress 7.2 compatibility and small time-picker fixes. No database change.
-
-= 1.3.0 =
-Adds one database column (answers); no data is moved.
-
-= 1.2.1 =
-First WordPress.org release of MHM Temzilo, with five more bundled translations.
-
-= 1.2.0 =
-First public release of MHM Temzilo.

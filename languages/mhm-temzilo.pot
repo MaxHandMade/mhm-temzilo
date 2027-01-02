@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Temzilo – Service Appointments for WooCommerce 1.7.0\n"
+"Project-Id-Version: MHM Temzilo – Appointment Booking for WooCommerce 1.7.0\n"
 "Report-Msgid-Bugs-To: https://wpalemi.com\n"
 "Last-Translator: MaxHandMade\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,7 +16,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: mhm-temzilo.php
-msgid "MHM Temzilo – Service Appointments for WooCommerce"
+msgid "MHM Temzilo – Appointment Booking for WooCommerce"
 msgstr ""
 
 #. Description of the plugin
